@@ -8,7 +8,7 @@ use fields::ports::DamageType;
 use fields::quirks::LibstdcxxPriorityQueue;
 use fields::{
     BatchDecay, FieldTypeId, MINUTES, MapContext, StackingType, Tripoint, batch_turns_field,
-    creature_in_field, propagate_field,
+    creatures_in_fields, propagate_field,
 };
 use reality_bubble_stub::{ItemCall, StubBubbleMap, StubItem};
 use std::collections::HashSet;
@@ -311,8 +311,9 @@ fn player_in_fire_crosses_to_combat() {
         combat: &mut combat,
         dice: &mut engine,
         player: Some(avatar),
+        turn: 0,
     };
-    creature_in_field(&mut context, avatar);
+    creatures_in_fields(&mut context, &[avatar]);
     let dealt: Vec<_> = combat
         .calls
         .iter()
@@ -355,8 +356,9 @@ fn monster_in_toxic_gas_takes_one_hit() {
         combat: &mut combat,
         dice: &mut engine,
         player: None,
+        turn: 0,
     };
-    creature_in_field(&mut context, monster);
+    creatures_in_fields(&mut context, &[monster]);
     assert!(combat.calls.contains(&CombatCall::ApplyDamage {
         creature: monster,
         body_part: "torso".into(),
@@ -384,6 +386,7 @@ fn propagate_field_spends_amount() {
         combat: &mut combat,
         dice: &mut engine,
         player: None,
+        turn: 0,
     };
     propagate_field(&mut context, center, types.known.smoke, 15, 3);
     let total: i32 = world

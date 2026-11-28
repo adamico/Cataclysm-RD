@@ -33,9 +33,7 @@ crate fields
     enum StackingType
     type Turns
   mod creatures (private)
-    fn creature_in_field
-    fn monster_in_field
-    fn player_in_field
+    fn creatures_in_fields
   mod field (private)
     struct Field
       fn add
@@ -112,6 +110,7 @@ crate fields
       fn push
       fn top
   mod replay_unit (private)
+    struct CreatureUnit
     struct ReplayUnit
   mod storage (private)
     struct LocalTile
