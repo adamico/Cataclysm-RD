@@ -1,0 +1,20 @@
+[package]
+name = "fields-harness"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "app"
+
+[dependencies]
+combat-stub = { path = "../combat-stub" }
+dice = { path = "../dice" }
+fields = { path = "../fields" }
+reality-bubble-stub = { path = "../reality-bubble-stub" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+
+
+[lints]
+workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "tooling"
+
+[dependencies]
+cargo_metadata = "0.23"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+serde_json = "1"
+syn = { version = "2", features = ["full", "visit"] }
+toml = "0.8"
+
+[lints]
+workspace = true

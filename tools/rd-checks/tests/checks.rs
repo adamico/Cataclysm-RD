@@ -42,7 +42,7 @@ impl Fixture {
         fs::write(
             dir.join("Cargo.toml"),
             format!(
-                "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[package.metadata.layer]\nlayer = \"{layer}\"\n"
+                "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[package.metadata.layer]\nname = \"{layer}\"\n"
             ),
         )
         .unwrap();

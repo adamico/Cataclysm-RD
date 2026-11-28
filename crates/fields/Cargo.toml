@@ -1,0 +1,18 @@
+[package]
+name = "fields"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "context"
+
+[dependencies]
+content = { path = "../content" }
+dice = { path = "../dice" }
+serde = { version = "1", features = ["derive"] }
+
+
+
+[lints]
+workspace = true

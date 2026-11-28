@@ -10,6 +10,8 @@ pub enum Check {
     Quirk,
     /// A public name uses a word outside the glossaries and the vocabulary.
     Vocabulary,
+    /// A commit changes a file its agent role may not change.
+    Role,
 }
 
 impl fmt::Display for Check {
@@ -18,6 +20,7 @@ impl fmt::Display for Check {
             Self::BnProvenance => "bn-provenance",
             Self::Quirk => "quirk",
             Self::Vocabulary => "vocabulary",
+            Self::Role => "role",
         })
     }
 }
@@ -27,7 +30,7 @@ impl fmt::Display for Check {
 pub struct Finding {
     /// The source file.
     pub path: PathBuf,
-    /// The 1-based line in that file.
+    /// The 1-based line in that file, or 0 for the whole file.
     pub line: usize,
     /// The rule broken.
     pub check: Check,
@@ -37,13 +40,10 @@ pub struct Finding {
 
 impl fmt::Display for Finding {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "{}:{}: [{}] {}",
-            self.path.display(),
-            self.line,
-            self.check,
-            self.message
-        )
+        write!(formatter, "{}", self.path.display())?;
+        if self.line > 0 {
+            write!(formatter, ":{}", self.line)?;
+        }
+        write!(formatter, ": [{}] {}", self.check, self.message)
     }
 }
