@@ -1,0 +1,97 @@
+//! What Monsters shows of the monsters and Hordes it holds, through its public interface.
+
+use monsters::{
+    Attitude, Facing, Horde, HordeObservable, Monster, MonsterGroupId, MonsterObservable,
+    MonsterTypeId, Monsters, SubmapPosition, Tile,
+};
+
+fn zombie_at(x: i32, y: i32) -> Monster {
+    Monster::new(
+        MonsterTypeId("mon_zombie".to_owned()),
+        Tile { x, y, z: 0 },
+        80,
+        Attitude::Hostile,
+    )
+}
+
+#[test]
+fn shows_every_monster_in_arrival_order() {
+    let mut monsters = Monsters::default();
+    monsters.arrive(zombie_at(30, 4));
+    monsters.arrive(zombie_at(2, 7));
+
+    let shown: Vec<Tile> = monsters
+        .observables()
+        .monsters
+        .iter()
+        .map(|monster| monster.tile)
+        .collect();
+
+    assert_eq!(
+        shown,
+        vec![Tile { x: 30, y: 4, z: 0 }, Tile { x: 2, y: 7, z: 0 }]
+    );
+}
+
+#[test]
+fn shows_a_monster_as_it_arrived_facing_right_with_no_effects() {
+    let mut monsters = Monsters::default();
+    monsters.arrive(zombie_at(3, 4));
+
+    assert_eq!(
+        monsters.observables().monsters,
+        vec![MonsterObservable {
+            monster_type: MonsterTypeId("mon_zombie".to_owned()),
+            tile: Tile { x: 3, y: 4, z: 0 },
+            facing: Facing::Right,
+            hit_points: 80,
+            effects: Vec::new(),
+            attitude: Attitude::Hostile,
+        }]
+    );
+}
+
+#[test]
+fn a_monster_taken_back_out_of_the_reality_bubble_is_no_longer_shown() {
+    let mut monsters = Monsters::default();
+    monsters.arrive(zombie_at(3, 4));
+    monsters.arrive(zombie_at(5, 4));
+
+    assert!(monsters.take_back(Tile { x: 3, y: 4, z: 0 }));
+
+    let shown: Vec<Tile> = monsters
+        .observables()
+        .monsters
+        .iter()
+        .map(|monster| monster.tile)
+        .collect();
+    assert_eq!(shown, vec![Tile { x: 5, y: 4, z: 0 }]);
+}
+
+#[test]
+fn taking_back_an_empty_tile_takes_nothing() {
+    let mut monsters = Monsters::default();
+    monsters.arrive(zombie_at(3, 4));
+
+    assert!(!monsters.take_back(Tile { x: 9, y: 9, z: 0 }));
+    assert_eq!(monsters.observables().monsters.len(), 1);
+}
+
+#[test]
+fn shows_each_horde_by_its_position_and_population() {
+    let mut monsters = Monsters::default();
+    let position = SubmapPosition { x: 40, y: -3, z: 0 };
+    monsters.add_horde(Horde::new(
+        MonsterGroupId("GROUP_ZOMBIE".to_owned()),
+        position,
+        25,
+    ));
+
+    assert_eq!(
+        monsters.observables().hordes,
+        vec![HordeObservable {
+            position,
+            population: 25
+        }]
+    );
+}
