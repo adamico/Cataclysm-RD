@@ -1,0 +1,69 @@
+--- a/spike/recorder/fields_recorder.cpp
++++ b/spike/recorder/fields_recorder.cpp
+@@ -54,6 +54,7 @@
+ #include "worldfactory.h"
+ 
+ #include <algorithm>
++#include <chrono>
+ #include <cinttypes>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -214,6 +215,11 @@
+     init_language_system();
+     get_options().init();
+     get_options().load();
++    // ticket #17 timing build: the Reference settings, stated, not left to defaults.
++    for( const char *opt : { "MULTITHREADING_ENABLED", "PARALLEL_MONSTER_PLANNING",
++                             "PARALLEL_MAP_CACHE", "PARALLEL_SCENT_UPDATE", "MONSTER_LOD_ENABLED" } ) {
++        get_options().get_option( opt ).setValue( "false" );
++    }
+     init_colors();
+ 
+     g = std::make_unique<game>();
+@@ -697,6 +703,16 @@
+     // Session 3: a snapshot after every turn, not only after the last one.
+     const bool dump_every = flag( args, "--dump-every" );
+     const std::string case_name = arg( args, "--case", "soak" );
++    // ticket #17 timing build: per-turn wall clock of field processing only.
++    const std::string time_path = arg( args, "--time", "" );
++    std::FILE *timing = nullptr;
++    if( !time_path.empty() ) {
++        if( record ) {
++            throw std::runtime_error( "--time and --record are exclusive" );
++        }
++        timing = std::fopen( time_path.c_str(), "w" );
++        std::fprintf( timing, "seed\tturn\tns\n" );
++    }
+     if( !args.empty() ) {
+         throw std::runtime_error( "unknown argument " + args.front() );
+     }
+@@ -745,6 +761,7 @@
+             if( record ) {
+                 draw_recorder::mark( "turn", "\"turn\":" + std::to_string( t ) );
+             }
++            const auto t0 = std::chrono::steady_clock::now();
+             // Fixed processing order: row-major over the region.
+             for( size_t i = 0; i < region.size(); ++i ) {
+                 if( record ) {
+@@ -755,6 +772,11 @@
+                 }
+             }
+             calendar::turn += 1_turns;
++            const auto t1 = std::chrono::steady_clock::now();
++            if( timing != nullptr ) {
++                std::fprintf( timing, "%u\t%d\t%lld\n", seed, t,
++                              static_cast<long long>( std::chrono::duration_cast<std::chrono::nanoseconds>( t1 - t0 ).count() ) );
++            }
+             if( record ) {
+                 draw_recorder::mark( "end_turn", "\"turn\":" + std::to_string( t ) );
+                 write_tiles( L, region, t );
+@@ -772,6 +794,9 @@
+                      record ? " (+ case)" : "" );
+     }
+     MAPBUFFER_REGISTRY.unload_dimension( SPIKE_DIM );
++    if( timing != nullptr ) {
++        std::fclose( timing );
++    }
+     return debug_has_error_been_observed() ? 2 : 0;
+ }
+ 
