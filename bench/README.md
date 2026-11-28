@@ -1,0 +1,67 @@
+# Benchmark save and profiling
+
+One command profiles the **Reference build** on the **Benchmark save** ([issue #16](https://github.com/adamico/Cataclysm-RD/issues/16), D16 and D17 of [rust-port-decisions.md](../docs/research/rust-port-decisions.md)):
+
+```bash
+bench/profile.sh                      # 5 seeds x 500 turns, then a re-run of seed 1
+bench/profile.sh --seeds 1,2 --turns 100 --no-repeat --out /tmp/x
+```
+
+It builds the Reference build when it is missing (RelWithDebInfo, curses, no tiles, with the flags of the spike's `reference/README.md`; heavy steps run under `nice -n 19 ionice -c3`, `ninja -j12`), reuses it otherwise, and builds `turn_bench` next to it. It then runs the save once per seed under `perf`, prints **Turn throughput** with its spread over the seeds, prints the profile split by the sixteen bounded contexts with mapgen apart, and re-runs the first seed to check that it does the same work. Results go to `~/.cache/cataclysm-rd/bench/runs/<time>/summary.json`, with one directory per run (`result.json`, `result.json.census.json`, `perf.data`).
+
+Needs `perf` with `perf_event_paranoid` at most 2 (user-space sampling only), `clang`, `cmake`, `ninja`, `llvm-symbolizer` and `python3`.
+
+## The Benchmark save (proposed, awaiting approval)
+
+| What            | Value                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| Save            | [`saves/benchmark_lab/`](saves/benchmark_lab), plain-file world format (save format V1, no `map.sqlite3`)   |
+| Where           | The bottom of a science lab: start location `sloc_lab_finale`, core Content (`bn` mod) only                 |
+| Made by         | `turn_bench create --world benchmark_lab --seed 16 --start sloc_lab_finale` (default traits)                |
+| Character       | A "play now" character with the debug traits `DEBUG_NODMG`, `DEBUG_CLOAK`, `DEBUG_NOSCENT`, `DEBUG_SILENT`  |
+| Seeds           | 1, 2, 3, 4, 5, set with BN's engine seed before anything draws (BN does not save RNG state)                 |
+| Scripted action | Every turn: BN's pause action until the player has no moves left, then one `game::do_turn()`; 500 turns     |
+| Reality bubble  | 15 x 15 submaps (the desktop default size 6), all z-levels                                                  |
+| At load         | 484 monsters (zombie scientists, blobs, manhacks, lab security), about 3,500 items, 36 fields (mostly webs) |
+| After 500 turns | about 350 monsters, 4,100 items and 200 to 250 fields (blood, acid, electricity from the lab's fights)      |
+
+The character is a passive observer: invulnerable, unseen, unsmelled and silent, so the run never ends early and the lab is simulated on its own. A visible (only invulnerable) character gave the same profile within a few points on a 150-turn run, so the choice does not decide which kind of Dense area dominates.
+
+Re-creating the save does not give identical files (save timestamps and map details differ), so the save in this directory is the record, not the command.
+
+## The Reference build's settings
+
+`turn_bench` writes these options before the game object (and its thread pool) exists:
+
+- **Parallelism off:** `MULTITHREADING_ENABLED`, `PARALLEL_MONSTER_PLANNING`, `PARALLEL_MAP_CACHE`, `PARALLEL_SCENT_UPDATE` false. The run is single-threaded.
+- **Approximations off:** `MONSTER_LOD_ENABLED` false (every monster at full detail); the shrinking bubbles (`ACTIVITY_MOBILE_BUBBLE_SIZE`, `ACTIVITY_IDLE_BUBBLE_SIZE`, `UNDERGROUND_BUBBLE_SIZE`, `VEHICLE_BUBBLE_SIZE`, `COMBAT_BUBBLE_SIZE`) at 0; the sleep skips (`SLEEP_SKIP_*`) and `ACTIVITY_SKIP_VISIBILITY` false. The activity fixed-window skip and the batch catch-up on load never trigger here (no activity, no time away).
+- **Not switchable, noted:** fields are processed per submap on every loaded submap in `game::world_tick()`, and items and vehicles only on batch-eligible submaps (batch field decay). Out-of-bubble fire spread is forced off by BN itself.
+- **Loading and drawing kept out:** `LAZY_BORDER` false (no border preloading during the turn loop), `AUTOSAVE` false, `ANIMATIONS` false, `COMPUTE_ACCELERATION` cpu, `SAFEMODE` false. No UI is ever drawn: Content loads headlessly, as in BN's test runner.
+
+`turn_bench` is a harness built from the untouched Baseline sources: it links every BN object except `main.cpp.o`. To call the private `game::start_game()` it opens access with a macro around one include; no BN file changes.
+
+## The profile
+
+`perf record -e cycles:u --user-callchains --call-graph dwarf,16384 -F 199 -k mono`. Each sample weighs the user cycles it stands for, so shares are shares of cycles, and the run also prints user cycles per turn, which machine load moves less than wall-clock throughput. The turn loop's `CLOCK_MONOTONIC` window, written by `turn_bench`, cuts the samples into **Simulation** (the turn loop) and loading (Content and the save).
+
+Each sample goes to one bucket ([attribution/](attribution/), tested with `python3 -m unittest` there):
+
+- **mapgen**, when any frame of its stack is mapgen (`src/mapgen/`, `map_extras`, `map::generate`, `overmap::generate`, `populate`, `place_*`). Reported apart and left out of the shares (D16).
+- otherwise the context of the first BN source file on the stack, leaf first and innermost inline first. Code outside BN (the standard library, libc, vendored Lua) is charged to its BN caller.
+- **Machinery** for BN infrastructure, **Frontend** for drawing code, **outside BN** when the stack has no BN frame.
+
+Files go to contexts by the estimate's file-stem rule, each to its main context ([contexts.py](attribution/contexts.py)). Recounted with that table, the per-context line totals match [the estimate](../docs/estimate.md#size-of-the-job) within about 15%, except two: Turn loop is 26k against 9.1k because the table keeps `game.cpp` (17k lines, home of `do_turn`) in Turn loop, and Perception is 19k against 10.5k because it includes the 8.6k lines of GPU lighting the estimate leaves out (unused here: the CPU path runs).
+
+## Same seed, same work
+
+`result.json` holds a fingerprint of the end state (every monster's type, position and hit points, every field, the item counts, the clock). The re-run of the first seed must give the same fingerprint.
+
+The Baseline is not fully deterministic run to run: two plain runs of one seed usually diverge after about 15 turns. Not the cause: the engine seed (set before any draw; BN's static distributions keep state), threads (one thread), ASLR alone. A layout-sensitive cause is likely (uninitialised memory or address-ordered containers): runs became much more repeatable with ASLR off (`setarch -R`), a clean environment and `MALLOC_PERTURB_`, and so the runs use all three. Even so, about one run in four still diverged in testing, and under `perf` the first full run's re-run diverged too. The re-run line says which happened. When the work differs, compare throughput only within the reported spread.
+
+## First result (2026-11-28, proposed save, 5 seeds x 500 turns)
+
+Measured while the machine ran other builds (load average about 20 on 24 threads), so the spread is mostly machine load. Repeat on a quiet machine before taking the throughput as the baseline.
+
+- Turn throughput 12.2 turns/s, stdev 3.5 (29%), range 9.8 to 18.4; user cycles per turn 340 M, stdev 39 M (12%), range 271 to 364 M.
+- Simulation by context (share of user cycles): Perception 65%, Reality bubble 13%, Machinery 9%, Turn loop 4%, Monsters 3%, Characters 2%, Fields 2%, Items 1%, the rest under 1% each. Mapgen 0% of the turn loop; 40% of loading.
+- Light and visibility dominate (D17): the lightmap, the sunlight cache and shadowcasting, rebuilt for every z-level of the bubble by `map::build_map_cache` each turn. Fields are a small share on this save.
