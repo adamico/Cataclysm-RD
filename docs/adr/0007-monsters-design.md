@@ -67,9 +67,12 @@ The hand-written special attacks, death effects and defences come in a later Mon
 
 ## Ports
 
-Monsters declares its Ports in its own language ([ADR 0006](0006-consumer-owned-ports.md)). Each is fulfilled by an Adapter in a crate of its own, a stub for the gate unless stated.
+Monsters declares eleven Ports in its own language ([ADR 0006](0006-consumer-owned-ports.md)). Each is fulfilled by an Adapter in a crate of its own, a stub for the gate unless stated.
 
-- **Reality bubble**, stubbed: terrain and furniture, whether a move is valid, doors, bashing, traps on entry, free tiles to spawn on, dropping items and corpses.
+- **Reality bubble**, stubbed: the facts of terrain and furniture (flags, move costs, doors, bashing), springing a trap on entry, and the tiles of a submap whose terrain allows spawning. A trap returns its outcome (Harm, effects, being held, being moved) for Monsters to apply, the Harm through Combat.
+- **Vehicles**: whether a vehicle part is on a tile, its move cost, and bashing it.
+- **Characters**: every character in the Reality bubble, and its tile.
+- **Items**: dropping items and corpses. Rolling a death's item group is an Items rule, so the call takes the dice.
 - **Perception**: whether a monster sees a creature, scent on a tile, light level. Sounds reach Monsters through its interface instead.
 - **Combat**: a melee attack on a creature, a ranged attack for the gun actor, and **Harm** received.
 - **NPC society**: attitude between a monster faction and an NPC or the player's faction, aggro triggers, pets, bonding, riding and leashing.
@@ -77,6 +80,8 @@ Monsters declares its Ports in its own language ([ADR 0006](0006-consumer-owned-
 - **World generation**: city locations, for hordes to wander toward.
 - **Scripting**: the per-turn Lua hooks, a no-op stub for the gate.
 - **Hand-written specials**: the special attacks, death effects and defences not yet ported. A stub records each use as a foreign call.
+
+The monster's own movement judgement stays in Monsters: whether it steps onto a tile, avoiding fire, traps and sharp tiles, swimming, flying or bashing, is a Monsters rule over the facts the Reality bubble and Vehicles give. So is where it spawns: Monsters leaves out the candidate tiles a monster or character stands on, and those the player sees through Perception.
 
 ## Public interface
 
@@ -115,3 +120,4 @@ A replay test drives one turn over an area, as Fields' tests drive one pass.
 - The recorder for Monsters runs the Reference build single-threaded with level of detail off, and tags each draw with the key above.
 - Month 2's replay tests drive one turn over an area and compare Observables. Tie-breaks among equal targets and death message text are checked only by soak runs.
 - Level-of-detail tiers, the action budget, activity skip and catch-up are not in the gate. Each becomes an option, flagged as an Approximation, when it is ported.
+- The recorder records a death's corpse and drops as foreign calls on the Items Port, and a sprung trap's outcome as the Reality bubble's answer, which Monsters then applies.

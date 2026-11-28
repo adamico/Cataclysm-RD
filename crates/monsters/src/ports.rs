@@ -5,8 +5,12 @@
 //! names another context's crate. Where the other side may draw, the call
 //! takes the dice, and a replay stub answers it as a recorded foreign call.
 //!
-//! - [`RealityBubble`]: terrain and furniture, moving, doors, bashing, traps,
-//!   where to spawn, and what a death leaves behind.
+//! - [`RealityBubble`]: the facts of terrain and furniture (flags, move
+//!   costs, doors, bashing), traps, and the tiles a submap offers to spawn on.
+//!   Whether a monster takes a step is its own judgement, in Monsters' rules.
+//! - [`Vehicles`]: the vehicle parts on a tile, to step over or bash.
+//! - [`Characters`]: every character in the Reality bubble, and its tile.
+//! - [`Items`]: what a death leaves behind, its corpse and its death drops.
 //! - [`Perception`]: what a monster senses. Sounds reach Monsters through its
 //!   interface instead.
 //! - [`Combat`]: attacks a monster makes, and **Harm** it receives.
@@ -40,41 +44,82 @@ pub enum MapFlag {
     Door,
 }
 
-/// An item group, by its **Content** id: what a monster drops when it dies.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ItemGroupId(pub String);
+/// What a trap did to the monster that sprang it, for Monsters to apply.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TrapOutcome {
+    /// The **Harm** it deals the monster, which lands through [`Combat`].
+    pub harm: Harm,
+    /// The effects it gives the monster.
+    pub effects: Vec<Effect>,
+    /// Whether it holds the monster where it is.
+    pub held: bool,
+    /// The tile it moves the monster to, if it moves it.
+    pub moved_to: Option<Tile>,
+}
 
-/// The loaded local world around the player, as far as monsters walk in it.
+/// The loaded local world around the player, as far as monsters walk in it:
+/// its terrain, furniture and traps. The facts it gives are the same for
+/// every monster; what a monster makes of them is Monsters' own.
 pub trait RealityBubble {
     /// Whether the tile is inside the Reality bubble.
     fn is_inside(&self, tile: Tile) -> bool;
     /// Whether the terrain or furniture on the tile has `flag`.
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
-    /// Whether a monster may step from `from` to `to`, given whether it bashes
-    /// what is in the way and whether it flies.
-    fn is_valid_move(&self, from: Tile, to: Tile, bashes: bool, flies: bool) -> bool;
-    /// What it costs to step from `from` to `to`, in moves.
+    /// What the terrain and furniture cost to step from `from` to `to`, in
+    /// moves: 0 when `to` is impassable.
     fn move_cost(&self, from: Tile, to: Tile) -> i32;
     /// Whether the door on `tile` can be opened, from inside a building or out.
     fn can_open_door(&self, tile: Tile, from_inside: bool) -> bool;
     /// Opens the door on `tile`. True when it opened.
     fn open_door(&mut self, tile: Tile, from_inside: bool) -> bool;
-    /// How hard what stands on `tile` is to bash, for a basher of `strength`:
-    /// 0 when it can't be bashed.
+    /// How hard the terrain or furniture on `tile` is to bash, for a basher
+    /// of `strength`: 0 when it can't be bashed.
     fn bash_rating(&self, tile: Tile, strength: i32) -> i32;
-    /// Bashes what stands on `tile` with `strength`. True when it broke.
+    /// Bashes the terrain or furniture on `tile` with `strength`. True when it broke.
     fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
-    /// Springs the trap on `tile`, if any, on the monster that just stepped onto it.
-    fn spring_trap(&mut self, tile: Tile, monster_type: &MonsterTypeId, dice: &mut dyn Dice);
-    /// The tiles of a submap a monster may spawn on: free, passable, outdoors,
-    /// and out of the player's sight unless `in_sight` allows it.
-    fn spawn_tiles(&self, submap: SubmapPosition, in_sight: bool) -> Vec<Tile>;
-    /// Leaves the corpse of a monster of `monster_type` on `tile`.
-    fn drop_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId);
-    /// Drops items from `group` on `tile`.
-    fn drop_items(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
-    /// Every character in the Reality bubble, and where it stands.
+    /// Springs the trap on `tile`, if any, on the monster of `monster_type`
+    /// that just stepped onto it. What it did, for Monsters to apply.
+    fn spring_trap(
+        &mut self,
+        tile: Tile,
+        monster_type: &MonsterTypeId,
+        dice: &mut dyn Dice,
+    ) -> TrapOutcome;
+    /// The tiles of a submap whose terrain a monster may spawn on: passable
+    /// and outdoors. Whether a creature stands there, or the player sees it,
+    /// Monsters checks itself.
+    fn spawn_tiles(&self, submap: SubmapPosition) -> Vec<Tile>;
+}
+
+/// The vehicle parts on the tiles monsters walk, as far as they step over
+/// or bash them.
+pub trait Vehicles {
+    /// Whether a vehicle part stands on `tile`.
+    fn has_part(&self, tile: Tile) -> bool;
+    /// What stepping onto the vehicle part on `tile` costs, in moves, in place
+    /// of its terrain and furniture: 0 when the part is an obstacle. Only
+    /// asked where [`Vehicles::has_part`] holds.
+    fn move_cost(&self, tile: Tile) -> i32;
+    /// Bashes the vehicle part on `tile` with `strength`. True when it broke.
+    fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
+}
+
+/// The characters, the player and NPCs, as far as monsters find them.
+pub trait Characters {
+    /// Every character in the Reality bubble, and the tile it stands on.
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
+}
+
+/// An item group, by its **Content** id: what a monster drops when it dies.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ItemGroupId(pub String);
+
+/// What a monster's death leaves among the items on the ground.
+pub trait Items {
+    /// Leaves the corpse of a monster of `monster_type` on `tile`.
+    fn leave_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId);
+    /// Drops a dead monster's death drops on `tile`, rolled from `group`.
+    fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
 }
 
 /// How far a monster sees, by day and by night, in tiles.
@@ -266,6 +311,12 @@ pub trait HandWrittenSpecials {
 pub struct Neighbours<'world> {
     /// The Reality bubble.
     pub reality_bubble: &'world mut dyn RealityBubble,
+    /// Vehicles.
+    pub vehicles: &'world mut dyn Vehicles,
+    /// Characters.
+    pub characters: &'world dyn Characters,
+    /// Items.
+    pub items: &'world mut dyn Items,
     /// Perception.
     pub perception: &'world dyn Perception,
     /// Combat.

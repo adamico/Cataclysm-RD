@@ -18,6 +18,7 @@ Decided in [Which bounded contexts make up the Engine?](https://github.com/adami
   - field storage lives in the map's submaps;
   - vehicle movement is written as map functions;
   - hordes are stored on the overmap;
+  - the items lying on a tile are stored in the map's submaps;
   - other contexts' rules live inside the examine actions;
   - Weather's rules leak into Items and Creatures;
   - the `game` god object holds state from every context and is dissolved across all of them.

@@ -1,0 +1,15 @@
+[package]
+name = "monsters-items-stub"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "adapter"
+
+[dependencies]
+dice = { path = "../dice" }
+monsters = { path = "../monsters" }
+
+[lints]
+workspace = true

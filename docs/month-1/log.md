@@ -96,6 +96,7 @@ Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with it
 | --------------- | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Monsters design | 0           | about 8 min      | about 100k       | reading ADR 0006 and 0007, the Monsters facts, the deep-module skill and Fields' Ports; deciding the Ports' signatures                 |
 | Monsters design | 0           | about 17 min     | about 150k       | test-first: thread-pool seam, Monsters' interface and Observables, the Ports, eight stubs, the harness's skeleton tests; checks, merge |
+| Monsters design | 0           | about 35 min     | about 250k       | correction: the Reality bubble Port narrowed to terrain facts; new Items, Characters and Vehicles Ports and stubs; trap outcome; ADRs  |
 
 The person has not yet read Monsters' interface page; their time for that goes here once they have. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.
 

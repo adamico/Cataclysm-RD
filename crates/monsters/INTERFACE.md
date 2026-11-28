@@ -33,6 +33,7 @@ crate monsters
     struct Sound
   mod ports
     struct Armour
+    trait Characters
     struct City
     trait Combat
     struct DamageTypeId
@@ -46,6 +47,7 @@ crate monsters
     struct HarmUnit
     struct ItemGroupId
     struct ItemTypeId
+    trait Items
     enum MapFlag
     struct Neighbours
     trait NpcSociety
@@ -54,6 +56,8 @@ crate monsters
     struct ScentTypeId
     trait Scripting
     struct SpecialAttackId
+    struct TrapOutcome
+    trait Vehicles
     struct Vision
     trait WorldGeneration
   mod position (private)
@@ -87,7 +91,6 @@ The traits this context needs its neighbours to implement (ADR 0006), without th
 pub trait RealityBubble {
     fn is_inside(&self, tile: Tile) -> bool;
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
-    fn is_valid_move(&self, from: Tile, to: Tile, bashes: bool, flies: bool) -> bool;
     fn move_cost(&self, from: Tile, to: Tile) -> i32;
     fn can_open_door(&self, tile: Tile, from_inside: bool) -> bool;
     fn open_door(&mut self, tile: Tile, from_inside: bool) -> bool;
@@ -98,11 +101,23 @@ pub trait RealityBubble {
         tile: Tile,
         monster_type: &MonsterTypeId,
         dice: &mut dyn Dice,
-    );
-    fn spawn_tiles(&self, submap: SubmapPosition, in_sight: bool) -> Vec<Tile>;
-    fn drop_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId);
-    fn drop_items(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
+    ) -> TrapOutcome;
+    fn spawn_tiles(&self, submap: SubmapPosition) -> Vec<Tile>;
+}
+
+pub trait Vehicles {
+    fn has_part(&self, tile: Tile) -> bool;
+    fn move_cost(&self, tile: Tile) -> i32;
+    fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
+}
+
+pub trait Characters {
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
+}
+
+pub trait Items {
+    fn leave_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId);
+    fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
 }
 
 pub trait Perception: Sync {

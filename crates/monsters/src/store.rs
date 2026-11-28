@@ -78,11 +78,12 @@ impl Monsters {
     }
 
     /// The Reality bubble loads `submap`: monsters taken back out of it, and
-    /// Hordes standing on it, come in.
+    /// Hordes standing on it, come in, onto tiles no creature stands on and
+    /// the player doesn't see.
     pub fn spawn_into_submap(
         &mut self,
         submap: SubmapPosition,
-        reality_bubble: &mut dyn RealityBubble,
+        neighbours: &mut Neighbours<'_>,
         dice: &mut dyn Dice,
     ) {
         rules::spawn_into_submap(
@@ -90,7 +91,7 @@ impl Monsters {
             &mut self.taken_back,
             &mut self.hordes,
             submap,
-            reality_bubble,
+            neighbours,
             dice,
         );
     }

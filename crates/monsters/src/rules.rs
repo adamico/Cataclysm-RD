@@ -35,6 +35,31 @@ pub(crate) fn act(
 ) {
 }
 
+#[expect(
+    dead_code,
+    reason = "the monster's own movement judgement (fire, traps, sharp tiles, swimming, flying, bashing), ported in month 2"
+)]
+pub(crate) fn chooses_to_step(
+    _monster: &Monster,
+    _from: Tile,
+    _to: Tile,
+    _neighbours: &Neighbours<'_>,
+) -> bool {
+    false
+}
+
+#[expect(
+    dead_code,
+    reason = "spawn candidates without occupied tiles or tiles the player sees, ported in month 2"
+)]
+pub(crate) fn free_spawn_tiles(
+    _in_bubble: &[Monster],
+    _submap: SubmapPosition,
+    _neighbours: &Neighbours<'_>,
+) -> Vec<Tile> {
+    Vec::new()
+}
+
 pub(crate) fn move_horde(
     _horde: &mut Horde,
     _world_generation: &dyn WorldGeneration,
@@ -56,7 +81,7 @@ pub(crate) fn spawn_into_submap(
     _taken_back: &mut BTreeMap<SubmapPosition, Vec<Monster>>,
     _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
     _submap: SubmapPosition,
-    _reality_bubble: &mut dyn RealityBubble,
+    _neighbours: &mut Neighbours<'_>,
     _dice: &mut dyn Dice,
 ) {
 }
