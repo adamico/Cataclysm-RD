@@ -98,3 +98,24 @@ Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with it
 | Monsters design | 0           | about 17 min     | about 150k       | test-first: thread-pool seam, Monsters' interface and Observables, the Ports, eight stubs, the harness's skeleton tests; checks, merge |
 
 The person has not yet read Monsters' interface page; their time for that goes here once they have. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.
+
+## #24 Refactor pass on Fields
+
+Result: Fields' creature rules are one rule per field over one walk of a tile's live entries; a submap pass is a sequence of named rules per field entry; adding and removing a field entry go through one step on the submap's fields; the hidden `map_rules` → `creatures` path call is now a visible, one-way module dependency (storage operations moved to `map_context.rs`). `#[expect]`s went from 43 to 25 (every `too_many_lines` is gone). No replay test, case or Port changed. The pass ran through the three roles twice: the first reviewer asked for the remaining add/remove duplication to be removed; the second approved.
+
+**The refactor figure.** Human hours 0; agent wall clock about 70 min (16:15 to 17:27 CET), about 960k tokens, of which the relay itself took 54 min and about 860k.
+
+| kind of work | human hours | agent wall clock | tokens (approx.) | what                                                                                                                       |
+| ------------ | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| refactor     | 0           | about 9 min      | about 40k        | conductor: reading the notes and the leftovers of #19 to #22; full baseline mutation run (6 min)                           |
+| refactor     | 0           | about 23 min     | 309k             | translator, round 1: the restructure (4 commits), plus a throwaway old-versus-new differential check that wasn't committed |
+| refactor     | 0           | about 10 min     | 156k             | test-writer, round 1: in-diff gate (4.3 min, 1070 mutants), classifying each survivor against the baseline                 |
+| refactor     | 0           | about 6 min      | 101k             | reviewer, round 1: changes (add/remove duplication) and escalation (the gate)                                              |
+| refactor     | 0           | about 4 min      | 103k             | translator, round 2: one add/remove step on `SubmapFields`, smaller duplicates                                             |
+| refactor     | 0           | about 3 min      | 111k             | test-writer, round 2: in-diff gate (22 s, 72 mutants), no new survivor                                                     |
+| refactor     | 0           | about 4 min      | 81k              | reviewer, round 2: approve                                                                                                 |
+| refactor     | 0           | about 9 min      | about 60k        | conductor: merge of `month-1`, final full mutation run (6 min), COVERAGE.md, log, checks                                   |
+
+The person spent no time on this ticket. The role sessions' tokens are the harness's counts; the conductor's are estimates.
+
+**The gate.** Full run at the start (a2b9bf1): 1495 mutants, 889 caught, 581 missed, 4 timeouts, 21 unviable. Full run at the end: 1357 mutants, 795 caught, 510 missed, 4 timeouts, 48 unviable. The refactor reshaped the code, so mutants were matched to the baseline by rule and mutated expression, not line. 13 survivors in round 1's diff have no exact baseline counterpart. The reviewer judged all 13 to be gaps that existed before in substance, and found none the translator could close with clean structure. 5 of them (sludge and dazzling flags, fungal haze) were caught at the baseline only because the mutation also broke the field-type check that the refactor moved into its own branch. The others are new names (`fire_immune`, `monster_in_fungal_haze`), the unobserved `has_fire` return, a character's vehicle Shelter, and the wander guard. Closing them needs new recorded layouts, which this pass didn't allow, so they are escalated to the person.

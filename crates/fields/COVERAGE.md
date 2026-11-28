@@ -8,12 +8,13 @@ failed a replay test, and **not replayed** when one survived or timed out.
 `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the
 crates named implement them.
 
-Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
+Mutants: 1357 tested: 795 caught, 510 survived, 4 timed out, 48 unviable.
 
 ## Replayed
 
 | file | rule | caught |
 | --- | --- | --- |
+| `content.rs` | `FieldType::level` | 1 |
 | `content.rs` | `FieldType::max_intensity` | 3 |
 | `content.rs` | `FieldTypeId::is_some` | 3 |
 | `content.rs` | `FieldTypes::from_objects` | 1 |
@@ -23,51 +24,105 @@ Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
 | `content.rs` | `int` | 3 |
 | `content.rs` | `load_effect` | 1 |
 | `content.rs` | `load_level` | 1 |
-| `creatures.rs` | `MapContext<'_>::creature_tile` | 1 |
+| `creatures.rs` | `MapContext<'_>::begin_creature_unit` | 1 |
+| `creatures.rs` | `MapContext<'_>::deal` | 3 |
 | `creatures.rs` | `MapContext<'_>::entry_alive` | 2 |
 | `creatures.rs` | `MapContext<'_>::entry_copy` | 1 |
 | `creatures.rs` | `MapContext<'_>::entry_intensity` | 3 |
 | `creatures.rs` | `MapContext<'_>::entry_on` | 2 |
 | `creatures.rs` | `MapContext<'_>::set_entry_intensity` | 1 |
+| `creatures.rs` | `MapContext<'_>::slow_down` | 2 |
+| `creatures.rs` | `MapContext<'_>::stun` | 1 |
+| `creatures.rs` | `breathes` | 3 |
+| `creatures.rs` | `breathes_and_is_organic` | 3 |
+| `creatures.rs` | `burn_tier` | 3 |
+| `creatures.rs` | `content_effect` | 3 |
+| `creatures.rs` | `content_effects` | 1 |
+| `creatures.rs` | `creature_in_field` | 1 |
+| `creatures.rs` | `creatures_in_fields` | 1 |
+| `creatures.rs` | `monster_dazzled` | 5 |
+| `creatures.rs` | `monster_in_field` | 5 |
+| `creatures.rs` | `monster_in_pesticide` | 9 |
+| `creatures.rs` | `monster_in_smoke` | 4 |
+| `creatures.rs` | `set_ablaze` | 1 |
+| `creatures.rs` | `walk_live_entries` | 2 |
 | `field.rs` | `Field::displayed_field_type` | 1 |
 | `field.rs` | `Field::entry` | 2 |
 | `field.rs` | `Field::entry_mut` | 2 |
 | `field.rs` | `Field::find` | 3 |
 | `field.rs` | `Field::find_mut` | 3 |
 | `field.rs` | `Field::iter` | 1 |
+| `field.rs` | `Field::remove` | 2 |
+| `field.rs` | `Field::types` | 2 |
 | `field.rs` | `FieldEntry::age` | 1 |
-| `field.rs` | `FieldEntry::extra_radiation_max` | 5 |
+| `field.rs` | `FieldEntry::extra_radiation_max` | 3 |
 | `field.rs` | `FieldEntry::field_type` | 1 |
 | `field.rs` | `FieldEntry::intensity` | 3 |
+| `field.rs` | `FieldEntry::intensity_upgrade_chance` | 3 |
+| `field.rs` | `FieldEntry::intensity_upgrade_duration` | 1 |
 | `field.rs` | `FieldEntry::is_alive` | 2 |
+| `field.rs` | `FieldEntry::level` | 3 |
 | `field.rs` | `FieldEntry::mod_age` | 3 |
 | `field.rs` | `FieldEntry::set_age` | 1 |
 | `field.rs` | `FieldEntry::set_intensity` | 6 |
+| `map_context.rs` | `MapContext<'_>::tile` | 1 |
 | `ports.rs` | `Time::duration_this_tick` | 1 |
 | `ports.rs` | `Time::once_every_this_tick` | 14 |
+| `ports.rs` | `loaded_tile` | 1 |
 | `process.rs` | `(outside any function)` | 6 |
-| `process.rs` | `SubmapContext<'_>::add_raw` | 4 |
+| `process.rs` | `SubmapContext<'_>::add_field_at` | 2 |
 | `process.rs` | `SubmapContext<'_>::age` | 1 |
 | `process.rs` | `SubmapContext<'_>::any_flammable_item` | 2 |
-| `process.rs` | `SubmapContext<'_>::check_flammable_furniture` | 4 |
-| `process.rs` | `SubmapContext<'_>::check_flammable_terrain` | 4 |
+| `process.rs` | `SubmapContext<'_>::change_found` | 1 |
+| `process.rs` | `SubmapContext<'_>::directions_to_same_type` | 10 |
 | `process.rs` | `SubmapContext<'_>::entry` | 1 |
 | `process.rs` | `SubmapContext<'_>::entry_mut` | 1 |
 | `process.rs` | `SubmapContext<'_>::field` | 1 |
 | `process.rs` | `SubmapContext<'_>::field_mut` | 1 |
-| `process.rs` | `SubmapContext<'_>::gas_can_spread_sub` | 8 |
-| `process.rs` | `SubmapContext<'_>::gas_spread_sub` | 13 |
+| `process.rs` | `SubmapContext<'_>::flammable_furniture` | 2 |
+| `process.rs` | `SubmapContext<'_>::flammable_ground` | 3 |
+| `process.rs` | `SubmapContext<'_>::flammable_terrain` | 2 |
+| `process.rs` | `SubmapContext<'_>::found_intensity` | 4 |
+| `process.rs` | `SubmapContext<'_>::gas_can_spread_to` | 4 |
+| `process.rs` | `SubmapContext<'_>::ground_has_flag` | 3 |
 | `process.rs` | `SubmapContext<'_>::has` | 2 |
+| `process.rs` | `SubmapContext<'_>::insert_entry` | 2 |
+| `process.rs` | `SubmapContext<'_>::insert_entry_keeping_uniform` | 2 |
 | `process.rs` | `SubmapContext<'_>::intensity_of` | 3 |
+| `process.rs` | `SubmapContext<'_>::level_above_or_below` | 1 |
 | `process.rs` | `SubmapContext<'_>::mod_age` | 1 |
-| `process.rs` | `SubmapContext<'_>::neighbor_tile` | 26 |
+| `process.rs` | `SubmapContext<'_>::neighbor_tile` | 21 |
+| `process.rs` | `SubmapContext<'_>::neighbour_of` | 1 |
+| `process.rs` | `SubmapContext<'_>::passable` | 5 |
+| `process.rs` | `SubmapContext<'_>::remove_entry` | 1 |
 | `process.rs` | `SubmapContext<'_>::set_age` | 1 |
 | `process.rs` | `SubmapContext<'_>::set_intensity_of` | 1 |
-| `process.rs` | `SubmapContext<'_>::sub_add_field` | 2 |
-| `process.rs` | `SubmapContext<'_>::terrain` | 1 |
-| `process.rs` | `SubmapContext<'_>::terrain_furniture_has_flag` | 3 |
-| `process.rs` | `compact_field_cache` | 8 |
+| `process.rs` | `SubmapContext<'_>::spread_gas` | 9 |
+| `process.rs` | `SubmapContext<'_>::strengthen` | 3 |
+| `process.rs` | `SubmapContext<'_>::submap` | 1 |
+| `process.rs` | `SubmapContext<'_>::submap_mut` | 1 |
+| `process.rs` | `SubmapContext<'_>::weaken` | 3 |
+| `process.rs` | `age_and_decay` | 14 |
+| `process.rs` | `bee_killers` | 1 |
+| `process.rs` | `bees` | 2 |
+| `process.rs` | `compact_field_cache` | 2 |
+| `process.rs` | `discharge` | 13 |
+| `process.rs` | `electricity` | 6 |
+| `process.rs` | `emit_radiation` | 4 |
+| `process.rs` | `fire_rises` | 5 |
+| `process.rs` | `fire_vent` | 4 |
+| `process.rs` | `incendiary` | 1 |
+| `process.rs` | `kill_fungus` | 5 |
+| `process.rs` | `lightning_bolt` | 5 |
+| `process.rs` | `maybe_turn` | 9 |
+| `process.rs` | `random_nonzero_direction` | 10 |
+| `process.rs` | `rotated_directions` | 12 |
+| `process.rs` | `run_rules` | 2 |
+| `process.rs` | `shock_vent` | 4 |
+| `process.rs` | `spark` | 3 |
+| `replay_unit.rs` | `<impl fmt::Display for CreatureUnit<'_>>::fmt` | 1 |
 | `replay_unit.rs` | `<impl fmt::Display for ReplayUnit<'_>>::fmt` | 1 |
+| `storage.rs` | `SubmapFields::add_entry` | 5 |
 | `storage.rs` | `SubmapFields::get` | 1 |
 | `storage.rs` | `SubmapFields::get_mut` | 1 |
 | `storage.rs` | `SubmapFields::index` | 6 |
@@ -83,388 +138,401 @@ Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
 | `content.rs` | `FieldType::get_transparent` | 2 | 0 | 0 |
 | `content.rs` | `FieldType::is_dangerous` | 1 | 0 | 1 |
 | `content.rs` | `FieldType::is_transparent` | 2 | 0 | 0 |
-| `content.rs` | `FieldType::level` | 1 | 0 | 4 |
 | `content.rs` | `TranslationJson::text` | 2 | 0 | 0 |
 | `content.rs` | `float` | 3 | 0 | 0 |
 | `content.rs` | `load_one` | 4 | 0 | 1 |
-| `content.rs` | `parse_duration` | 6 | 1 | 19 |
+| `content.rs` | `parse_duration` | 5 | 0 | 9 |
+| `creatures.rs` | `MapContext<'_>::add_environmental_effect` | 2 | 0 | 0 |
 | `creatures.rs` | `MapContext<'_>::next_entry` | 0 | 1 | 1 |
-| `creatures.rs` | `add_env_effect_plain` | 2 | 0 | 0 |
-| `creatures.rs` | `burn_body_part` | 16 | 0 | 0 |
-| `creatures.rs` | `creature_in_field` | 7 | 0 | 13 |
+| `creatures.rs` | `MapContext<'_>::tell` | 1 | 0 | 0 |
+| `creatures.rs` | `bee_sting` | 12 | 0 | 0 |
+| `creatures.rs` | `character_dazzled` | 5 | 0 | 0 |
+| `creatures.rs` | `character_in_acid` | 12 | 0 | 0 |
+| `creatures.rs` | `character_in_bees` | 6 | 0 | 0 |
+| `creatures.rs` | `character_in_electricity` | 6 | 0 | 0 |
+| `creatures.rs` | `character_in_entry` | 29 | 0 | 0 |
+| `creatures.rs` | `character_in_field` | 1 | 0 | 0 |
+| `creatures.rs` | `character_in_fire` | 18 | 0 | 0 |
+| `creatures.rs` | `character_in_flame_burst` | 1 | 0 | 0 |
+| `creatures.rs` | `character_in_fungal_haze` | 6 | 0 | 0 |
+| `creatures.rs` | `character_in_incendiary` | 4 | 0 | 0 |
+| `creatures.rs` | `character_in_pesticide` | 10 | 0 | 0 |
+| `creatures.rs` | `character_in_rift` | 5 | 0 | 0 |
+| `creatures.rs` | `character_in_tear_gas` | 21 | 0 | 0 |
+| `creatures.rs` | `character_irradiated` | 11 | 0 | 0 |
+| `creatures.rs` | `character_shelter` | 2 | 0 | 0 |
+| `creatures.rs` | `corrode_body_part` | 10 | 0 | 0 |
+| `creatures.rs` | `corrode_body_parts` | 3 | 0 | 0 |
+| `creatures.rs` | `fire_immune` | 2 | 0 | 1 |
 | `creatures.rs` | `fire_material_bonus` | 5 | 0 | 7 |
-| `creatures.rs` | `monster_in_field` | 46 | 0 | 176 |
-| `creatures.rs` | `player_in_field` | 193 | 0 | 0 |
-| `field.rs` | `Field::add` | 2 | 0 | 12 |
+| `creatures.rs` | `gas_proof` | 6 | 0 | 0 |
+| `creatures.rs` | `heat_proof` | 3 | 0 | 0 |
+| `creatures.rs` | `message_type` | 5 | 0 | 0 |
+| `creatures.rs` | `misses_its_chance` | 3 | 0 | 8 |
+| `creatures.rs` | `monster_in_acid` | 1 | 0 | 9 |
+| `creatures.rs` | `monster_in_entry` | 9 | 0 | 42 |
+| `creatures.rs` | `monster_in_fire` | 2 | 0 | 19 |
+| `creatures.rs` | `monster_in_flame_burst` | 5 | 0 | 1 |
+| `creatures.rs` | `monster_in_fungal_haze` | 12 | 0 | 0 |
+| `creatures.rs` | `monster_in_incendiary` | 2 | 0 | 6 |
+| `creatures.rs` | `monster_in_nuke_gas` | 2 | 0 | 9 |
+| `creatures.rs` | `monster_in_tear_gas` | 5 | 0 | 14 |
+| `creatures.rs` | `pesticide_burns` | 8 | 0 | 0 |
+| `creatures.rs` | `shelter_shields_from` | 1 | 0 | 7 |
+| `field.rs` | `Field::add` | 1 | 0 | 10 |
 | `field.rs` | `Field::count` | 2 | 0 | 0 |
+| `field.rs` | `Field::display_if_higher` | 1 | 0 | 3 |
 | `field.rs` | `Field::next_type` | 0 | 1 | 1 |
-| `field.rs` | `Field::remove` | 1 | 0 | 4 |
 | `field.rs` | `Field::total_move_cost` | 3 | 0 | 0 |
-| `field.rs` | `Field::types` | 2 | 0 | 0 |
-| `field.rs` | `FieldEntry::extra_radiation_min` | 3 | 0 | 2 |
+| `field.rs` | `FieldEntry::extra_radiation_min` | 1 | 0 | 2 |
 | `field.rs` | `FieldEntry::gas_can_spread` | 1 | 0 | 7 |
-| `field.rs` | `FieldEntry::intensity_upgrade_chance` | 2 | 0 | 3 |
-| `field.rs` | `FieldEntry::intensity_upgrade_duration` | 2 | 0 | 1 |
-| `field.rs` | `FieldEntry::move_cost` | 5 | 0 | 0 |
-| `field.rs` | `FieldEntry::name` | 4 | 0 | 0 |
-| `field.rs` | `FieldEntry::radiation_hurt_damage_max` | 5 | 0 | 0 |
-| `field.rs` | `FieldEntry::radiation_hurt_damage_min` | 5 | 0 | 0 |
+| `field.rs` | `FieldEntry::move_cost` | 3 | 0 | 0 |
+| `field.rs` | `FieldEntry::name` | 2 | 0 | 0 |
+| `field.rs` | `FieldEntry::radiation_hurt_damage_max` | 3 | 0 | 0 |
+| `field.rs` | `FieldEntry::radiation_hurt_damage_min` | 3 | 0 | 0 |
+| `map_context.rs` | `MapContext<'_>::get_field_intensity` | 3 | 0 | 0 |
+| `map_context.rs` | `MapContext<'_>::insert_field` | 4 | 0 | 0 |
+| `map_context.rs` | `MapContext<'_>::mod_field_intensity` | 15 | 0 | 0 |
+| `map_context.rs` | `MapContext<'_>::remove_field` | 3 | 0 | 0 |
 | `map_rules.rs` | `(outside any function)` | 12 | 0 | 0 |
 | `map_rules.rs` | `MapContext<'_>::add_field` | 4 | 0 | 0 |
-| `map_rules.rs` | `MapContext<'_>::get_field_intensity` | 3 | 0 | 0 |
-| `map_rules.rs` | `MapContext<'_>::mod_field_intensity` | 12 | 0 | 0 |
-| `map_rules.rs` | `MapContext<'_>::store_add_field` | 6 | 0 | 0 |
-| `map_rules.rs` | `MapContext<'_>::store_remove_field` | 5 | 0 | 0 |
-| `map_rules.rs` | `MapContext<'_>::tile` | 1 | 0 | 0 |
 | `map_rules.rs` | `create_hot_air` | 7 | 0 | 0 |
 | `map_rules.rs` | `emit_field` | 10 | 0 | 0 |
 | `map_rules.rs` | `get_wind_blockers` | 2 | 0 | 0 |
 | `map_rules.rs` | `propagate_field` | 31 | 0 | 0 |
 | `process.rs` | `SubmapContext<'_>::mark_field_cache_dirty` | 5 | 0 | 0 |
 | `process.rs` | `SubmapContext<'_>::set_bubble_dirty` | 2 | 0 | 0 |
-| `process.rs` | `SubmapContext<'_>::sub_passable` | 1 | 0 | 5 |
-| `process.rs` | `process_fields_in_submap` | 89 | 1 | 432 |
+| `process.rs` | `acid_vent` | 14 | 0 | 6 |
+| `process.rs` | `arc_out_of_wall` | 7 | 0 | 12 |
+| `process.rs` | `burn_ground` | 4 | 0 | 14 |
+| `process.rs` | `burn_items` | 7 | 0 | 15 |
+| `process.rs` | `feed_neighbouring_fires` | 2 | 0 | 18 |
+| `process.rs` | `fire` | 6 | 0 | 43 |
+| `process.rs` | `fire_falls` | 1 | 0 | 14 |
+| `process.rs` | `grow_fire` | 8 | 0 | 22 |
+| `process.rs` | `process_entry` | 11 | 0 | 7 |
+| `process.rs` | `process_fields_in_submap` | 1 | 0 | 4 |
+| `process.rs` | `push_items` | 1 | 1 | 12 |
+| `process.rs` | `random_offset` | 0 | 1 | 10 |
+| `process.rs` | `remove_gas` | 1 | 0 | 2 |
+| `process.rs` | `spread_as_gas` | 2 | 0 | 16 |
+| `process.rs` | `spread_fire` | 1 | 0 | 44 |
+| `process.rs` | `upgrade_intensity` | 1 | 0 | 8 |
+| `process.rs` | `wander` | 2 | 0 | 17 |
 | `quirks.rs` | `LibstdcxxPriorityQueue<T, F>::adjust_heap` | 37 | 0 | 0 |
 | `quirks.rs` | `LibstdcxxPriorityQueue<T, F>::is_empty` | 2 | 0 | 0 |
 | `quirks.rs` | `LibstdcxxPriorityQueue<T, F>::len` | 2 | 0 | 0 |
 | `quirks.rs` | `LibstdcxxPriorityQueue<T, F>::pop` | 6 | 0 | 0 |
 | `quirks.rs` | `LibstdcxxPriorityQueue<T, F>::push` | 3 | 0 | 0 |
 | `quirks.rs` | `LibstdcxxPriorityQueue<T, F>::push_heap` | 9 | 0 | 0 |
+| `storage.rs` | `SubmapFields::remove_entry` | 3 | 0 | 2 |
 | `storage.rs` | `Tripoint::offset` | 5 | 0 | 0 |
 
-<details><summary>586 surviving or timed-out mutants</summary>
+<details><summary>514 surviving or timed-out mutants</summary>
 
-- `crates/fields/src/content.rs:367:9: replace <impl std::fmt::Display for LoadError>::fmt -> std::fmt::Result with Ok(Default::default())`
-- `crates/fields/src/content.rs:264:9: replace FieldType::get_transparent -> bool with true`
-- `crates/fields/src/content.rs:264:9: replace FieldType::get_transparent -> bool with false`
-- `crates/fields/src/content.rs:256:9: replace FieldType::is_dangerous -> bool with false`
-- `crates/fields/src/content.rs:260:9: replace FieldType::is_transparent -> bool with true`
-- `crates/fields/src/content.rs:260:9: replace FieldType::is_transparent -> bool with false`
-- `crates/fields/src/content.rs:249:22: replace || with && in FieldType::level`
-- `crates/fields/src/content.rs:438:9: replace TranslationJson::text -> String with String::new()`
-- `crates/fields/src/content.rs:438:9: replace TranslationJson::text -> String with "xyzzy".into()`
-- `crates/fields/src/content.rs:457:5: replace float -> f32 with 0.0`
-- `crates/fields/src/content.rs:457:5: replace float -> f32 with 1.0`
-- `crates/fields/src/content.rs:457:5: replace float -> f32 with -1.0`
-- `crates/fields/src/content.rs:680:9: delete match arm Some("liquid") in load_one`
-- `crates/fields/src/content.rs:679:9: delete match arm Some("solid") in load_one`
-- `crates/fields/src/content.rs:682:9: delete match arm Some("plasma") in load_one`
-- `crates/fields/src/content.rs:693:56: delete - in load_one`
-- `crates/fields/src/content.rs:404:28: replace match guard split > 0 with true in parse_duration`
-- `crates/fields/src/content.rs:404:28: replace match guard split > 0 with false in parse_duration`
-- `crates/fields/src/content.rs:404:34: replace > with == in parse_duration`
-- `crates/fields/src/content.rs:404:34: replace > with >= in parse_duration`
-- `crates/fields/src/content.rs:404:34: replace > with < in parse_duration`
-- `crates/fields/src/content.rs:406:26: replace + with * in parse_duration`
-- `crates/fields/src/content.rs:424:15: replace += with -= in parse_duration`
-- `crates/fields/src/creatures.rs:36:9: replace MapContext<'_>::next_entry -> Option<FieldTypeId> with Some(Default::default())`
-- `crates/fields/src/creatures.rs:118:5: replace add_env_effect_plain -> bool with true`
-- `crates/fields/src/creatures.rs:118:5: replace add_env_effect_plain -> bool with false`
-- `crates/fields/src/creatures.rs:81:5: replace burn_body_part -> i32 with 0`
-- `crates/fields/src/creatures.rs:81:5: replace burn_body_part -> i32 with 1`
-- `crates/fields/src/creatures.rs:81:5: replace burn_body_part -> i32 with -1`
-- `crates/fields/src/creatures.rs:82:58: replace / with % in burn_body_part`
-- `crates/fields/src/creatures.rs:82:58: replace / with * in burn_body_part`
-- `crates/fields/src/creatures.rs:82:45: replace + with - in burn_body_part`
-- `crates/fields/src/creatures.rs:82:45: replace + with * in burn_body_part`
-- `crates/fields/src/creatures.rs:86:9: replace < with == in burn_body_part`
-- `crates/fields/src/creatures.rs:86:9: replace < with > in burn_body_part`
-- `crates/fields/src/creatures.rs:86:9: replace < with <= in burn_body_part`
-- `crates/fields/src/creatures.rs:88:22: replace += with -= in burn_body_part`
-- `crates/fields/src/creatures.rs:96:42: replace + with - in burn_body_part`
-- `crates/fields/src/creatures.rs:88:22: replace += with *= in burn_body_part`
-- `crates/fields/src/creatures.rs:96:42: replace + with * in burn_body_part`
-- `crates/fields/src/creatures.rs:101:11: replace + with - in burn_body_part`
-- `crates/fields/src/creatures.rs:101:11: replace + with * in burn_body_part`
-- `crates/fields/src/creatures.rs:630:34: delete ! in creature_in_field`
-- `crates/fields/src/creatures.rs:633:38: delete ! in creature_in_field`
-- `crates/fields/src/creatures.rs:668:25: delete match arm "good" in creature_in_field`
-- `crates/fields/src/creatures.rs:669:25: delete match arm "bad" in creature_in_field`
-- `crates/fields/src/creatures.rs:670:25: delete match arm "mixed" in creature_in_field`
-- `crates/fields/src/creatures.rs:671:25: delete match arm "warning" in creature_in_field`
-- `crates/fields/src/creatures.rs:672:25: delete match arm "info" in creature_in_field`
-- `crates/fields/src/creatures.rs:701:39: replace || with && in fire_material_bonus`
-- `crates/fields/src/creatures.rs:702:16: replace += with -= in fire_material_bonus`
-- `crates/fields/src/creatures.rs:705:16: replace += with -= in fire_material_bonus`
-- `crates/fields/src/creatures.rs:702:16: replace += with *= in fire_material_bonus`
-- `crates/fields/src/creatures.rs:705:16: replace += with *= in fire_material_bonus`
-- `crates/fields/src/creatures.rs:749:21: replace > with >= in monster_in_field`
-- `crates/fields/src/creatures.rs:772:17: replace || with && in monster_in_field`
-- `crates/fields/src/creatures.rs:776:74: delete - in monster_in_field`
-- `crates/fields/src/creatures.rs:780:20: replace -= with += in monster_in_field`
-- `crates/fields/src/creatures.rs:790:31: replace > with >= in monster_in_field`
-- `crates/fields/src/creatures.rs:810:51: delete - in monster_in_field`
-- `crates/fields/src/creatures.rs:827:24: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:827:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:831:24: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:831:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:839:29: replace * with + in monster_in_field`
-- `crates/fields/src/creatures.rs:866:20: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:866:20: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:867:47: delete - in monster_in_field`
-- `crates/fields/src/creatures.rs:874:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:878:24: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:878:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:887:24: replace *= with += in monster_in_field`
-- `crates/fields/src/creatures.rs:887:24: replace *= with /= in monster_in_field`
-- `crates/fields/src/creatures.rs:892:17: replace || with && in monster_in_field`
-- `crates/fields/src/creatures.rs:896:20: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:896:20: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:896:74: delete - in monster_in_field`
-- `crates/fields/src/creatures.rs:897:20: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:897:20: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:910:24: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:909:39: replace < with <= in monster_in_field`
-- `crates/fields/src/creatures.rs:910:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:916:17: replace || with && in monster_in_field`
-- `crates/fields/src/creatures.rs:920:74: delete - in monster_in_field`
-- `crates/fields/src/creatures.rs:923:17: replace || with && in monster_in_field`
-- `crates/fields/src/creatures.rs:927:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:934:24: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:943:16: delete ! in monster_in_field`
-- `crates/fields/src/creatures.rs:944:16: delete ! in monster_in_field`
-- `crates/fields/src/creatures.rs:945:16: delete ! in monster_in_field`
-- `crates/fields/src/creatures.rs:948:45: replace * with + in monster_in_field`
-- `crates/fields/src/creatures.rs:948:53: replace * with + in monster_in_field`
-- `crates/fields/src/creatures.rs:948:45: replace * with / in monster_in_field`
-- `crates/fields/src/creatures.rs:948:53: replace * with / in monster_in_field`
-- `crates/fields/src/creatures.rs:949:47: delete - in monster_in_field`
-- `crates/fields/src/creatures.rs:950:20: replace += with -= in monster_in_field`
-- `crates/fields/src/creatures.rs:950:20: replace += with *= in monster_in_field`
-- `crates/fields/src/creatures.rs:950:46: replace * with + in monster_in_field`
-- `crates/fields/src/creatures.rs:950:46: replace * with / in monster_in_field`
-- `crates/fields/src/creatures.rs:952:15: replace == with != in monster_in_field`
-- `crates/fields/src/creatures.rs:162:16: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:145:5: replace player_in_field with ()`
-- `crates/fields/src/creatures.rs:165:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:166:71: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:166:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:166:74: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:176:48: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:176:33: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:176:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:176:36: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:180:30: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:176:51: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:180:30: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:181:30: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:185:38: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:181:30: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:185:38: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:188:25: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:187:65: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:187:25: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:191:42: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:191:42: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:195:46: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:195:30: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:195:46: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:195:46: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:202:40: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:202:40: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:202:40: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:226:32: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:226:35: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:226:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:228:57: replace - with + in player_in_field`
-- `crates/fields/src/creatures.rs:228:57: replace - with / in player_in_field`
-- `crates/fields/src/creatures.rs:230:35: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:230:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:230:38: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:238:53: delete - in player_in_field`
-- `crates/fields/src/creatures.rs:238:57: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:238:57: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:243:17: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:242:17: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:241:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:242:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:243:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:248:44: replace -= with += in player_in_field`
-- `crates/fields/src/creatures.rs:248:44: replace -= with /= in player_in_field`
-- `crates/fields/src/creatures.rs:250:44: replace -= with += in player_in_field`
-- `crates/fields/src/creatures.rs:250:44: replace -= with /= in player_in_field`
-- `crates/fields/src/creatures.rs:253:39: replace >= with < in player_in_field`
-- `crates/fields/src/creatures.rs:255:59: replace + with - in player_in_field`
-- `crates/fields/src/creatures.rs:255:59: replace + with * in player_in_field`
-- `crates/fields/src/creatures.rs:255:38: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:255:38: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:258:60: replace - with + in player_in_field`
-- `crates/fields/src/creatures.rs:258:60: replace - with / in player_in_field`
-- `crates/fields/src/creatures.rs:263:47: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:278:38: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:278:38: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:286:37: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:286:37: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:286:37: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:310:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:312:55: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:312:27: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:312:23: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:312:23: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:312:23: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:312:30: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:312:67: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:313:87: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:312:59: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:313:87: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:316:26: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:316:22: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:316:22: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:316:22: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:316:38: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:316:30: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:317:81: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:317:81: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:317:89: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:317:89: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:322:17: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:320:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:321:17: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:321:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:322:29: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:322:21: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:329:24: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:329:24: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:339:24: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:339:24: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:345:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:346:58: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:346:54: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:346:54: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:346:54: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:354:47: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:354:47: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:354:47: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:359:50: replace + with - in player_in_field`
-- `crates/fields/src/creatures.rs:359:50: replace + with * in player_in_field`
-- `crates/fields/src/creatures.rs:359:60: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:359:60: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:359:68: replace + with - in player_in_field`
-- `crates/fields/src/creatures.rs:359:68: replace + with * in player_in_field`
-- `crates/fields/src/creatures.rs:360:39: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:361:61: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:361:57: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:361:57: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:361:57: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:361:64: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:364:48: replace - with + in player_in_field`
-- `crates/fields/src/creatures.rs:364:48: replace - with / in player_in_field`
-- `crates/fields/src/creatures.rs:377:40: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:377:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:377:43: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:379:21: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:378:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:379:24: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:421:40: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:421:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:421:43: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:426:34: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:426:34: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:434:33: replace > with == in player_in_field`
-- `crates/fields/src/creatures.rs:434:33: replace > with < in player_in_field`
-- `crates/fields/src/creatures.rs:434:33: replace > with >= in player_in_field`
-- `crates/fields/src/creatures.rs:442:73: replace / with % in player_in_field`
-- `crates/fields/src/creatures.rs:442:73: replace / with * in player_in_field`
-- `crates/fields/src/creatures.rs:460:36: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:460:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:460:39: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:462:47: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:462:43: replace < with == in player_in_field`
-- `crates/fields/src/creatures.rs:462:43: replace < with <= in player_in_field`
-- `crates/fields/src/creatures.rs:462:43: replace < with > in player_in_field`
-- `crates/fields/src/creatures.rs:473:39: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:473:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:476:33: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:473:45: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:476:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:476:36: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:479:25: replace < with == in player_in_field`
-- `crates/fields/src/creatures.rs:479:25: replace < with > in player_in_field`
-- `crates/fields/src/creatures.rs:479:25: replace < with <= in player_in_field`
-- `crates/fields/src/creatures.rs:485:25: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:483:25: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:482:77: replace <= with > in player_in_field`
-- `crates/fields/src/creatures.rs:484:29: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:483:39: replace < with == in player_in_field`
-- `crates/fields/src/creatures.rs:483:39: replace < with > in player_in_field`
-- `crates/fields/src/creatures.rs:483:39: replace < with <= in player_in_field`
-- `crates/fields/src/creatures.rs:484:66: replace - with + in player_in_field`
-- `crates/fields/src/creatures.rs:484:66: replace - with / in player_in_field`
-- `crates/fields/src/creatures.rs:490:31: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:490:31: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:501:23: replace += with *= in player_in_field`
-- `crates/fields/src/creatures.rs:501:23: replace += with -= in player_in_field`
-- `crates/fields/src/creatures.rs:507:21: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:504:19: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:506:21: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:507:58: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:533:17: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:532:17: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:531:20: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:531:44: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:531:50: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:532:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:533:20: delete ! in player_in_field`
-- `crates/fields/src/creatures.rs:535:21: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:534:21: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:534:74: replace >= with < in player_in_field`
-- `crates/fields/src/creatures.rs:535:73: replace >= with < in player_in_field`
-- `crates/fields/src/creatures.rs:544:36: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:544:31: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:544:36: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:544:31: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:548:21: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:547:21: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:548:54: replace && with || in player_in_field`
-- `crates/fields/src/creatures.rs:548:28: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:550:46: replace || with && in player_in_field`
-- `crates/fields/src/creatures.rs:550:58: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:550:34: replace == with != in player_in_field`
-- `crates/fields/src/creatures.rs:553:29: replace |= with &= in player_in_field`
-- `crates/fields/src/creatures.rs:559:40: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:559:40: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:559:35: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:559:35: replace * with / in player_in_field`
-- `crates/fields/src/creatures.rs:561:72: replace * with + in player_in_field`
-- `crates/fields/src/creatures.rs:561:72: replace * with / in player_in_field`
-- `crates/fields/src/field.rs:188:24: replace < with <= in Field::add`
-- `crates/fields/src/field.rs:195:47: replace >= with < in Field::add`
-- `crates/fields/src/field.rs:223:9: replace Field::count -> usize with 0`
-- `crates/fields/src/field.rs:223:9: replace Field::count -> usize with 1`
-- `crates/fields/src/field.rs:232:9: replace Field::next_type -> Option<FieldTypeId> with Some(Default::default())`
-- `crates/fields/src/field.rs:213:45: replace >= with < in Field::remove`
-- `crates/fields/src/field.rs:251:9: replace Field::total_move_cost -> i32 with 0`
-- `crates/fields/src/field.rs:251:9: replace Field::total_move_cost -> i32 with 1`
-- `crates/fields/src/field.rs:251:9: replace Field::total_move_cost -> i32 with -1`
-- `crates/fields/src/field.rs:247:9: replace Field::types -> Vec<FieldTypeId> with vec![]`
-- `crates/fields/src/field.rs:247:9: replace Field::types -> Vec<FieldTypeId> with vec![Default::default()]`
-- `crates/fields/src/field.rs:75:9: replace FieldEntry::extra_radiation_min -> i32 with 0`
-- `crates/fields/src/field.rs:77:35: replace - with + in FieldEntry::extra_radiation_min`
-- `crates/fields/src/field.rs:77:35: replace - with / in FieldEntry::extra_radiation_min`
-- `crates/fields/src/field.rs:129:86: replace > with >= in FieldEntry::gas_can_spread`
-- `crates/fields/src/field.rs:105:35: replace - with + in FieldEntry::intensity_upgrade_chance`
-- `crates/fields/src/field.rs:105:35: replace - with / in FieldEntry::intensity_upgrade_chance`
-- `crates/fields/src/field.rs:112:35: replace - with + in FieldEntry::intensity_upgrade_duration`
-- `crates/fields/src/field.rs:112:35: replace - with / in FieldEntry::intensity_upgrade_duration`
-- `crates/fields/src/field.rs:121:9: replace FieldEntry::move_cost -> i32 with 0`
-- `crates/fields/src/field.rs:121:9: replace FieldEntry::move_cost -> i32 with 1`
-- `crates/fields/src/field.rs:121:9: replace FieldEntry::move_cost -> i32 with -1`
-- `crates/fields/src/field.rs:123:35: replace - with + in FieldEntry::move_cost`
-- `crates/fields/src/field.rs:123:35: replace - with / in FieldEntry::move_cost`
-- `crates/fields/src/field.rs:117:9: replace FieldEntry::name -> &'types str with ""`
-- `crates/fields/src/field.rs:117:9: replace FieldEntry::name -> &'types str with "xyzzy"`
-- `crates/fields/src/field.rs:117:58: replace - with + in FieldEntry::name`
-- `crates/fields/src/field.rs:117:58: replace - with / in FieldEntry::name`
-- `crates/fields/src/field.rs:96:9: replace FieldEntry::radiation_hurt_damage_max -> i32 with 0`
-- `crates/fields/src/field.rs:96:9: replace FieldEntry::radiation_hurt_damage_max -> i32 with 1`
-- `crates/fields/src/field.rs:96:9: replace FieldEntry::radiation_hurt_damage_max -> i32 with -1`
-- `crates/fields/src/field.rs:98:35: replace - with + in FieldEntry::radiation_hurt_damage_max`
-- `crates/fields/src/field.rs:98:35: replace - with / in FieldEntry::radiation_hurt_damage_max`
-- `crates/fields/src/field.rs:89:9: replace FieldEntry::radiation_hurt_damage_min -> i32 with 0`
-- `crates/fields/src/field.rs:89:9: replace FieldEntry::radiation_hurt_damage_min -> i32 with 1`
-- `crates/fields/src/field.rs:89:9: replace FieldEntry::radiation_hurt_damage_min -> i32 with -1`
-- `crates/fields/src/field.rs:91:35: replace - with + in FieldEntry::radiation_hurt_damage_min`
-- `crates/fields/src/field.rs:91:35: replace - with / in FieldEntry::radiation_hurt_damage_min`
+- `crates/fields/src/content.rs:352:9: replace <impl std::fmt::Display for LoadError>::fmt -> std::fmt::Result with Ok(Default::default())`
+- `crates/fields/src/content.rs:257:9: replace FieldType::get_transparent -> bool with true`
+- `crates/fields/src/content.rs:257:9: replace FieldType::get_transparent -> bool with false`
+- `crates/fields/src/content.rs:249:9: replace FieldType::is_dangerous -> bool with false`
+- `crates/fields/src/content.rs:253:9: replace FieldType::is_transparent -> bool with true`
+- `crates/fields/src/content.rs:253:9: replace FieldType::is_transparent -> bool with false`
+- `crates/fields/src/content.rs:410:9: replace TranslationJson::text -> String with String::new()`
+- `crates/fields/src/content.rs:410:9: replace TranslationJson::text -> String with "xyzzy".into()`
+- `crates/fields/src/content.rs:429:5: replace float -> f32 with 0.0`
+- `crates/fields/src/content.rs:429:5: replace float -> f32 with -1.0`
+- `crates/fields/src/content.rs:429:5: replace float -> f32 with 1.0`
+- `crates/fields/src/content.rs:651:9: delete match arm Some("solid") in load_one`
+- `crates/fields/src/content.rs:652:9: delete match arm Some("liquid") in load_one`
+- `crates/fields/src/content.rs:665:56: delete - in load_one`
+- `crates/fields/src/content.rs:654:9: delete match arm Some("plasma") in load_one`
+- `crates/fields/src/content.rs:385:28: replace match guard split > 0 with false in parse_duration`
+- `crates/fields/src/content.rs:385:28: replace match guard split > 0 with true in parse_duration`
+- `crates/fields/src/content.rs:385:34: replace > with == in parse_duration`
+- `crates/fields/src/content.rs:385:34: replace > with >= in parse_duration`
+- `crates/fields/src/content.rs:385:34: replace > with < in parse_duration`
+- `crates/fields/src/creatures.rs:151:9: replace MapContext<'_>::add_environmental_effect -> bool with true`
+- `crates/fields/src/creatures.rs:151:9: replace MapContext<'_>::add_environmental_effect -> bool with false`
+- `crates/fields/src/creatures.rs:85:9: replace MapContext<'_>::next_entry -> Option<FieldTypeId> with Some(Default::default())`
+- `crates/fields/src/creatures.rs:130:9: replace MapContext<'_>::tell with ()`
+- `crates/fields/src/creatures.rs:711:9: replace || with && in bee_sting`
+- `crates/fields/src/creatures.rs:708:5: replace bee_sting with ()`
+- `crates/fields/src/creatures.rs:710:76: replace <= with > in bee_sting`
+- `crates/fields/src/creatures.rs:711:22: replace < with == in bee_sting`
+- `crates/fields/src/creatures.rs:711:28: replace && with || in bee_sting`
+- `crates/fields/src/creatures.rs:711:22: replace < with > in bee_sting`
+- `crates/fields/src/creatures.rs:711:22: replace < with <= in bee_sting`
+- `crates/fields/src/creatures.rs:711:65: replace - with / in bee_sting`
+- `crates/fields/src/creatures.rs:711:65: replace - with + in bee_sting`
+- `crates/fields/src/creatures.rs:713:9: replace && with || in bee_sting`
+- `crates/fields/src/creatures.rs:713:90: replace * with + in bee_sting`
+- `crates/fields/src/creatures.rs:713:90: replace * with / in bee_sting`
+- `crates/fields/src/creatures.rs:588:5: replace character_dazzled with ()`
+- `crates/fields/src/creatures.rs:588:38: replace || with && in character_dazzled`
+- `crates/fields/src/creatures.rs:588:34: replace > with == in character_dazzled`
+- `crates/fields/src/creatures.rs:588:34: replace > with < in character_dazzled`
+- `crates/fields/src/creatures.rs:588:34: replace > with >= in character_dazzled`
+- `crates/fields/src/creatures.rs:456:5: replace character_in_acid with ()`
+- `crates/fields/src/creatures.rs:456:27: replace || with && in character_in_acid`
+- `crates/fields/src/creatures.rs:462:22: replace += with -= in character_in_acid`
+- `crates/fields/src/creatures.rs:462:22: replace += with *= in character_in_acid`
+- `crates/fields/src/creatures.rs:464:13: replace || with && in character_in_acid`
+- `crates/fields/src/creatures.rs:463:53: replace && with || in character_in_acid`
+- `crates/fields/src/creatures.rs:463:13: delete ! in character_in_acid`
+- `crates/fields/src/creatures.rs:466:26: replace += with -= in character_in_acid`
+- `crates/fields/src/creatures.rs:466:26: replace += with *= in character_in_acid`
+- `crates/fields/src/creatures.rs:469:25: replace > with == in character_in_acid`
+- `crates/fields/src/creatures.rs:469:25: replace > with < in character_in_acid`
+- `crates/fields/src/creatures.rs:469:25: replace > with >= in character_in_acid`
+- `crates/fields/src/creatures.rs:697:5: replace character_in_bees with ()`
+- `crates/fields/src/creatures.rs:701:18: replace < with == in character_in_bees`
+- `crates/fields/src/creatures.rs:701:18: replace < with > in character_in_bees`
+- `crates/fields/src/creatures.rs:701:18: replace < with <= in character_in_bees`
+- `crates/fields/src/creatures.rs:703:16: replace += with *= in character_in_bees`
+- `crates/fields/src/creatures.rs:703:16: replace += with -= in character_in_bees`
+- `crates/fields/src/creatures.rs:653:5: replace character_in_electricity with ()`
+- `crates/fields/src/creatures.rs:659:22: replace += with -= in character_in_electricity`
+- `crates/fields/src/creatures.rs:659:22: replace += with *= in character_in_electricity`
+- `crates/fields/src/creatures.rs:661:21: replace <= with > in character_in_electricity`
+- `crates/fields/src/creatures.rs:675:57: replace / with * in character_in_electricity`
+- `crates/fields/src/creatures.rs:675:57: replace / with % in character_in_electricity`
+- `crates/fields/src/creatures.rs:331:19: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:328:5: replace character_in_entry with ()`
+- `crates/fields/src/creatures.rs:335:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:338:12: delete ! in character_in_entry`
+- `crates/fields/src/creatures.rs:337:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:339:69: replace - with / in character_in_entry`
+- `crates/fields/src/creatures.rs:339:69: replace - with + in character_in_entry`
+- `crates/fields/src/creatures.rs:341:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:342:12: delete ! in character_in_entry`
+- `crates/fields/src/creatures.rs:349:49: delete - in character_in_entry`
+- `crates/fields/src/creatures.rs:349:61: replace * with + in character_in_entry`
+- `crates/fields/src/creatures.rs:349:61: replace * with / in character_in_entry`
+- `crates/fields/src/creatures.rs:352:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:354:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:356:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:358:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:364:19: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:365:12: delete ! in character_in_entry`
+- `crates/fields/src/creatures.rs:368:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:370:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:371:12: delete ! in character_in_entry`
+- `crates/fields/src/creatures.rs:374:46: replace || with && in character_in_entry`
+- `crates/fields/src/creatures.rs:374:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:374:60: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:376:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:378:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:380:50: replace || with && in character_in_entry`
+- `crates/fields/src/creatures.rs:380:26: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:380:64: replace == with != in character_in_entry`
+- `crates/fields/src/creatures.rs:312:5: replace character_in_field with ()`
+- `crates/fields/src/creatures.rs:508:5: replace character_in_fire with ()`
+- `crates/fields/src/creatures.rs:516:36: replace - with + in character_in_fire`
+- `crates/fields/src/creatures.rs:516:36: replace - with / in character_in_fire`
+- `crates/fields/src/creatures.rs:517:23: replace < with == in character_in_fire`
+- `crates/fields/src/creatures.rs:517:23: replace < with <= in character_in_fire`
+- `crates/fields/src/creatures.rs:517:23: replace < with > in character_in_fire`
+- `crates/fields/src/creatures.rs:520:60: replace - with + in character_in_fire`
+- `crates/fields/src/creatures.rs:520:60: replace - with / in character_in_fire`
+- `crates/fields/src/creatures.rs:526:27: replace == with != in character_in_fire`
+- `crates/fields/src/creatures.rs:538:74: replace + with - in character_in_fire`
+- `crates/fields/src/creatures.rs:538:74: replace + with * in character_in_fire`
+- `crates/fields/src/creatures.rs:538:57: replace * with + in character_in_fire`
+- `crates/fields/src/creatures.rs:538:57: replace * with / in character_in_fire`
+- `crates/fields/src/creatures.rs:539:22: replace += with -= in character_in_fire`
+- `crates/fields/src/creatures.rs:542:21: replace > with == in character_in_fire`
+- `crates/fields/src/creatures.rs:539:22: replace += with *= in character_in_fire`
+- `crates/fields/src/creatures.rs:542:21: replace > with < in character_in_fire`
+- `crates/fields/src/creatures.rs:542:21: replace > with >= in character_in_fire`
+- `crates/fields/src/creatures.rs:630:5: replace character_in_flame_burst with ()`
+- `crates/fields/src/creatures.rs:577:5: replace character_in_fungal_haze with ()`
+- `crates/fields/src/creatures.rs:578:9: replace || with && in character_in_fungal_haze`
+- `crates/fields/src/creatures.rs:578:36: replace && with || in character_in_fungal_haze`
+- `crates/fields/src/creatures.rs:578:39: delete ! in character_in_fungal_haze`
+- `crates/fields/src/creatures.rs:583:77: replace * with + in character_in_fungal_haze`
+- `crates/fields/src/creatures.rs:583:77: replace * with / in character_in_fungal_haze`
+- `crates/fields/src/creatures.rs:721:5: replace character_in_incendiary with ()`
+- `crates/fields/src/creatures.rs:723:9: replace || with && in character_in_incendiary`
+- `crates/fields/src/creatures.rs:722:9: replace || with && in character_in_incendiary`
+- `crates/fields/src/creatures.rs:723:22: replace == with != in character_in_incendiary`
+- `crates/fields/src/creatures.rs:770:5: replace character_in_pesticide with ()`
+- `crates/fields/src/creatures.rs:775:42: replace * with + in character_in_pesticide`
+- `crates/fields/src/creatures.rs:770:31: replace || with && in character_in_pesticide`
+- `crates/fields/src/creatures.rs:775:42: replace * with / in character_in_pesticide`
+- `crates/fields/src/creatures.rs:778:33: replace == with != in character_in_pesticide`
+- `crates/fields/src/creatures.rs:775:37: replace * with / in character_in_pesticide`
+- `crates/fields/src/creatures.rs:775:37: replace * with + in character_in_pesticide`
+- `crates/fields/src/creatures.rs:780:17: replace |= with &= in character_in_pesticide`
+- `crates/fields/src/creatures.rs:782:60: replace * with + in character_in_pesticide`
+- `crates/fields/src/creatures.rs:782:60: replace * with / in character_in_pesticide`
+- `crates/fields/src/creatures.rs:687:5: replace character_in_rift with ()`
+- `crates/fields/src/creatures.rs:687:43: replace && with || in character_in_rift`
+- `crates/fields/src/creatures.rs:687:31: replace < with == in character_in_rift`
+- `crates/fields/src/creatures.rs:687:31: replace < with > in character_in_rift`
+- `crates/fields/src/creatures.rs:687:31: replace < with <= in character_in_rift`
+- `crates/fields/src/creatures.rs:566:5: replace character_in_tear_gas with ()`
+- `crates/fields/src/creatures.rs:567:9: replace && with || in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:566:23: replace || with && in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:566:19: replace > with == in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:566:19: replace > with < in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:566:19: replace > with >= in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:566:26: delete ! in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:567:37: replace || with && in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:567:13: delete ! in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:569:78: replace * with + in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:569:78: replace * with / in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:571:22: replace && with || in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:571:18: replace > with == in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:571:18: replace > with < in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:571:18: replace > with >= in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:571:50: replace || with && in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:571:26: delete ! in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:572:80: replace * with + in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:572:80: replace * with / in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:572:88: replace * with + in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:572:88: replace * with / in character_in_tear_gas`
+- `crates/fields/src/creatures.rs:606:5: replace character_irradiated with ()`
+- `crates/fields/src/creatures.rs:609:22: replace <= with > in character_irradiated`
+- `crates/fields/src/creatures.rs:615:28: replace + with - in character_irradiated`
+- `crates/fields/src/creatures.rs:615:28: replace + with * in character_irradiated`
+- `crates/fields/src/creatures.rs:615:47: replace * with + in character_irradiated`
+- `crates/fields/src/creatures.rs:615:47: replace * with / in character_irradiated`
+- `crates/fields/src/creatures.rs:615:64: replace + with * in character_irradiated`
+- `crates/fields/src/creatures.rs:615:64: replace + with - in character_irradiated`
+- `crates/fields/src/creatures.rs:616:27: delete ! in character_irradiated`
+- `crates/fields/src/creatures.rs:617:52: replace || with && in character_irradiated`
+- `crates/fields/src/creatures.rs:617:47: replace <= with > in character_irradiated`
+- `crates/fields/src/creatures.rs:218:5: replace character_shelter -> Shelter with Default::default()`
+- `crates/fields/src/creatures.rs:218:8: delete ! in character_shelter`
+- `crates/fields/src/creatures.rs:414:5: replace corrode_body_part -> i32 with -1`
+- `crates/fields/src/creatures.rs:414:5: replace corrode_body_part -> i32 with 0`
+- `crates/fields/src/creatures.rs:414:5: replace corrode_body_part -> i32 with 1`
+- `crates/fields/src/creatures.rs:419:9: replace < with == in corrode_body_part`
+- `crates/fields/src/creatures.rs:419:9: replace < with > in corrode_body_part`
+- `crates/fields/src/creatures.rs:423:42: replace + with - in corrode_body_part`
+- `crates/fields/src/creatures.rs:419:9: replace < with <= in corrode_body_part`
+- `crates/fields/src/creatures.rs:423:42: replace + with * in corrode_body_part`
+- `crates/fields/src/creatures.rs:428:11: replace + with - in corrode_body_part`
+- `crates/fields/src/creatures.rs:428:11: replace + with * in corrode_body_part`
+- `crates/fields/src/creatures.rs:444:5: replace corrode_body_parts -> i32 with 0`
+- `crates/fields/src/creatures.rs:444:5: replace corrode_body_parts -> i32 with 1`
+- `crates/fields/src/creatures.rs:444:5: replace corrode_body_parts -> i32 with -1`
+- `crates/fields/src/creatures.rs:822:5: replace fire_immune -> bool with false`
+- `crates/fields/src/creatures.rs:822:51: replace || with && in fire_immune`
+- `crates/fields/src/creatures.rs:812:39: replace || with && in fire_material_bonus`
+- `crates/fields/src/creatures.rs:813:16: replace += with -= in fire_material_bonus`
+- `crates/fields/src/creatures.rs:813:16: replace += with *= in fire_material_bonus`
+- `crates/fields/src/creatures.rs:816:16: replace += with -= in fire_material_bonus`
+- `crates/fields/src/creatures.rs:816:16: replace += with *= in fire_material_bonus`
+- `crates/fields/src/creatures.rs:749:5: replace gas_proof -> bool with true`
+- `crates/fields/src/creatures.rs:749:5: replace gas_proof -> bool with false`
+- `crates/fields/src/creatures.rs:751:9: replace && with || in gas_proof`
+- `crates/fields/src/creatures.rs:750:9: replace && with || in gas_proof`
+- `crates/fields/src/creatures.rs:750:54: replace >= with < in gas_proof`
+- `crates/fields/src/creatures.rs:751:53: replace >= with < in gas_proof`
+- `crates/fields/src/creatures.rs:499:5: replace heat_proof -> bool with true`
+- `crates/fields/src/creatures.rs:499:5: replace heat_proof -> bool with false`
+- `crates/fields/src/creatures.rs:499:55: replace || with && in heat_proof`
+- `crates/fields/src/creatures.rs:302:9: delete match arm "good" in message_type`
+- `crates/fields/src/creatures.rs:303:9: delete match arm "bad" in message_type`
+- `crates/fields/src/creatures.rs:304:9: delete match arm "mixed" in message_type`
+- `crates/fields/src/creatures.rs:305:9: delete match arm "warning" in message_type`
+- `crates/fields/src/creatures.rs:306:9: delete match arm "info" in message_type`
+- `crates/fields/src/creatures.rs:251:9: replace || with && in misses_its_chance`
+- `crates/fields/src/creatures.rs:250:28: delete ! in misses_its_chance`
+- `crates/fields/src/creatures.rs:251:39: delete ! in misses_its_chance`
+- `crates/fields/src/creatures.rs:950:20: replace > with >= in monster_in_acid`
+- `crates/fields/src/creatures.rs:886:13: replace && with || in monster_in_entry`
+- `crates/fields/src/creatures.rs:885:13: replace && with || in monster_in_entry`
+- `crates/fields/src/creatures.rs:907:13: replace && with || in monster_in_entry`
+- `crates/fields/src/creatures.rs:913:21: replace += with -= in monster_in_entry`
+- `crates/fields/src/creatures.rs:913:21: replace += with *= in monster_in_entry`
+- `crates/fields/src/creatures.rs:914:47: delete - in monster_in_entry`
+- `crates/fields/src/creatures.rs:926:35: replace < with <= in monster_in_entry`
+- `crates/fields/src/creatures.rs:927:21: replace += with -= in monster_in_entry`
+- `crates/fields/src/creatures.rs:927:21: replace += with *= in monster_in_entry`
+- `crates/fields/src/creatures.rs:974:67: delete - in monster_in_fire`
+- `crates/fields/src/creatures.rs:979:13: replace -= with += in monster_in_fire`
+- `crates/fields/src/creatures.rs:1069:13: replace += with -= in monster_in_flame_burst`
+- `crates/fields/src/creatures.rs:1069:13: replace += with *= in monster_in_flame_burst`
+- `crates/fields/src/creatures.rs:1069:67: delete - in monster_in_flame_burst`
+- `crates/fields/src/creatures.rs:1070:13: replace += with -= in monster_in_flame_burst`
+- `crates/fields/src/creatures.rs:1070:13: replace += with *= in monster_in_flame_burst`
+- `crates/fields/src/creatures.rs:1111:5: replace monster_in_fungal_haze with ()`
+- `crates/fields/src/creatures.rs:1113:9: replace || with && in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1112:12: delete ! in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1112:9: replace || with && in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1117:35: replace * with + in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1117:35: replace * with / in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1117:51: replace * with + in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1117:51: replace * with / in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1118:13: replace += with -= in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1118:13: replace += with *= in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1118:39: replace * with + in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1118:39: replace * with / in monster_in_fungal_haze`
+- `crates/fields/src/creatures.rs:1084:67: delete - in monster_in_incendiary`
+- `crates/fields/src/creatures.rs:1089:9: replace || with && in monster_in_incendiary`
+- `crates/fields/src/creatures.rs:1057:17: replace *= with += in monster_in_nuke_gas`
+- `crates/fields/src/creatures.rs:1057:17: replace *= with /= in monster_in_nuke_gas`
+- `crates/fields/src/creatures.rs:1015:21: replace += with -= in monster_in_tear_gas`
+- `crates/fields/src/creatures.rs:1015:21: replace += with *= in monster_in_tear_gas`
+- `crates/fields/src/creatures.rs:1019:21: replace += with -= in monster_in_tear_gas`
+- `crates/fields/src/creatures.rs:1019:21: replace += with *= in monster_in_tear_gas`
+- `crates/fields/src/creatures.rs:1025:30: replace * with + in monster_in_tear_gas`
+- `crates/fields/src/creatures.rs:755:5: replace pesticide_burns -> bool with true`
+- `crates/fields/src/creatures.rs:755:5: replace pesticide_burns -> bool with false`
+- `crates/fields/src/creatures.rs:757:9: replace || with && in pesticide_burns`
+- `crates/fields/src/creatures.rs:756:9: replace || with && in pesticide_burns`
+- `crates/fields/src/creatures.rs:757:25: replace && with || in pesticide_burns`
+- `crates/fields/src/creatures.rs:759:34: replace || with && in pesticide_burns`
+- `crates/fields/src/creatures.rs:759:22: replace == with != in pesticide_burns`
+- `crates/fields/src/creatures.rs:759:46: replace == with != in pesticide_burns`
+- `crates/fields/src/creatures.rs:245:9: replace || with && in shelter_shields_from`
+- `crates/fields/src/field.rs:170:24: replace < with <= in Field::add`
+- `crates/fields/src/field.rs:205:9: replace Field::count -> usize with 0`
+- `crates/fields/src/field.rs:205:9: replace Field::count -> usize with 1`
+- `crates/fields/src/field.rs:197:47: replace >= with < in Field::display_if_higher`
+- `crates/fields/src/field.rs:214:9: replace Field::next_type -> Option<FieldTypeId> with Some(Default::default())`
+- `crates/fields/src/field.rs:233:9: replace Field::total_move_cost -> i32 with 0`
+- `crates/fields/src/field.rs:233:9: replace Field::total_move_cost -> i32 with 1`
+- `crates/fields/src/field.rs:233:9: replace Field::total_move_cost -> i32 with -1`
+- `crates/fields/src/field.rs:78:9: replace FieldEntry::extra_radiation_min -> i32 with 0`
+- `crates/fields/src/field.rs:111:86: replace > with >= in FieldEntry::gas_can_spread`
+- `crates/fields/src/field.rs:106:9: replace FieldEntry::move_cost -> i32 with 0`
+- `crates/fields/src/field.rs:106:9: replace FieldEntry::move_cost -> i32 with 1`
+- `crates/fields/src/field.rs:106:9: replace FieldEntry::move_cost -> i32 with -1`
+- `crates/fields/src/field.rs:102:9: replace FieldEntry::name -> &'types str with ""`
+- `crates/fields/src/field.rs:102:9: replace FieldEntry::name -> &'types str with "xyzzy"`
+- `crates/fields/src/field.rs:90:9: replace FieldEntry::radiation_hurt_damage_max -> i32 with 0`
+- `crates/fields/src/field.rs:90:9: replace FieldEntry::radiation_hurt_damage_max -> i32 with 1`
+- `crates/fields/src/field.rs:90:9: replace FieldEntry::radiation_hurt_damage_max -> i32 with -1`
+- `crates/fields/src/field.rs:86:9: replace FieldEntry::radiation_hurt_damage_min -> i32 with 0`
+- `crates/fields/src/field.rs:86:9: replace FieldEntry::radiation_hurt_damage_min -> i32 with 1`
+- `crates/fields/src/field.rs:86:9: replace FieldEntry::radiation_hurt_damage_min -> i32 with -1`
+- `crates/fields/src/map_context.rs:39:9: replace MapContext<'_>::get_field_intensity -> i32 with 1`
+- `crates/fields/src/map_context.rs:39:9: replace MapContext<'_>::get_field_intensity -> i32 with 0`
+- `crates/fields/src/map_context.rs:39:9: replace MapContext<'_>::get_field_intensity -> i32 with -1`
+- `crates/fields/src/map_context.rs:55:9: replace MapContext<'_>::insert_field -> bool with true`
+- `crates/fields/src/map_context.rs:55:9: replace MapContext<'_>::insert_field -> bool with false`
+- `crates/fields/src/map_context.rs:55:12: delete ! in MapContext<'_>::insert_field`
+- `crates/fields/src/map_context.rs:62:22: replace <= with > in MapContext<'_>::insert_field`
+- `crates/fields/src/map_context.rs:99:9: replace MapContext<'_>::mod_field_intensity -> i32 with 0`
+- `crates/fields/src/map_context.rs:99:9: replace MapContext<'_>::mod_field_intensity -> i32 with 1`
+- `crates/fields/src/map_context.rs:99:9: replace MapContext<'_>::mod_field_intensity -> i32 with -1`
+- `crates/fields/src/map_context.rs:106:42: replace > with == in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:106:42: replace > with < in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:106:42: replace > with >= in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:108:46: replace + with - in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:108:46: replace + with * in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:109:25: replace > with == in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:109:25: replace > with < in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:109:25: replace > with >= in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:115:23: replace && with || in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:115:19: replace > with == in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:115:19: replace > with < in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:115:19: replace > with >= in MapContext<'_>::mod_field_intensity`
+- `crates/fields/src/map_context.rs:76:9: replace MapContext<'_>::remove_field -> bool with true`
+- `crates/fields/src/map_context.rs:76:9: replace MapContext<'_>::remove_field -> bool with false`
+- `crates/fields/src/map_context.rs:83:12: delete ! in MapContext<'_>::remove_field`
 - `crates/fields/src/map_rules.rs:12:6: delete -`
 - `crates/fields/src/map_rules.rs:14:9: delete -`
 - `crates/fields/src/map_rules.rs:16:9: delete -`
@@ -473,207 +541,160 @@ Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
 - `crates/fields/src/map_rules.rs:18:10: delete -`
 - `crates/fields/src/map_rules.rs:23:36: delete -`
 - `crates/fields/src/map_rules.rs:26:33: delete -`
-- `crates/fields/src/map_rules.rs:28:33: delete -`
 - `crates/fields/src/map_rules.rs:27:27: delete -`
+- `crates/fields/src/map_rules.rs:28:33: delete -`
 - `crates/fields/src/map_rules.rs:28:37: delete -`
 - `crates/fields/src/map_rules.rs:29:31: delete -`
-- `crates/fields/src/map_rules.rs:141:9: replace MapContext<'_>::add_field -> bool with true`
-- `crates/fields/src/map_rules.rs:141:9: replace MapContext<'_>::add_field -> bool with false`
-- `crates/fields/src/map_rules.rs:141:12: delete ! in MapContext<'_>::add_field`
-- `crates/fields/src/map_rules.rs:146:22: replace == with != in MapContext<'_>::add_field`
-- `crates/fields/src/map_rules.rs:88:9: replace MapContext<'_>::get_field_intensity -> i32 with 0`
-- `crates/fields/src/map_rules.rs:88:9: replace MapContext<'_>::get_field_intensity -> i32 with -1`
-- `crates/fields/src/map_rules.rs:88:9: replace MapContext<'_>::get_field_intensity -> i32 with 1`
-- `crates/fields/src/map_rules.rs:178:9: replace MapContext<'_>::mod_field_intensity -> i32 with 0`
-- `crates/fields/src/map_rules.rs:178:9: replace MapContext<'_>::mod_field_intensity -> i32 with 1`
-- `crates/fields/src/map_rules.rs:178:9: replace MapContext<'_>::mod_field_intensity -> i32 with -1`
-- `crates/fields/src/map_rules.rs:185:42: replace > with == in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:185:42: replace > with < in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:185:42: replace > with >= in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:187:46: replace + with - in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:187:46: replace + with * in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:188:25: replace > with == in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:188:25: replace > with < in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:188:25: replace > with >= in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:194:19: replace <= with > in MapContext<'_>::mod_field_intensity`
-- `crates/fields/src/map_rules.rs:104:9: replace MapContext<'_>::store_add_field -> bool with true`
-- `crates/fields/src/map_rules.rs:104:12: delete ! in MapContext<'_>::store_add_field`
-- `crates/fields/src/map_rules.rs:104:9: replace MapContext<'_>::store_add_field -> bool with false`
-- `crates/fields/src/map_rules.rs:111:22: replace <= with > in MapContext<'_>::store_add_field`
-- `crates/fields/src/map_rules.rs:123:32: replace += with *= in MapContext<'_>::store_add_field`
-- `crates/fields/src/map_rules.rs:123:32: replace += with -= in MapContext<'_>::store_add_field`
-- `crates/fields/src/map_rules.rs:154:9: replace MapContext<'_>::store_remove_field -> bool with true`
-- `crates/fields/src/map_rules.rs:154:9: replace MapContext<'_>::store_remove_field -> bool with false`
-- `crates/fields/src/map_rules.rs:161:12: delete ! in MapContext<'_>::store_remove_field`
-- `crates/fields/src/map_rules.rs:164:28: replace -= with /= in MapContext<'_>::store_remove_field`
-- `crates/fields/src/map_rules.rs:164:28: replace -= with += in MapContext<'_>::store_remove_field`
-- `crates/fields/src/map_rules.rs:80:9: replace MapContext<'_>::tile -> Option<SubmapTile> with None`
-- `crates/fields/src/map_rules.rs:211:5: replace create_hot_air with ()`
-- `crates/fields/src/map_rules.rs:213:9: delete match arm 1 in create_hot_air`
-- `crates/fields/src/map_rules.rs:214:9: delete match arm 2 in create_hot_air`
-- `crates/fields/src/map_rules.rs:215:9: delete match arm 3 in create_hot_air`
-- `crates/fields/src/map_rules.rs:216:9: delete match arm 4 in create_hot_air`
-- `crates/fields/src/map_rules.rs:220:41: delete - in create_hot_air`
-- `crates/fields/src/map_rules.rs:221:41: delete - in create_hot_air`
-- `crates/fields/src/map_rules.rs:254:5: replace emit_field with ()`
-- `crates/fields/src/map_rules.rs:255:36: replace * with + in emit_field`
-- `crates/fields/src/map_rules.rs:255:36: replace * with / in emit_field`
-- `crates/fields/src/map_rules.rs:257:29: replace > with == in emit_field`
-- `crates/fields/src/map_rules.rs:257:29: replace > with < in emit_field`
-- `crates/fields/src/map_rules.rs:257:29: replace > with >= in emit_field`
-- `crates/fields/src/map_rules.rs:260:67: replace / with % in emit_field`
-- `crates/fields/src/map_rules.rs:260:67: replace / with * in emit_field`
-- `crates/fields/src/map_rules.rs:260:58: replace * with + in emit_field`
-- `crates/fields/src/map_rules.rs:260:58: replace * with / in emit_field`
-- `crates/fields/src/map_rules.rs:229:5: replace get_wind_blockers -> (Tripoint, Tripoint, Tripoint) with (Default::default(), Default::default(), Default::default())`
-- `crates/fields/src/map_rules.rs:235:26: replace >= with < in get_wind_blockers`
-- `crates/fields/src/map_rules.rs:289:83: replace > with == in propagate_field`
-- `crates/fields/src/map_rules.rs:288:5: replace propagate_field with ()`
-- `crates/fields/src/map_rules.rs:289:83: replace > with < in propagate_field`
-- `crates/fields/src/map_rules.rs:289:83: replace > with >= in propagate_field`
-- `crates/fields/src/map_rules.rs:293:55: replace != with == in propagate_field`
-- `crates/fields/src/map_rules.rs:295:18: replace > with < in propagate_field`
-- `crates/fields/src/map_rules.rs:295:22: replace && with || in propagate_field`
-- `crates/fields/src/map_rules.rs:295:18: replace > with == in propagate_field`
-- `crates/fields/src/map_rules.rs:295:18: replace > with >= in propagate_field`
-- `crates/fields/src/map_rules.rs:295:25: delete ! in propagate_field`
-- `crates/fields/src/map_rules.rs:305:13: replace && with || in propagate_field`
-- `crates/fields/src/map_rules.rs:304:15: delete ! in propagate_field`
-- `crates/fields/src/map_rules.rs:305:70: replace == with != in propagate_field`
-- `crates/fields/src/map_rules.rs:307:16: delete ! in propagate_field`
-- `crates/fields/src/map_rules.rs:313:38: replace / with % in propagate_field`
-- `crates/fields/src/map_rules.rs:313:38: replace / with * in propagate_field`
-- `crates/fields/src/map_rules.rs:315:15: delete ! in propagate_field`
-- `crates/fields/src/map_rules.rs:319:34: replace < with == in propagate_field`
-- `crates/fields/src/map_rules.rs:319:34: replace < with > in propagate_field`
-- `crates/fields/src/map_rules.rs:319:34: replace < with <= in propagate_field`
-- `crates/fields/src/map_rules.rs:320:44: replace - with + in propagate_field`
-- `crates/fields/src/map_rules.rs:320:44: replace - with / in propagate_field`
-- `crates/fields/src/map_rules.rs:322:24: replace -= with += in propagate_field`
-- `crates/fields/src/map_rules.rs:322:24: replace -= with /= in propagate_field`
-- `crates/fields/src/map_rules.rs:324:24: replace -= with += in propagate_field`
-- `crates/fields/src/map_rules.rs:324:24: replace -= with /= in propagate_field`
-- `crates/fields/src/map_rules.rs:327:23: replace <= with > in propagate_field`
-- `crates/fields/src/map_rules.rs:337:21: replace && with || in propagate_field`
-- `crates/fields/src/map_rules.rs:337:33: replace || with && in propagate_field`
-- `crates/fields/src/map_rules.rs:337:36: delete ! in propagate_field`
-- `crates/fields/src/map_rules.rs:342:20: delete ! in propagate_field`
-- `crates/fields/src/process.rs:125:9: replace SubmapContext<'_>::mark_field_cache_dirty with ()`
-- `crates/fields/src/process.rs:125:12: delete ! in SubmapContext<'_>::mark_field_cache_dirty`
-- `crates/fields/src/process.rs:129:43: replace && with || in SubmapContext<'_>::mark_field_cache_dirty`
-- `crates/fields/src/process.rs:129:12: delete ! in SubmapContext<'_>::mark_field_cache_dirty`
-- `crates/fields/src/process.rs:132:12: delete ! in SubmapContext<'_>::mark_field_cache_dirty`
-- `crates/fields/src/process.rs:273:9: replace SubmapContext<'_>::set_bubble_dirty with ()`
-- `crates/fields/src/process.rs:273:22: replace && with || in SubmapContext<'_>::set_bubble_dirty`
-- `crates/fields/src/process.rs:220:51: replace < with > in SubmapContext<'_>::sub_passable`
-- `crates/fields/src/process.rs:347:68: replace -= with += in process_fields_in_submap`
-- `crates/fields/src/process.rs:351:21: replace || with && in process_fields_in_submap`
-- `crates/fields/src/process.rs:347:68: replace -= with /= in process_fields_in_submap`
-- `crates/fields/src/process.rs:350:21: replace || with && in process_fields_in_submap`
-- `crates/fields/src/process.rs:350:24: delete ! in process_fields_in_submap`
-- `crates/fields/src/process.rs:351:24: delete ! in process_fields_in_submap`
-- `crates/fields/src/process.rs:351:78: replace - with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:351:78: replace - with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:361:38: replace |= with &= in process_fields_in_submap`
-- `crates/fields/src/process.rs:375:33: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:404:56: delete ! in process_fields_in_submap`
-- `crates/fields/src/process.rs:417:64: replace * with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:420:73: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:428:39: replace != with == in process_fields_in_submap`
-- `crates/fields/src/process.rs:432:44: replace - with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:438:38: replace += with -= in process_fields_in_submap`
-- `crates/fields/src/process.rs:438:38: replace += with *= in process_fields_in_submap`
-- `crates/fields/src/process.rs:448:69: replace * with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:453:63: replace * with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:453:63: replace * with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:453:53: replace * with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:453:53: replace * with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:487:67: replace * with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:490:40: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:500:29: replace || with && in process_fields_in_submap`
-- `crates/fields/src/process.rs:536:33: replace && with || in process_fields_in_submap`
-- `crates/fields/src/process.rs:535:45: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:552:44: replace += with -= in process_fields_in_submap`
-- `crates/fields/src/process.rs:552:44: replace += with *= in process_fields_in_submap`
-- `crates/fields/src/process.rs:555:49: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:555:87: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:557:46: replace < with == in process_fields_in_submap`
-- `crates/fields/src/process.rs:557:46: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:564:48: replace += with -= in process_fields_in_submap`
-- `crates/fields/src/process.rs:564:48: replace += with *= in process_fields_in_submap`
-- `crates/fields/src/process.rs:568:64: replace + with - in process_fields_in_submap`
-- `crates/fields/src/process.rs:568:64: replace + with * in process_fields_in_submap`
-- `crates/fields/src/process.rs:568:31: replace + with - in process_fields_in_submap`
-- `crates/fields/src/process.rs:568:31: replace + with * in process_fields_in_submap`
-- `crates/fields/src/process.rs:569:46: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:569:75: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:619:58: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:652:38: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:663:38: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:685:28: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:691:30: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:726:40: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:732:28: replace && with || in process_fields_in_submap`
-- `crates/fields/src/process.rs:750:33: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:751:50: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:751:54: replace * with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:756:31: replace == with != in process_fields_in_submap`
-- `crates/fields/src/process.rs:757:35: replace += with -= in process_fields_in_submap`
-- `crates/fields/src/process.rs:757:35: replace += with *= in process_fields_in_submap`
-- `crates/fields/src/process.rs:768:35: replace += with -= in process_fields_in_submap`
-- `crates/fields/src/process.rs:768:35: replace += with *= in process_fields_in_submap`
-- `crates/fields/src/process.rs:837:51: replace > with == in process_fields_in_submap`
-- `crates/fields/src/process.rs:837:51: replace > with < in process_fields_in_submap`
-- `crates/fields/src/process.rs:837:51: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:838:76: replace - with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:838:76: replace - with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:867:74: replace == with != in process_fields_in_submap`
-- `crates/fields/src/process.rs:928:31: delete - in process_fields_in_submap`
-- `crates/fields/src/process.rs:929:35: delete - in process_fields_in_submap`
-- `crates/fields/src/process.rs:930:52: replace > with == in process_fields_in_submap`
-- `crates/fields/src/process.rs:930:52: replace > with < in process_fields_in_submap`
-- `crates/fields/src/process.rs:930:52: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:930:41: replace + with * in process_fields_in_submap`
-- `crates/fields/src/process.rs:930:41: replace + with - in process_fields_in_submap`
-- `crates/fields/src/process.rs:939:70: replace == with != in process_fields_in_submap`
-- `crates/fields/src/process.rs:942:37: replace + with - in process_fields_in_submap`
-- `crates/fields/src/process.rs:941:59: replace - with + in process_fields_in_submap`
-- `crates/fields/src/process.rs:942:37: replace + with * in process_fields_in_submap`
-- `crates/fields/src/process.rs:941:59: replace - with / in process_fields_in_submap`
-- `crates/fields/src/process.rs:944:50: replace > with == in process_fields_in_submap`
-- `crates/fields/src/process.rs:944:50: replace > with >= in process_fields_in_submap`
-- `crates/fields/src/process.rs:944:50: replace > with < in process_fields_in_submap`
-- `crates/fields/src/process.rs:953:28: replace && with || in process_fields_in_submap`
-- `crates/fields/src/process.rs:977:27: replace += with *= in process_fields_in_submap`
-- `crates/fields/src/process.rs:1032:28: replace && with || in process_fields_in_submap`
-- `crates/fields/src/process.rs:1039:73: replace || with && in process_fields_in_submap`
-- `crates/fields/src/process.rs:1039:33: replace < with == in process_fields_in_submap`
-- `crates/fields/src/process.rs:1039:33: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:1047:35: replace < with <= in process_fields_in_submap`
-- `crates/fields/src/process.rs:1075:68: replace -= with += in process_fields_in_submap`
-- `crates/fields/src/process.rs:1075:68: replace -= with /= in process_fields_in_submap`
-- `crates/fields/src/process.rs:1078:21: replace || with && in process_fields_in_submap`
-- `crates/fields/src/process.rs:1079:21: replace || with && in process_fields_in_submap`
-- `crates/fields/src/process.rs:1079:24: delete ! in process_fields_in_submap`
-- `crates/fields/src/process.rs:957:31: replace += with *= in process_fields_in_submap`
+- `crates/fields/src/map_rules.rs:68:9: replace MapContext<'_>::add_field -> bool with true`
+- `crates/fields/src/map_rules.rs:68:9: replace MapContext<'_>::add_field -> bool with false`
+- `crates/fields/src/map_rules.rs:68:12: delete ! in MapContext<'_>::add_field`
+- `crates/fields/src/map_rules.rs:73:22: replace == with != in MapContext<'_>::add_field`
+- `crates/fields/src/map_rules.rs:87:5: replace create_hot_air with ()`
+- `crates/fields/src/map_rules.rs:89:9: delete match arm 1 in create_hot_air`
+- `crates/fields/src/map_rules.rs:90:9: delete match arm 2 in create_hot_air`
+- `crates/fields/src/map_rules.rs:91:9: delete match arm 3 in create_hot_air`
+- `crates/fields/src/map_rules.rs:92:9: delete match arm 4 in create_hot_air`
+- `crates/fields/src/map_rules.rs:96:41: delete - in create_hot_air`
+- `crates/fields/src/map_rules.rs:97:41: delete - in create_hot_air`
+- `crates/fields/src/map_rules.rs:126:5: replace emit_field with ()`
+- `crates/fields/src/map_rules.rs:127:40: replace * with + in emit_field`
+- `crates/fields/src/map_rules.rs:127:40: replace * with / in emit_field`
+- `crates/fields/src/map_rules.rs:129:34: replace > with == in emit_field`
+- `crates/fields/src/map_rules.rs:129:34: replace > with < in emit_field`
+- `crates/fields/src/map_rules.rs:129:34: replace > with >= in emit_field`
+- `crates/fields/src/map_rules.rs:132:76: replace / with % in emit_field`
+- `crates/fields/src/map_rules.rs:132:76: replace / with * in emit_field`
+- `crates/fields/src/map_rules.rs:132:67: replace * with + in emit_field`
+- `crates/fields/src/map_rules.rs:132:67: replace * with / in emit_field`
+- `crates/fields/src/map_rules.rs:108:47: replace >= with < in get_wind_blockers`
+- `crates/fields/src/map_rules.rs:105:5: replace get_wind_blockers -> (Tripoint, Tripoint, Tripoint) with (Default::default(), Default::default(), Default::default())`
+- `crates/fields/src/map_rules.rs:160:5: replace propagate_field with ()`
+- `crates/fields/src/map_rules.rs:161:24: replace > with == in propagate_field`
+- `crates/fields/src/map_rules.rs:161:24: replace > with < in propagate_field`
+- `crates/fields/src/map_rules.rs:161:24: replace > with >= in propagate_field`
+- `crates/fields/src/map_rules.rs:171:22: replace && with || in propagate_field`
+- `crates/fields/src/map_rules.rs:169:55: replace != with == in propagate_field`
+- `crates/fields/src/map_rules.rs:171:18: replace > with < in propagate_field`
+- `crates/fields/src/map_rules.rs:171:18: replace > with == in propagate_field`
+- `crates/fields/src/map_rules.rs:171:18: replace > with >= in propagate_field`
+- `crates/fields/src/map_rules.rs:171:25: delete ! in propagate_field`
+- `crates/fields/src/map_rules.rs:181:13: replace && with || in propagate_field`
+- `crates/fields/src/map_rules.rs:180:15: delete ! in propagate_field`
+- `crates/fields/src/map_rules.rs:181:74: replace == with != in propagate_field`
+- `crates/fields/src/map_rules.rs:183:16: delete ! in propagate_field`
+- `crates/fields/src/map_rules.rs:190:38: replace / with % in propagate_field`
+- `crates/fields/src/map_rules.rs:190:38: replace / with * in propagate_field`
+- `crates/fields/src/map_rules.rs:192:15: delete ! in propagate_field`
+- `crates/fields/src/map_rules.rs:196:34: replace < with == in propagate_field`
+- `crates/fields/src/map_rules.rs:196:34: replace < with > in propagate_field`
+- `crates/fields/src/map_rules.rs:196:34: replace < with <= in propagate_field`
+- `crates/fields/src/map_rules.rs:197:44: replace - with + in propagate_field`
+- `crates/fields/src/map_rules.rs:197:44: replace - with / in propagate_field`
+- `crates/fields/src/map_rules.rs:199:24: replace -= with += in propagate_field`
+- `crates/fields/src/map_rules.rs:199:24: replace -= with /= in propagate_field`
+- `crates/fields/src/map_rules.rs:201:24: replace -= with += in propagate_field`
+- `crates/fields/src/map_rules.rs:201:24: replace -= with /= in propagate_field`
+- `crates/fields/src/map_rules.rs:204:23: replace <= with > in propagate_field`
+- `crates/fields/src/map_rules.rs:214:21: replace && with || in propagate_field`
+- `crates/fields/src/map_rules.rs:214:33: replace || with && in propagate_field`
+- `crates/fields/src/map_rules.rs:214:36: delete ! in propagate_field`
+- `crates/fields/src/map_rules.rs:219:20: delete ! in propagate_field`
+- `crates/fields/src/process.rs:220:9: replace SubmapContext<'_>::mark_field_cache_dirty with ()`
+- `crates/fields/src/process.rs:220:12: delete ! in SubmapContext<'_>::mark_field_cache_dirty`
+- `crates/fields/src/process.rs:224:49: replace && with || in SubmapContext<'_>::mark_field_cache_dirty`
+- `crates/fields/src/process.rs:224:12: delete ! in SubmapContext<'_>::mark_field_cache_dirty`
+- `crates/fields/src/process.rs:227:12: delete ! in SubmapContext<'_>::mark_field_cache_dirty`
+- `crates/fields/src/process.rs:360:22: replace && with || in SubmapContext<'_>::set_bubble_dirty`
+- `crates/fields/src/process.rs:360:9: replace SubmapContext<'_>::set_bubble_dirty with ()`
+- `crates/fields/src/process.rs:1015:21: delete - in acid_vent`
+- `crates/fields/src/process.rs:1016:25: delete - in acid_vent`
+- `crates/fields/src/process.rs:1017:48: replace > with == in acid_vent`
+- `crates/fields/src/process.rs:1017:48: replace > with < in acid_vent`
+- `crates/fields/src/process.rs:1017:48: replace > with >= in acid_vent`
+- `crates/fields/src/process.rs:1017:31: replace + with - in acid_vent`
+- `crates/fields/src/process.rs:1017:31: replace + with * in acid_vent`
+- `crates/fields/src/process.rs:1027:17: replace + with - in acid_vent`
+- `crates/fields/src/process.rs:1027:17: replace + with * in acid_vent`
+- `crates/fields/src/process.rs:1026:36: replace - with + in acid_vent`
+- `crates/fields/src/process.rs:1026:36: replace - with / in acid_vent`
+- `crates/fields/src/process.rs:1029:30: replace > with == in acid_vent`
+- `crates/fields/src/process.rs:1029:30: replace > with < in acid_vent`
+- `crates/fields/src/process.rs:1029:30: replace > with >= in acid_vent`
+- `crates/fields/src/process.rs:864:17: replace < with <= in arc_out_of_wall`
+- `crates/fields/src/process.rs:865:37: replace < with <= in arc_out_of_wall`
+- `crates/fields/src/process.rs:865:41: replace * with + in arc_out_of_wall`
+- `crates/fields/src/process.rs:870:19: replace += with -= in arc_out_of_wall`
+- `crates/fields/src/process.rs:870:19: replace += with *= in arc_out_of_wall`
+- `crates/fields/src/process.rs:879:19: replace += with -= in arc_out_of_wall`
+- `crates/fields/src/process.rs:879:19: replace += with *= in arc_out_of_wall`
+- `crates/fields/src/process.rs:612:43: replace * with + in burn_ground`
+- `crates/fields/src/process.rs:612:43: replace * with / in burn_ground`
+- `crates/fields/src/process.rs:612:33: replace * with + in burn_ground`
+- `crates/fields/src/process.rs:612:33: replace * with / in burn_ground`
+- `crates/fields/src/process.rs:572:51: replace * with + in burn_items`
+- `crates/fields/src/process.rs:575:57: replace < with <= in burn_items`
+- `crates/fields/src/process.rs:585:23: replace != with == in burn_items`
+- `crates/fields/src/process.rs:589:59: replace - with + in burn_items`
+- `crates/fields/src/process.rs:595:22: replace += with -= in burn_items`
+- `crates/fields/src/process.rs:595:22: replace += with *= in burn_items`
+- `crates/fields/src/process.rs:606:59: replace * with / in burn_items`
+- `crates/fields/src/process.rs:686:13: replace && with || in feed_neighbouring_fires`
+- `crates/fields/src/process.rs:685:32: replace > with >= in feed_neighbouring_fires`
+- `crates/fields/src/process.rs:526:12: delete ! in fire`
+- `crates/fields/src/process.rs:539:63: replace * with / in fire`
+- `crates/fields/src/process.rs:542:41: replace < with <= in fire`
+- `crates/fields/src/process.rs:549:33: replace < with <= in fire`
+- `crates/fields/src/process.rs:549:67: replace < with <= in fire`
+- `crates/fields/src/process.rs:555:39: replace > with >= in fire`
+- `crates/fields/src/process.rs:783:22: replace < with <= in fire_falls`
+- `crates/fields/src/process.rs:700:50: replace < with == in grow_fire`
+- `crates/fields/src/process.rs:700:50: replace < with <= in grow_fire`
+- `crates/fields/src/process.rs:704:64: replace + with - in grow_fire`
+- `crates/fields/src/process.rs:704:31: replace + with - in grow_fire`
+- `crates/fields/src/process.rs:704:64: replace + with * in grow_fire`
+- `crates/fields/src/process.rs:704:31: replace + with * in grow_fire`
+- `crates/fields/src/process.rs:705:26: replace < with <= in grow_fire`
+- `crates/fields/src/process.rs:705:51: replace < with <= in grow_fire`
+- `crates/fields/src/process.rs:425:35: replace |= with &= in process_entry`
+- `crates/fields/src/process.rs:427:13: replace || with && in process_entry`
+- `crates/fields/src/process.rs:426:13: replace || with && in process_entry`
+- `crates/fields/src/process.rs:426:16: delete ! in process_entry`
+- `crates/fields/src/process.rs:427:16: delete ! in process_entry`
+- `crates/fields/src/process.rs:427:62: replace - with + in process_entry`
+- `crates/fields/src/process.rs:427:62: replace - with / in process_entry`
+- `crates/fields/src/process.rs:431:31: replace |= with &= in process_entry`
+- `crates/fields/src/process.rs:450:35: replace |= with &= in process_entry`
+- `crates/fields/src/process.rs:451:49: replace || with && in process_entry`
+- `crates/fields/src/process.rs:451:52: delete ! in process_entry`
+- `crates/fields/src/process.rs:401:22: replace |= with &= in process_fields_in_submap`
+- `crates/fields/src/process.rs:1054:15: replace += with *= in push_items`
+- `crates/fields/src/process.rs:1041:19: replace += with *= in push_items`
+- `crates/fields/src/process.rs:85:5: replace random_offset -> (i32, i32) with (0, 0)`
+- `crates/fields/src/process.rs:954:58: replace == with != in remove_gas`
+- `crates/fields/src/process.rs:807:27: replace > with >= in spread_as_gas`
+- `crates/fields/src/process.rs:824:39: replace > with >= in spread_as_gas`
+- `crates/fields/src/process.rs:745:50: replace < with <= in spread_fire`
+- `crates/fields/src/process.rs:462:21: replace > with >= in upgrade_intensity`
+- `crates/fields/src/process.rs:1112:32: replace match guard found < intensity with true in wander`
+- `crates/fields/src/process.rs:1112:38: replace < with <= in wander`
 - `crates/fields/src/quirks.rs:92:9: replace LibstdcxxPriorityQueue<T, F>::adjust_heap with ()`
 - `crates/fields/src/quirks.rs:94:24: replace && with || in LibstdcxxPriorityQueue<T, F>::adjust_heap`
-- `crates/fields/src/quirks.rs:94:34: replace < with == in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:19: replace >= with < in LibstdcxxPriorityQueue<T, F>::adjust_heap`
+- `crates/fields/src/quirks.rs:94:34: replace < with == in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:34: replace < with > in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:34: replace < with <= in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:46: replace / with % in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:46: replace / with * in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:41: replace - with + in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:94:41: replace - with / in LibstdcxxPriorityQueue<T, F>::adjust_heap`
-- `crates/fields/src/quirks.rs:95:24: replace * with / in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:95:24: replace * with + in LibstdcxxPriorityQueue<T, F>::adjust_heap`
+- `crates/fields/src/quirks.rs:95:24: replace * with / in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:95:34: replace + with - in LibstdcxxPriorityQueue<T, F>::adjust_heap`
-- `crates/fields/src/quirks.rs:95:34: replace + with * in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:96:73: replace - with + in LibstdcxxPriorityQueue<T, F>::adjust_heap`
+- `crates/fields/src/quirks.rs:95:34: replace + with * in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:96:73: replace - with / in LibstdcxxPriorityQueue<T, F>::adjust_heap`
-- `crates/fields/src/quirks.rs:97:24: replace -= with += in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:97:24: replace -= with /= in LibstdcxxPriorityQueue<T, F>::adjust_heap`
+- `crates/fields/src/quirks.rs:97:24: replace -= with += in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:37: replace && with || in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:25: replace && with || in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:20: replace == with != in LibstdcxxPriorityQueue<T, F>::adjust_heap`
@@ -681,8 +702,8 @@ Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
 - `crates/fields/src/quirks.rs:102:16: replace & with ^ in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:32: replace >= with < in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:47: replace == with != in LibstdcxxPriorityQueue<T, F>::adjust_heap`
-- `crates/fields/src/quirks.rs:102:60: replace / with * in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:60: replace / with % in LibstdcxxPriorityQueue<T, F>::adjust_heap`
+- `crates/fields/src/quirks.rs:102:60: replace / with * in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:55: replace - with + in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:102:55: replace - with / in LibstdcxxPriorityQueue<T, F>::adjust_heap`
 - `crates/fields/src/quirks.rs:103:24: replace * with + in LibstdcxxPriorityQueue<T, F>::adjust_heap`
@@ -703,8 +724,8 @@ Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
 - `crates/fields/src/quirks.rs:62:16: replace > with >= in LibstdcxxPriorityQueue<T, F>::pop`
 - `crates/fields/src/quirks.rs:63:28: replace - with + in LibstdcxxPriorityQueue<T, F>::pop`
 - `crates/fields/src/quirks.rs:63:28: replace - with / in LibstdcxxPriorityQueue<T, F>::pop`
-- `crates/fields/src/quirks.rs:51:36: replace - with + in LibstdcxxPriorityQueue<T, F>::push`
 - `crates/fields/src/quirks.rs:50:9: replace LibstdcxxPriorityQueue<T, F>::push with ()`
+- `crates/fields/src/quirks.rs:51:36: replace - with + in LibstdcxxPriorityQueue<T, F>::push`
 - `crates/fields/src/quirks.rs:51:36: replace - with / in LibstdcxxPriorityQueue<T, F>::push`
 - `crates/fields/src/quirks.rs:76:9: replace LibstdcxxPriorityQueue<T, F>::push_heap with ()`
 - `crates/fields/src/quirks.rs:76:20: replace > with == in LibstdcxxPriorityQueue<T, F>::push_heap`
@@ -715,11 +736,14 @@ Mutants: 1492 tested: 885 caught, 582 survived, 4 timed out, 21 unviable.
 - `crates/fields/src/quirks.rs:77:32: replace - with + in LibstdcxxPriorityQueue<T, F>::push_heap`
 - `crates/fields/src/quirks.rs:77:32: replace - with / in LibstdcxxPriorityQueue<T, F>::push_heap`
 - `crates/fields/src/quirks.rs:78:16: delete ! in LibstdcxxPriorityQueue<T, F>::push_heap`
-- `crates/fields/src/storage.rs:71:9: replace Tripoint::offset -> Self with Default::default()`
-- `crates/fields/src/storage.rs:71:26: replace + with - in Tripoint::offset`
-- `crates/fields/src/storage.rs:71:26: replace + with * in Tripoint::offset`
-- `crates/fields/src/storage.rs:71:39: replace + with - in Tripoint::offset`
-- `crates/fields/src/storage.rs:71:39: replace + with * in Tripoint::offset`
+- `crates/fields/src/storage.rs:189:12: delete ! in SubmapFields::remove_entry`
+- `crates/fields/src/storage.rs:192:26: replace -= with += in SubmapFields::remove_entry`
+- `crates/fields/src/storage.rs:192:26: replace -= with /= in SubmapFields::remove_entry`
+- `crates/fields/src/storage.rs:72:26: replace + with - in Tripoint::offset`
+- `crates/fields/src/storage.rs:72:9: replace Tripoint::offset -> Self with Default::default()`
+- `crates/fields/src/storage.rs:72:26: replace + with * in Tripoint::offset`
+- `crates/fields/src/storage.rs:72:39: replace + with - in Tripoint::offset`
+- `crates/fields/src/storage.rs:72:39: replace + with * in Tripoint::offset`
 
 </details>
 
