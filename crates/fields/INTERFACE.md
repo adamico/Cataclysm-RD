@@ -11,13 +11,15 @@ crate fields
     fn batch_turns_field
     fn compute_field_decay
   mod content (private)
+    struct BionicId
+    struct BodyPartId
     struct FieldEffect
     struct FieldType
-      fn get_transparent
       fn is_dangerous
       fn is_transparent
       fn level
       fn max_intensity
+      fn transparent_at
     struct FieldTypeId
       fn is_some
     struct FieldTypes
@@ -25,13 +27,17 @@ crate fields
       fn id
       fn load_bn
       fn load_json
-      fn str_id
+      fn string_id
     struct IntensityLevel
     struct KnownFieldTypes
     struct LoadError
+    enum MessageType
+    struct MonsterGroupId
     enum Phase
     enum StackingType
+    struct TraitId
     type Turns
+    struct VehicleShelter
   mod creatures (private)
     fn creatures_in_fields
   mod field (private)
@@ -75,8 +81,8 @@ crate fields
     struct Emit
     fn create_hot_air
     fn emit_field
-    fn get_wind_blockers
     fn propagate_field
+    fn wind_blockers
   mod ports
     trait BubbleCaches
     trait BubbleMap
@@ -90,7 +96,6 @@ crate fields
     trait MapData
     enum MapFlag
     enum MaterialGroup
-    enum MessageType
     trait SubmapStore
     struct TerrainId
     struct Time
@@ -100,6 +105,7 @@ crate fields
   mod process (private)
     struct SubmapContext
       fn neighbor_tile
+    enum SubmapError
     fn compact_field_cache
     fn process_fields_in_submap
   mod quirks
@@ -138,6 +144,8 @@ The traits this context needs its neighbours to implement (ADR 0006), without th
 pub trait SubmapStore {
     fn fields(&self, submap: SubmapPosition) -> Option<&SubmapFields>;
     fn fields_mut(&mut self, submap: SubmapPosition) -> Option<&mut SubmapFields>;
+    fn field(&self, tile: SubmapTile) -> Option<&Field>;
+    fn field_mut(&mut self, tile: SubmapTile) -> Option<&mut Field>;
     fn terrain(&self, submap: SubmapPosition, tile: LocalTile) -> TerrainId;
     fn furniture(&self, submap: SubmapPosition, tile: LocalTile) -> FurnitureId;
     fn set_terrain(
@@ -170,7 +178,7 @@ pub trait BubbleMap {
     fn impassable(&self, point: Tripoint) -> bool;
     fn permeable(&self, point: Tripoint) -> bool;
     fn obstructed_by_vehicle_rotation(&self, from: Tripoint, to: Tripoint) -> bool;
-    fn rl_dist(&self, from: Tripoint, to: Tripoint) -> i32;
+    fn distance(&self, from: Tripoint, to: Tripoint) -> i32;
     fn vehicle_at(&self, point: Tripoint) -> Option<VehicleTile>;
 }
 
@@ -218,10 +226,10 @@ pub trait Combat {
     fn is_monster(&self, creature: CreatureId) -> bool;
     fn is_character(&self, creature: CreatureId) -> bool;
     fn is_avatar(&self, creature: CreatureId) -> bool;
-    fn pos(&self, creature: CreatureId) -> Tripoint;
+    fn position(&self, creature: CreatureId) -> Tripoint;
     fn in_vehicle(&self, creature: CreatureId) -> bool;
-    fn has_trait(&self, creature: CreatureId, trait_id: &str) -> bool;
-    fn has_active_bionic(&self, creature: CreatureId, bionic: &str) -> bool;
+    fn has_trait(&self, creature: CreatureId, trait_id: &TraitId) -> bool;
+    fn has_active_bionic(&self, creature: CreatureId, bionic: &BionicId) -> bool;
     fn is_wearing(&self, creature: CreatureId, item_type: &str) -> bool;
     fn worn_with_flag(&self, creature: CreatureId, flag: &str) -> bool;
     fn is_on_ground(&self, creature: CreatureId) -> bool;
@@ -232,18 +240,18 @@ pub trait Combat {
         &self,
         creature: CreatureId,
         damage_type: DamageType,
-        body_part: &str,
+        body_part: &BodyPartId,
     ) -> i32;
-    fn get_armor_cut(&self, creature: CreatureId, body_part: &str) -> i32;
-    fn get_env_resist(&self, creature: CreatureId, body_part: &str) -> i32;
-    fn worn_coverage(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn get_armor_cut(&self, creature: CreatureId, body_part: &BodyPartId) -> i32;
+    fn get_env_resist(&self, creature: CreatureId, body_part: &BodyPartId) -> i32;
+    fn worn_coverage(&self, creature: CreatureId, body_part: &BodyPartId) -> i32;
     fn get_highest_category(&self, creature: CreatureId) -> String;
-    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<String>;
+    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<BodyPartId>;
     fn get_random_body_part(
         &mut self,
         creature: CreatureId,
         dice: &mut dyn Dice,
-    ) -> String;
+    ) -> BodyPartId;
     fn is_immune_field(&self, creature: CreatureId, field_type: FieldTypeId) -> bool;
     fn is_immune_effect(&self, creature: CreatureId, effect: &str) -> bool;
     fn digging(&self, creature: CreatureId) -> bool;
@@ -257,29 +265,34 @@ pub trait Combat {
     fn deal_damage(
         &mut self,
         creature: CreatureId,
-        body_part: &str,
+        body_part: &BodyPartId,
         damage_type: DamageType,
         amount: i32,
         dice: &mut dyn Dice,
     ) -> i32;
-    fn apply_damage(&mut self, creature: CreatureId, body_part: &str, amount: i32);
+    fn apply_damage(
+        &mut self,
+        creature: CreatureId,
+        body_part: &BodyPartId,
+        amount: i32,
+    );
     fn hurtall(&mut self, creature: CreatureId, amount: i32);
     fn add_effect(
         &mut self,
         creature: CreatureId,
         effect: &str,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
     );
     fn add_env_effect(
         &mut self,
         creature: CreatureId,
         effect: &str,
-        vector: &str,
+        vector: &BodyPartId,
         strength: i32,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
         dice: &mut dyn Dice,
     ) -> bool;

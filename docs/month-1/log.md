@@ -154,3 +154,14 @@ Result: [month-end.md](month-end.md). The go or no-go is the person's to record 
 | month-end note | 0           | about 10 min     | about 90k        | reading the notes, spec, ADRs, log and results; summing the log by kind of work; the note; checks |
 
 The person has spent no time on this ticket so far. Reading the note and recording the go or no-go goes here once they have. The agent wall clock runs from about 18:07 to 18:17 CET. The token figure is an estimate, because the agent can't read its own meter. The month-end note is none of the month's five kinds of work, so the note's budget table leaves it out.
+
+## Review fixes
+
+Result: the code-review findings on `month-1` fixed on branch `review-fixes`, behaviour-preserving: field type int ids assigned by the `content` crate, no panic on an unloaded submap, the abbreviated names spelled out and denied, one store lookup by tile, newtypes for body parts, traits, bionics and monster groups, one `VehicleShelter` per vehicle position, and the `example` crate removed. Full mutation run before: 1357 tested, 795 caught, 510 missed, 4 timeouts, 48 unviable. After: 1360 tested, 797 caught, 510 missed, 4 timeouts, 49 unviable. The only survivors that moved are the five message-type match arms, now mapped at Content load in `content.rs` instead of at rule time in `creatures.rs`.
+
+| kind of work | human hours | agent wall clock | tokens (approx.) | what                                                                                                         |
+| ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| refactor     | 0           | about 30 min     | about 350k       | reading the notes, standards and ADRs; baseline mutation run (7 min); the seven fixes (7 commits) and checks |
+| refactor     | 0           | about 10 min     | about 40k        | final mutation run (7 min) and comparison; COVERAGE.md, INTERFACE.md, log, merge of `month-1`, checks        |
+
+The person spent no time on this. The agent wall clock runs from about 18:11 to 18:50 CET. The token figures are estimates, because the agent can't read its own meter.

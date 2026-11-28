@@ -13,6 +13,11 @@ crate content
       fn root
   mod error (private)
     enum ContentError
+  mod int_ids (private)
+    struct IntIds
+      fn assign
+      fn get
+      fn resolve
   mod objects (private)
     fn objects_of_type
 ```
