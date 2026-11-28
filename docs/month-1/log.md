@@ -64,3 +64,16 @@ Result: the recorder on main in [tools/fields-recorder](../../tools/fields-recor
 | harness and recorder | 0           | about 15 min     | about 120k       | `Dice::begin_unit`, `fields::ReplayUnit`, the keyed case reader and `ReplayDice`, the reversed-order and mismatch tests, docs, checks, merge                             |
 
 The person spent no time on this ticket. The agent wall clock runs from about 15:33 to 16:05 CET, with the re-recording inside it. The token figures are estimates: the agent can't read its own meter.
+
+## #16 Profile the Reference build on a lab Benchmark save
+
+Result: [bench/](../../bench/README.md): `bench/profile.sh`, the `turn_bench` harness, the per-context attribution, and the proposed Benchmark save. The save awaits the person's approval.
+
+| kind of work | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                                |
+| ------------ | ----------- | ---------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| profiling    | 0           | about 20 min     | about 150k       | reading BN's turn loop, options, save formats and start code; `turn_bench` (create and run) and its build; four candidate labs created and censused |
+| profiling    | 0           | about 15 min     | about 100k       | chasing run-to-run nondeterminism (seed placement fixed; draw recording, ASLR, environment and `MALLOC_PERTURB_` experiments; not fully resolved)   |
+| profiling    | 0           | about 20 min     | about 100k       | the file-stem table and the perf attribution test-first (19 unittest cases), `profile.sh`, README                                                   |
+| profiling    | 0           | about 12 min     | about 10k        | the full run: 5 seeds x 500 turns plus a re-run of seed 1 under perf (about 9 min), and a 150-turn visible-player comparison                        |
+
+The person spent no time yet: approving the save is theirs. The agent wall clock runs from about 15:13 to 16:15 CET. The token figures are estimates: the agent can't read its own meter.
