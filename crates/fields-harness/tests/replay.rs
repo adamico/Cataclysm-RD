@@ -9,8 +9,9 @@
 //! 2. the Observable dump, byte for byte against the recorder's snapshot;
 //! 3. the non-field tile state (terrain, furniture, radiation, item counts).
 //!
-//! Creature cases drive one Creature in fields per turn, with Combat answered
-//! from the case, and check the draws, every recorded Combat call and its
+//! Creature cases drive one pass of the fields over the Creatures in the area
+//! per turn (`creatures_in_fields`, one monster), with Combat answered from
+//! the case, and check the draws, every recorded Combat call and its
 //! arguments, the byte-exact dump, the monster's moves, and its hp when no
 //! damage was dealt (armour is Combat's).
 
@@ -23,7 +24,7 @@ mod replay {
     use std::sync::OnceLock;
 
     use combat_stub::RecordingCombat;
-    use fields::{FieldTypes, MapContext, creature_in_field};
+    use fields::{FieldTypes, MapContext, creatures_in_fields};
     use fields_harness::case::{Case, Definition};
     use fields_harness::creature::{ReplayCombat, SharedDice, stub_from_definition};
     use fields_harness::dump::{snapshot, split_snapshots};
@@ -124,9 +125,11 @@ mod replay {
                     combat: &mut combat,
                     dice: &mut dice,
                     player: None,
+                    turn: world.turn,
                 };
-                creature_in_field(&mut context, creature);
+                creatures_in_fields(&mut context, &[creature]);
             }
+            world.turn += 1;
             shared.borrow_mut().end_turn(turn);
             check(&world, turn);
             let (hp, moves, _) = case.creature[turn_index(turn)];

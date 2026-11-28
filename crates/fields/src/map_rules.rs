@@ -71,6 +71,9 @@ pub struct MapContext<'a> {
     pub dice: &'a mut dyn Dice,
     /// The player, whom a field added on their tile hits at once.
     pub player: Option<CreatureId>,
+    /// The current turn, counted from the start of the game: the turn of
+    /// the replay units the creature rules start.
+    pub turn: Turns,
 }
 
 type GasBlast = (f32, Tripoint);

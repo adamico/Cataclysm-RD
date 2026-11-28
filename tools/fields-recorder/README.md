@@ -71,6 +71,7 @@ furn <x> <y> <furn_id> [z]
 item <x> <y> <itype_id> [z]                  # one item per line, spawned at the start time
 rad <x> <y> <radiation> [z]
 monster <x> <y> <mon_id>                     # creature case: runs map::creature_in_field in g->m
+                                             # (replay units on the monster's tile, issue #21)
 ```
 
 and the run options `--dump-every` (a snapshot after every turn) and

@@ -3,50 +3,63 @@
 {"k":"mark","before":0,"label":"creature","turn":0,"hp":80,"moves":0,"dead":false}
 {"k":"seed","before":0,"seed":8}
 {"k":"mark","before":0,"label":"turn","turn":1}
-{"k":"draw","i":0,"d":0,"fn":"rng","args":[1,24],"r":1,"pc":"0x3f72170","src":"src/map/map_field.cpp:663 (map::monster_in_field)"}
-{"k":"draw","i":1,"d":0,"fn":"rng","args":[5,10],"r":5,"pc":"0x3f7221d","src":"src/map/map_field.cpp:673 (map::monster_in_field)"}
-{"k":"mark","before":2,"label":"call","fn":"Creature::add_effect","eff":"stunned","dur":5,"intensity":0,"pc":"0x421f2a5","src":"src/monster.cpp:2877 (monster::add_effect)"}
-{"k":"mark","before":2,"label":"ret","fn":"Creature::add_effect"}
-{"k":"draw","i":2,"d":0,"fn":"rng","args":[2,5],"r":2,"pc":"0x3f72242","src":"src/map/map_field.cpp:? (map::monster_in_field)"}
-{"k":"draw","i":3,"d":0,"fn":"rng","args":[10,24],"r":20,"pc":"0x3f722c9","src":"src/map/map_field.cpp:679 (map::monster_in_field)"}
-{"k":"draw","i":4,"d":0,"fn":"rng","args":[8,14],"r":9,"pc":"0x3f722e6","src":"src/map/map_field.cpp:680 (map::monster_in_field)"}
-{"k":"mark","before":5,"label":"call","fn":"Creature::add_effect","eff":"blind","dur":16,"intensity":0,"pc":"0x421f2a5","src":"src/monster.cpp:2877 (monster::add_effect)"}
-{"k":"mark","before":5,"label":"ret","fn":"Creature::add_effect"}
-{"k":"draw","i":5,"d":0,"fn":"rng","args":[20,50],"r":43,"pc":"0x3f724f2","src":"src/map/map_field.cpp:712 (map::monster_in_field)"}
-{"k":"draw","i":6,"d":0,"fn":"rng","args":[10,25],"r":16,"pc":"0x3f7251c","src":"src/map/map_field.cpp:? (map::monster_in_field)"}
-{"k":"draw","i":7,"d":0,"fn":"rng","args":[10,24],"r":16,"pc":"0x3f7257d","src":"src/map/map_field.cpp:719 (map::monster_in_field)"}
-{"k":"mark","before":8,"label":"call","fn":"Creature::check_dead_state","pc":"0x3f72b5b","src":"src/map/map_field.cpp:796 (map::monster_in_field)"}
-{"k":"mark","before":8,"label":"ret","fn":"Creature::check_dead_state"}
-{"k":"draw","i":8,"d":0,"fn":"one_in","args":[0],"r":true,"pc":"0x3f718c1","src":"src/map/map_field.cpp:564 (map::creature_in_field)"}
-{"k":"draw","i":9,"d":0,"fn":"rng","args":[7,7],"r":7,"pc":"0x3f718e1","src":"src/map/field_type.h:89 (field_effect::get_duration)"}
-{"k":"mark","before":10,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x3f719a6","src":"src/map/map_field.cpp:577 (map::creature_in_field)"}
-{"k":"mark","before":10,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x381ff69","src":"src/creature.cpp:1430 (Creature::add_effect)"}
-{"k":"mark","before":10,"label":"ret","fn":"Creature::add_effect"}
-{"k":"mark","before":10,"label":"ret","fn":"Creature::add_effect"}
+{"k":"unit","before":0,"u":0,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_smoke","turn":3600,"visit":0}
+{"k":"draw","i":0,"d":0,"fn":"rng","args":[1,24],"r":1,"pc":"0x3f72190","u":0,"src":"src/map/map_field.cpp:663 (map::monster_in_field)"}
+{"k":"unit","before":1,"u":1,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_tear_gas","turn":3600,"visit":0}
+{"k":"draw","i":1,"d":0,"fn":"rng","args":[5,10],"r":5,"pc":"0x3f7223d","u":1,"src":"src/map/map_field.cpp:673 (map::monster_in_field)"}
+{"k":"mark","before":2,"label":"call","fn":"Creature::add_effect","eff":"stunned","dur":5,"intensity":0,"pc":"0x421f2c5","u":1,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":2,"label":"ret","fn":"Creature::add_effect","u":1}
+{"k":"draw","i":2,"d":0,"fn":"rng","args":[2,5],"r":2,"pc":"0x3f72262","u":1,"src":"src/map/map_field.cpp:? (map::monster_in_field)"}
+{"k":"draw","i":3,"d":0,"fn":"rng","args":[10,24],"r":20,"pc":"0x3f722e9","u":1,"src":"src/map/map_field.cpp:679 (map::monster_in_field)"}
+{"k":"draw","i":4,"d":0,"fn":"rng","args":[8,14],"r":9,"pc":"0x3f72306","u":1,"src":"src/map/map_field.cpp:680 (map::monster_in_field)"}
+{"k":"mark","before":5,"label":"call","fn":"Creature::add_effect","eff":"blind","dur":16,"intensity":0,"pc":"0x421f2c5","u":1,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":5,"label":"ret","fn":"Creature::add_effect","u":1}
+{"k":"unit","before":5,"u":2,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_nuke_gas","turn":3600,"visit":0}
+{"k":"draw","i":5,"d":0,"fn":"rng","args":[20,50],"r":43,"pc":"0x3f72512","u":2,"src":"src/map/map_field.cpp:712 (map::monster_in_field)"}
+{"k":"draw","i":6,"d":0,"fn":"rng","args":[10,25],"r":16,"pc":"0x3f7253c","u":2,"src":"src/map/map_field.cpp:? (map::monster_in_field)"}
+{"k":"draw","i":7,"d":0,"fn":"rng","args":[10,24],"r":16,"pc":"0x3f7259d","u":2,"src":"src/map/map_field.cpp:719 (map::monster_in_field)"}
+{"k":"mark","before":8,"label":"call","fn":"Creature::check_dead_state","pc":"0x3f72b7b","u":2,"src":"src/map/map_field.cpp:796 (map::monster_in_field)"}
+{"k":"mark","before":8,"label":"ret","fn":"Creature::check_dead_state","u":2}
+{"k":"unit","before":8,"u":3,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_smoke","turn":3600,"visit":1}
+{"k":"draw","i":8,"d":0,"fn":"one_in","args":[0],"r":true,"pc":"0x3f718e1","u":3,"src":"src/map/map_field.cpp:564 (map::creature_in_field)"}
+{"k":"draw","i":9,"d":0,"fn":"rng","args":[7,7],"r":7,"pc":"0x3f71901","u":3,"src":"src/map/field_type.h:89 (field_effect::get_duration)"}
+{"k":"mark","before":10,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x3f719c6","u":3,"src":"src/map/map_field.cpp:577 (map::creature_in_field)"}
+{"k":"mark","before":10,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x381ff89","u":3,"src":"src/creature.cpp:1430 (Creature::add_effect)"}
+{"k":"mark","before":10,"label":"ret","fn":"Creature::add_effect","u":3}
+{"k":"mark","before":10,"label":"ret","fn":"Creature::add_effect","u":3}
+{"k":"unit","before":10,"u":4,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_tear_gas","turn":3600,"visit":1}
+{"k":"unit","before":10,"u":5,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_nuke_gas","turn":3600,"visit":1}
 {"k":"mark","before":10,"label":"end_turn","turn":1}
 {"k":"mark","before":10,"label":"creature","turn":1,"hp":8,"moves":-80,"dead":false}
 {"k":"mark","before":10,"label":"turn","turn":2}
-{"k":"draw","i":10,"d":0,"fn":"rng","args":[1,24],"r":12,"pc":"0x3f72170","src":"src/map/map_field.cpp:663 (map::monster_in_field)"}
-{"k":"draw","i":11,"d":0,"fn":"rng","args":[5,10],"r":5,"pc":"0x3f7221d","src":"src/map/map_field.cpp:673 (map::monster_in_field)"}
-{"k":"mark","before":12,"label":"call","fn":"Creature::add_effect","eff":"stunned","dur":5,"intensity":0,"pc":"0x421f2a5","src":"src/monster.cpp:2877 (monster::add_effect)"}
-{"k":"mark","before":12,"label":"ret","fn":"Creature::add_effect"}
-{"k":"draw","i":12,"d":0,"fn":"rng","args":[2,5],"r":2,"pc":"0x3f72242","src":"src/map/map_field.cpp:? (map::monster_in_field)"}
-{"k":"draw","i":13,"d":0,"fn":"rng","args":[10,24],"r":19,"pc":"0x3f722c9","src":"src/map/map_field.cpp:679 (map::monster_in_field)"}
-{"k":"draw","i":14,"d":0,"fn":"rng","args":[8,14],"r":9,"pc":"0x3f722e6","src":"src/map/map_field.cpp:680 (map::monster_in_field)"}
-{"k":"mark","before":15,"label":"call","fn":"Creature::add_effect","eff":"blind","dur":16,"intensity":0,"pc":"0x421f2a5","src":"src/monster.cpp:2877 (monster::add_effect)"}
-{"k":"mark","before":15,"label":"ret","fn":"Creature::add_effect"}
-{"k":"draw","i":15,"d":0,"fn":"rng","args":[20,50],"r":33,"pc":"0x3f724f2","src":"src/map/map_field.cpp:712 (map::monster_in_field)"}
-{"k":"draw","i":16,"d":0,"fn":"rng","args":[10,25],"r":13,"pc":"0x3f7251c","src":"src/map/map_field.cpp:? (map::monster_in_field)"}
-{"k":"draw","i":17,"d":0,"fn":"rng","args":[10,24],"r":15,"pc":"0x3f7257d","src":"src/map/map_field.cpp:719 (map::monster_in_field)"}
-{"k":"mark","before":18,"label":"call","fn":"Creature::check_dead_state","pc":"0x3f72b5b","src":"src/map/map_field.cpp:796 (map::monster_in_field)"}
-{"k":"draw","i":18,"d":0,"fn":"rng","args":[0,1406],"r":86,"pc":"0x41d0d09","src":"src/mondeath.cpp:239 (mdeath::splatter)"}
-{"k":"mark","before":19,"label":"ret","fn":"Creature::check_dead_state"}
-{"k":"draw","i":19,"d":0,"fn":"one_in","args":[0],"r":true,"pc":"0x3f718c1","src":"src/map/map_field.cpp:564 (map::creature_in_field)"}
-{"k":"draw","i":20,"d":0,"fn":"rng","args":[7,7],"r":7,"pc":"0x3f718e1","src":"src/map/field_type.h:89 (field_effect::get_duration)"}
-{"k":"mark","before":21,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x3f719a6","src":"src/map/map_field.cpp:577 (map::creature_in_field)"}
-{"k":"mark","before":21,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x381ff69","src":"src/creature.cpp:1430 (Creature::add_effect)"}
-{"k":"mark","before":21,"label":"ret","fn":"Creature::add_effect"}
-{"k":"mark","before":21,"label":"ret","fn":"Creature::add_effect"}
+{"k":"unit","before":10,"u":6,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_smoke","turn":3601,"visit":0}
+{"k":"draw","i":10,"d":0,"fn":"rng","args":[1,24],"r":12,"pc":"0x3f72190","u":6,"src":"src/map/map_field.cpp:663 (map::monster_in_field)"}
+{"k":"unit","before":11,"u":7,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_tear_gas","turn":3601,"visit":0}
+{"k":"draw","i":11,"d":0,"fn":"rng","args":[5,10],"r":5,"pc":"0x3f7223d","u":7,"src":"src/map/map_field.cpp:673 (map::monster_in_field)"}
+{"k":"mark","before":12,"label":"call","fn":"Creature::add_effect","eff":"stunned","dur":5,"intensity":0,"pc":"0x421f2c5","u":7,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":12,"label":"ret","fn":"Creature::add_effect","u":7}
+{"k":"draw","i":12,"d":0,"fn":"rng","args":[2,5],"r":2,"pc":"0x3f72262","u":7,"src":"src/map/map_field.cpp:? (map::monster_in_field)"}
+{"k":"draw","i":13,"d":0,"fn":"rng","args":[10,24],"r":19,"pc":"0x3f722e9","u":7,"src":"src/map/map_field.cpp:679 (map::monster_in_field)"}
+{"k":"draw","i":14,"d":0,"fn":"rng","args":[8,14],"r":9,"pc":"0x3f72306","u":7,"src":"src/map/map_field.cpp:680 (map::monster_in_field)"}
+{"k":"mark","before":15,"label":"call","fn":"Creature::add_effect","eff":"blind","dur":16,"intensity":0,"pc":"0x421f2c5","u":7,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":15,"label":"ret","fn":"Creature::add_effect","u":7}
+{"k":"unit","before":15,"u":8,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_nuke_gas","turn":3601,"visit":0}
+{"k":"draw","i":15,"d":0,"fn":"rng","args":[20,50],"r":33,"pc":"0x3f72512","u":8,"src":"src/map/map_field.cpp:712 (map::monster_in_field)"}
+{"k":"draw","i":16,"d":0,"fn":"rng","args":[10,25],"r":13,"pc":"0x3f7253c","u":8,"src":"src/map/map_field.cpp:? (map::monster_in_field)"}
+{"k":"draw","i":17,"d":0,"fn":"rng","args":[10,24],"r":15,"pc":"0x3f7259d","u":8,"src":"src/map/map_field.cpp:719 (map::monster_in_field)"}
+{"k":"mark","before":18,"label":"call","fn":"Creature::check_dead_state","pc":"0x3f72b7b","u":8,"src":"src/map/map_field.cpp:796 (map::monster_in_field)"}
+{"k":"draw","i":18,"d":0,"fn":"rng","args":[0,1406],"r":86,"pc":"0x41d0d29","u":8,"src":"src/mondeath.cpp:239 (mdeath::splatter)"}
+{"k":"mark","before":19,"label":"ret","fn":"Creature::check_dead_state","u":8}
+{"k":"unit","before":19,"u":9,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_smoke","turn":3601,"visit":1}
+{"k":"draw","i":19,"d":0,"fn":"one_in","args":[0],"r":true,"pc":"0x3f718e1","u":9,"src":"src/map/map_field.cpp:564 (map::creature_in_field)"}
+{"k":"draw","i":20,"d":0,"fn":"rng","args":[7,7],"r":7,"pc":"0x3f71901","u":9,"src":"src/map/field_type.h:89 (field_effect::get_duration)"}
+{"k":"mark","before":21,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x3f719c6","u":9,"src":"src/map/map_field.cpp:577 (map::creature_in_field)"}
+{"k":"mark","before":21,"label":"call","fn":"Creature::add_effect","eff":"smoke","dur":7,"intensity":2,"pc":"0x381ff89","u":9,"src":"src/creature.cpp:1430 (Creature::add_effect)"}
+{"k":"mark","before":21,"label":"ret","fn":"Creature::add_effect","u":9}
+{"k":"mark","before":21,"label":"ret","fn":"Creature::add_effect","u":9}
+{"k":"unit","before":21,"u":10,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_tear_gas","turn":3601,"visit":1}
+{"k":"unit","before":21,"u":11,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_nuke_gas","turn":3601,"visit":1}
+{"k":"unit","before":21,"u":12,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_blood_veggy","turn":3601,"visit":0}
 {"k":"mark","before":21,"label":"end_turn","turn":2}
 {"k":"mark","before":21,"label":"creature","turn":2,"hp":-58,"moves":-159,"dead":true}
 {"k":"mark","before":21,"label":"turn","turn":3}

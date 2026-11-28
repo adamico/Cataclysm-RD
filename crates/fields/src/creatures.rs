@@ -2,6 +2,7 @@ use crate::content::{FieldTypeId, MINUTES, SECONDS};
 use crate::field::FieldEntry;
 use crate::map_rules::MapContext;
 use crate::ports::{Combat, CreatureId, DamageType, MaterialGroup, MessageType};
+use crate::replay_unit::{CreatureUnit, ReplayUnit};
 use crate::storage::{SubmapTile, Tripoint};
 
 const ITYPE_RM13_ARMOR_ON: &str = "rm13_armor_on";
@@ -65,6 +66,35 @@ impl MapContext<'_> {
     fn entry_copy(&self, tile: SubmapTile, field_type: FieldTypeId) -> FieldEntry {
         self.entry_on(tile, field_type).cloned().unwrap_or_default()
     }
+    fn begin_creature_unit(&mut self, tile: SubmapTile, field_type: FieldTypeId) {
+        self.dice.begin_unit(&CreatureUnit {
+            entry: ReplayUnit {
+                submap: tile.submap,
+                tile: tile.local,
+                field_type: self.types.str_id(field_type),
+                turn: self.turn,
+            },
+        });
+    }
+}
+
+/// One pass of the fields over the **Creatures** in an area: for each
+/// creature, in the order given, what the fields on its tile do to it.
+///
+/// A monster's or a character's own rules come first. Webs hold them, acid,
+/// fire and electricity harm them, gases poison or blind them, sap and
+/// sludge slow them, a rift teleports the player, and bees sting. A digging
+/// monster, or one in a vehicle, is immune; a monster's damage from every
+/// field adds up and lands at once, on the torso, unless a fire-proof
+/// monster stands in fire. Then every effect the fields' Content gives at
+/// their intensity, unless a vehicle shields the creature from it. Every
+/// **Harm** and effect goes out through [`Combat`].
+///
+/// Every live entry on a creature's tile is a [`CreatureUnit`].
+pub fn creatures_in_fields(context: &mut MapContext<'_>, creatures: &[CreatureId]) {
+    for &creature in creatures {
+        creature_in_field(context, creature);
+    }
 }
 
 #[expect(
@@ -127,12 +157,6 @@ fn add_env_effect_plain(
     )
 }
 
-/// What the fields on a character's tile do to them: the player or an NPC.
-///
-/// Webs hold them, acid, fire and electricity harm them, gases poison or blind
-/// them, sap and sludge slow them, a rift teleports the player, and bees
-/// sting. Vehicles shield them from some of it. Every **Harm** and effect goes
-/// out through [`Combat`].
 #[expect(
     clippy::too_many_lines,
     reason = "carried rule by rule from the Baseline; split in the refactor pass"
@@ -141,7 +165,7 @@ fn add_env_effect_plain(
     clippy::cast_precision_loss,
     reason = "the Baseline draws the radiation dose as an int and passes it as a float"
 )]
-pub fn player_in_field(context: &mut MapContext<'_>, character: CreatureId) {
+fn player_in_field(context: &mut MapContext<'_>, character: CreatureId) {
     let known = context.types.known.clone();
     let types = context.types;
     let position = context.combat.pos(character);
@@ -162,6 +186,7 @@ pub fn player_in_field(context: &mut MapContext<'_>, character: CreatureId) {
             if !context.entry_alive(here, ft) {
                 break 'entry;
             }
+            context.begin_creature_unit(here, ft);
             if ft == known.web {
                 if !context.combat.has_trait(character, "WEB_WALKER") && !in_vehicle {
                     let i = context.entry_intensity(here, ft);
@@ -583,10 +608,7 @@ pub fn player_in_field(context: &mut MapContext<'_>, character: CreatureId) {
     }
 }
 
-/// What the fields on a **Creature**'s tile do to it: the rules for monsters
-/// or characters first, then every effect the fields' Content gives at their
-/// intensity, unless a vehicle shields the creature from it.
-pub fn creature_in_field(context: &mut MapContext<'_>, critter: CreatureId) {
+pub(crate) fn creature_in_field(context: &mut MapContext<'_>, critter: CreatureId) {
     let types = context.types;
     let mut in_vehicle = false;
     let mut inside_vehicle = false;
@@ -611,6 +633,7 @@ pub fn creature_in_field(context: &mut MapContext<'_>, critter: CreatureId) {
     let mut next = context.next_entry(here, None);
     while let Some(ty) = next {
         if context.entry_alive(here, ty) {
+            context.begin_creature_unit(here, ty);
             let cur = context.entry_copy(here, ty);
             let effects = types
                 .get(ty)
@@ -707,14 +730,11 @@ fn fire_material_bonus(
     damage
 }
 
-/// What the fields on a monster's tile do to it. A digging monster or one in
-/// a vehicle is immune. The damage of every field adds up and lands at once,
-/// on the torso, after all of them, unless a fire-proof monster stands in fire.
 #[expect(
     clippy::too_many_lines,
     reason = "carried rule by rule from the Baseline; split in the refactor pass"
 )]
-pub fn monster_in_field(context: &mut MapContext<'_>, monster: CreatureId) {
+fn monster_in_field(context: &mut MapContext<'_>, monster: CreatureId) {
     let known = context.types.known.clone();
     if context.combat.digging(monster) {
         return;
@@ -734,6 +754,7 @@ pub fn monster_in_field(context: &mut MapContext<'_>, monster: CreatureId) {
             next = context.next_entry(here, Some(ft));
             continue;
         }
+        context.begin_creature_unit(here, ft);
         if ft == known.web && !context.combat.has_monster_flag(monster, "WEBWALK") {
             let i = context.entry_intensity(here, ft);
             context.combat.add_effect(monster, "webbed", 1, None, i);

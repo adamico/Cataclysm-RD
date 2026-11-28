@@ -36,3 +36,23 @@ impl fmt::Display for ReplayUnit<'_> {
         )
     }
 }
+
+/// Fields' replay unit on a **Creature**'s tile (ADR 0004): what one field
+/// entry does to the creature standing in it, in one turn. A pass over the
+/// creatures starts one for every live entry on a creature's tile, before
+/// the entry's first draw; the rules for monsters or characters and the
+/// fields' Content effects each visit the entry once.
+///
+/// Its text is the key a recorded case files the unit's draws under:
+/// `creature in ` followed by the entry's [`ReplayUnit`] text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CreatureUnit<'name> {
+    /// The field entry, on the creature's tile.
+    pub entry: ReplayUnit<'name>,
+}
+
+impl fmt::Display for CreatureUnit<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "creature in {}", self.entry)
+    }
+}

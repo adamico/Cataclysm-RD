@@ -5,8 +5,8 @@
 //! neighbours only through the traits in [`ports`] (ADR 0006).
 //!
 //! The entry points are [`process_fields_in_submap`], one pass over a submap's
-//! fields, and [`creature_in_field`], what a tile's fields do to a **Creature**
-//! standing in it.
+//! fields, and [`creatures_in_fields`], one pass of the fields over the
+//! **Creatures** in an area: what the fields on each one's tile do to it.
 
 mod batch;
 mod content;
@@ -24,13 +24,13 @@ pub use content::{
     DAYS, FieldEffect, FieldType, FieldTypeId, FieldTypes, HOURS, IntensityLevel, KnownFieldTypes,
     LoadError, MINUTES, Phase, SECONDS, StackingType, Turns,
 };
-pub use creatures::{creature_in_field, monster_in_field, player_in_field};
+pub use creatures::creatures_in_fields;
 pub use field::{Field, FieldEntry};
 pub use map_rules::{
     Emit, MapContext, create_hot_air, emit_field, get_wind_blockers, propagate_field,
 };
 pub use process::{EIGHT_DIRECTIONS, SubmapContext, compact_field_cache, process_fields_in_submap};
-pub use replay_unit::ReplayUnit;
+pub use replay_unit::{CreatureUnit, ReplayUnit};
 pub use storage::{
     LocalTile, OVERMAP_DEPTH, OVERMAP_HEIGHT, SUBMAP_HEIGHT, SUBMAP_WIDTH, SubmapFields,
     SubmapPosition, SubmapTile, Tripoint,

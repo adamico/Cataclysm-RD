@@ -76,6 +76,18 @@ Result: the `mutants` CI job and `.cargo/mutants.toml`, Fields' [COVERAGE.md](..
 
 The person spent no time on this ticket. The gate fails today: of 1492 mutants (after merging #20's keyed replay), 582 survive and 4 time out, mostly in rules no recorded case reaches (`player_in_field`, the `map_rules` entry points, the heap Quirk). Only batch decay is listed as statistical-only. The token figure is an estimate.
 
+## #21 Run the creature cases through Fields' Creature-facing port
+
+Result: `fields::creatures_in_fields`, one pass of the fields over the **Creatures** in an area, is Fields' entry point for creatures, and the per-creature rules are private. All 17 creature layouts (the spec counted 7) are re-recorded from the Reference build with replay units on the creature's tile (`fields::CreatureUnit`), and their replay tests drive the pass. Draws and dumps equal the previous cases'.
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                |
+| -------------------- | ----------- | ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 12 min     | about 90k        | reading the notes, BN's creature loops and the recorder; creature unit sites in the recorder and `build.sh` (gdb), rebuild          |
+| harness and recorder | 0           | about 6 min      | about 10k        | re-recording the 17 creature layouts (4.8 min); checking their draws and dumps, and three area layouts, against the committed cases |
+| harness and recorder | 0           | about 10 min     | about 60k        | `creatures_in_fields`, `CreatureUnit`, the turn on `MapContext`; the harness's creature keys and replay test; docs, checks, merge   |
+
+The person spent no time on this ticket. The agent wall clock runs from about 15:50 to 16:20 CET. The token figures are estimates: the agent can't read its own meter.
+
 ## #26 Monsters' interface, ports and skeleton slice
 
 Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with its eight Ports, a stub Adapter for each in its own `monsters-*-stub` crate, `monsters-harness` wiring them, and the thread-pool seam in [thread-pool](../../crates/thread-pool/INTERFACE.md).
