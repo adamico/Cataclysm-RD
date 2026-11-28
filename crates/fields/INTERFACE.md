@@ -66,12 +66,13 @@ crate fields
       fn radiation_hurt_damage_min
       fn set_age
       fn set_intensity
-  mod map_rules (private)
-    struct Emit
+  mod map_context (private)
     struct MapContext
       fn add_field
       fn get_field_intensity
       fn mod_field_intensity
+  mod map_rules (private)
+    struct Emit
     fn create_hot_air
     fn emit_field
     fn get_wind_blockers
