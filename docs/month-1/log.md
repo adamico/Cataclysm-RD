@@ -69,9 +69,9 @@ The person spent no time on this ticket. The agent wall clock runs from about 15
 
 Result: the `mutants` CI job and `.cargo/mutants.toml`, Fields' [COVERAGE.md](../../crates/fields/COVERAGE.md), the Ports section of its [INTERFACE.md](../../crates/fields/INTERFACE.md), and the fixture tests in `xtask/tests/`.
 
-| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                                         |
-| -------------------- | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| harness and recorder | 0           | about 30 min     | about 250k       | cargo-mutants set-up; `check-oracle`, `coverage` and the Ports page in xtask, test-first on fixture workspaces; layering fixtures; CI job; merge             |
-| harness and recorder | 0           | about 21 min     | (in the above)   | three full mutation runs on Fields (about 7 min each, 4 jobs), inside the wall clock above: a first look, the committed report, and a re-run after the merge |
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                               |
+| -------------------- | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 45 min     | about 300k       | cargo-mutants set-up; `check-oracle`, `coverage` and the Ports page in xtask, test-first on fixture workspaces; layering fixtures; CI job; merge   |
+| harness and recorder | 0           | about 28 min     | (in the above)   | four full mutation runs on Fields (about 7 min each, 4 jobs), inside the wall clock above: a first look, the report, and a re-run after each merge |
 
-The person spent no time on this ticket. The gate fails today: of 1491 mutants, 582 survive and 4 time out, mostly in rules no recorded case reaches (`player_in_field`, the `map_rules` entry points, the heap Quirk). Only batch decay is listed as statistical-only. The token figure is an estimate.
+The person spent no time on this ticket. The gate fails today: of 1492 mutants (after merging #20's keyed replay), 582 survive and 4 time out, mostly in rules no recorded case reaches (`player_in_field`, the `map_rules` entry points, the heap Quirk). Only batch decay is listed as statistical-only. The token figure is an estimate.
