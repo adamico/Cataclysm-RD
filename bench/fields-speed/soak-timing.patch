@@ -1,0 +1,38 @@
+--- a/spike/rust/fields_harness/src/bin/soak.rs
++++ b/spike/rust/fields_harness/src/bin/soak.rs
+@@ -16,7 +16,9 @@
+ use fields_harness::dump::snapshot;
+ use fields_harness::layout::Layout;
+ use fields_harness::world::World;
++use std::io::Write;
+ use std::path::Path;
++use std::time::Instant;
+ 
+ fn main() {
+     let a: Vec<String> = std::env::args().skip(1).collect();
+@@ -36,6 +38,12 @@
+     let turns: i32 = a[3].parse().unwrap();
+     let out = Path::new(&a[4]);
+     let every = a.iter().any(|s| s == "--dump-every");
++    // ticket #17 timing build: per-turn wall clock of field processing only.
++    let mut timing = a.iter().position(|s| s == "--time").map(|i| {
++        let mut f = std::io::BufWriter::new(std::fs::File::create(&a[i + 1]).unwrap());
++        writeln!(f, "seed\tturn\tns").unwrap();
++        f
++    });
+     std::fs::create_dir_all(out).unwrap();
+     for seed in seeds {
+         let mut w = World::new(&types, &layout, &defs.ter_defs, &defs.furn_defs, &defs.item_defs);
+@@ -43,7 +51,12 @@
+         let mut dice = BnDice::new(SplitMix(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xD1B5_4A32_D192_ED03));
+         let mut text = snapshot(&w, seed, 0);
+         for t in 1..=turns {
++            let t0 = Instant::now();
+             w.run_turn(&mut dice);
++            let ns = t0.elapsed().as_nanos();
++            if let Some(f) = timing.as_mut() {
++                writeln!(f, "{seed}\t{t}\t{ns}").unwrap();
++            }
+             if t == turns || every {
+                 text += &snapshot(&w, seed, t);
+             }

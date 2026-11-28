@@ -103,3 +103,13 @@ _Avoid_: Blast attack, detonation
 **Horde**:
 A group of monsters moving across the overmap, outside the Reality bubble. Owned by **Monsters**.
 _Avoid_: Wandering spawn, mongroup
+
+## Monsters
+
+**Plan**:
+What a monster decides to pursue this turn, from what it sensed when the turn began, before any creature acts. Owned by **Monsters**.
+_Avoid_: AI, intent
+
+**Arrival order**:
+The order in which monsters act within a turn: the order they entered the **Reality bubble**.
+_Avoid_: Spawn order, ID order
