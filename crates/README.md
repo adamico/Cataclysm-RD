@@ -1,6 +1,6 @@
 # Crates
 
-Every crate here is a **deep module**: a lot of behaviour behind a small interface. Copy [`example/`](example/) to start a new one. `cargo xtask check` runs every rule below; CI runs the same command.
+Every crate here is a **deep module**: a lot of behaviour behind a small interface. `cargo xtask check` runs every rule below; CI runs the same command.
 
 ```text
 crates/<name>/
