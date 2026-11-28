@@ -40,8 +40,8 @@ impl MapContext<'_> {
             return 0;
         };
         self.store
-            .fields(tile.submap)
-            .and_then(|fields| fields.get(tile.local).find(field_type))
+            .field(tile)
+            .and_then(|field| field.find(field_type))
             .map_or(0, FieldEntry::intensity)
     }
 

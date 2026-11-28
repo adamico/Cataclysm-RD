@@ -64,7 +64,7 @@ pub fn batch_turns_field(
             next = submap.get(local).next_type(Some(field_type));
         }
     }
-    compact_field_cache(store, position);
+    let _left_alone_when_unloaded = compact_field_cache(store, position);
 }
 
 fn decay_entry(

@@ -13,6 +13,7 @@
 //! - [`Time`] is the shared kernel's **Time**, as far as Fields reads it.
 
 use crate::content::{FieldTypeId, Turns};
+use crate::field::Field;
 use crate::storage::{LocalTile, SubmapFields, SubmapPosition, SubmapTile, Tripoint};
 use dice::Dice;
 
@@ -31,6 +32,16 @@ pub trait SubmapStore {
     fn fields(&self, submap: SubmapPosition) -> Option<&SubmapFields>;
     /// The same storage, to change it.
     fn fields_mut(&mut self, submap: SubmapPosition) -> Option<&mut SubmapFields>;
+    /// The field on a tile, or `None` when its submap isn't loaded.
+    fn field(&self, tile: SubmapTile) -> Option<&Field> {
+        self.fields(tile.submap)
+            .map(|fields| fields.get(tile.local))
+    }
+    /// The same field, to change it.
+    fn field_mut(&mut self, tile: SubmapTile) -> Option<&mut Field> {
+        self.fields_mut(tile.submap)
+            .map(|fields| fields.get_mut(tile.local))
+    }
     /// The terrain on a tile.
     fn terrain(&self, submap: SubmapPosition, tile: LocalTile) -> TerrainId;
     /// The furniture on a tile.

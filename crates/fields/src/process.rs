@@ -1,15 +1,15 @@
 use crate::content::{
     FieldType, FieldTypeId, FieldTypes, HOURS, KnownFieldTypes, MINUTES, Phase, Turns,
 };
-use crate::field::{Field, FieldEntry};
+use crate::field::FieldEntry;
 use crate::ports::{
     BubbleCaches, FireData, FurnitureId, Items, MapData, MapFlag, SubmapStore, TerrainId, Time,
     loaded_tile,
 };
 use crate::replay_unit::ReplayUnit;
 use crate::storage::{
-    LocalTile, OVERMAP_DEPTH, OVERMAP_HEIGHT, SUBMAP_HEIGHT, SUBMAP_WIDTH, SubmapFields,
-    SubmapPosition, SubmapTile,
+    LocalTile, OVERMAP_DEPTH, OVERMAP_HEIGHT, SUBMAP_HEIGHT, SUBMAP_WIDTH, SubmapPosition,
+    SubmapTile,
 };
 use dice::{Dice, random_entry, random_entry_removed};
 use std::collections::HashSet;
@@ -111,47 +111,25 @@ fn bee_killers(known: &KnownFieldTypes) -> [FieldTypeId; 18] {
 }
 
 impl SubmapContext<'_> {
-    #[expect(clippy::expect_used, reason = "a pass only touches loaded submaps")]
-    fn submap(&self, submap: SubmapPosition) -> &SubmapFields {
-        self.store.fields(submap).expect("submap loaded")
+    fn entry(&self, entry: Entry) -> Option<&FieldEntry> {
+        self.store.field(entry.here)?.entry(entry.field_type)
     }
-    #[expect(clippy::expect_used, reason = "a pass only touches loaded submaps")]
-    fn submap_mut(&mut self, submap: SubmapPosition) -> &mut SubmapFields {
-        self.store.fields_mut(submap).expect("submap loaded")
-    }
-    fn field(&self, tile: SubmapTile) -> &Field {
-        self.submap(tile.submap).get(tile.local)
-    }
-    fn field_mut(&mut self, tile: SubmapTile) -> &mut Field {
-        self.submap_mut(tile.submap).get_mut(tile.local)
-    }
-    #[expect(
-        clippy::expect_used,
-        reason = "a pass only reads the entry it is processing, which exists"
-    )]
-    fn entry(&self, entry: Entry) -> &FieldEntry {
-        self.field(entry.here)
-            .entry(entry.field_type)
-            .expect("entry exists")
-    }
-    #[expect(
-        clippy::expect_used,
-        reason = "a pass only changes the entry it is processing, which exists"
-    )]
-    fn entry_mut(&mut self, entry: Entry) -> &mut FieldEntry {
-        self.field_mut(entry.here)
+    fn entry_mut(&mut self, entry: Entry) -> Option<&mut FieldEntry> {
+        self.store
+            .field_mut(entry.here)?
             .entry_mut(entry.field_type)
-            .expect("entry exists")
     }
     fn intensity_of(&self, entry: Entry) -> i32 {
-        self.entry(entry).intensity()
+        self.entry(entry).map_or(0, FieldEntry::intensity)
     }
     fn age(&self, entry: Entry) -> Turns {
-        self.entry(entry).age()
+        self.entry(entry).map_or(0, FieldEntry::age)
     }
     fn set_intensity_of(&mut self, entry: Entry, intensity: i32) {
         let types = self.types;
-        self.entry_mut(entry).set_intensity(types, intensity);
+        if let Some(changed) = self.entry_mut(entry) {
+            changed.set_intensity(types, intensity);
+        }
     }
     fn strengthen(&mut self, entry: Entry) {
         self.set_intensity_of(entry, self.intensity_of(entry) + 1);
@@ -160,16 +138,23 @@ impl SubmapContext<'_> {
         self.set_intensity_of(entry, self.intensity_of(entry) - 1);
     }
     fn set_age(&mut self, entry: Entry, age: Turns) {
-        self.entry_mut(entry).set_age(age);
+        if let Some(changed) = self.entry_mut(entry) {
+            changed.set_age(age);
+        }
     }
     fn mod_age(&mut self, entry: Entry, delta: Turns) {
-        self.entry_mut(entry).mod_age(delta);
+        if let Some(changed) = self.entry_mut(entry) {
+            changed.mod_age(delta);
+        }
+    }
+    fn find(&self, tile: SubmapTile, field_type: FieldTypeId) -> Option<&FieldEntry> {
+        self.store.field(tile)?.find(field_type)
     }
     fn has(&self, tile: SubmapTile, field_type: FieldTypeId) -> bool {
-        self.field(tile).find(field_type).is_some()
+        self.find(tile, field_type).is_some()
     }
     fn found_intensity(&self, tile: SubmapTile, field_type: FieldTypeId) -> Option<i32> {
-        self.field(tile).find(field_type).map(FieldEntry::intensity)
+        self.find(tile, field_type).map(FieldEntry::intensity)
     }
     fn change_found(
         &mut self,
@@ -178,7 +163,11 @@ impl SubmapContext<'_> {
         change: impl FnOnce(&mut FieldEntry, &FieldTypes),
     ) {
         let types = self.types;
-        if let Some(found) = self.field_mut(tile).find_mut(field_type) {
+        if let Some(found) = self
+            .store
+            .field_mut(tile)
+            .and_then(|field| field.find_mut(field_type))
+        {
             change(found, types);
         }
     }
@@ -293,8 +282,9 @@ impl SubmapContext<'_> {
         age: Turns,
     ) -> bool {
         let types = self.types;
-        self.submap_mut(tile.submap)
-            .add_entry(types, tile.local, field_type, intensity, age)
+        self.store
+            .fields_mut(tile.submap)
+            .is_some_and(|submap| submap.add_entry(types, tile.local, field_type, intensity, age))
     }
     fn insert_entry(
         &mut self,
@@ -322,8 +312,9 @@ impl SubmapContext<'_> {
     }
     fn remove_entry(&mut self, entry: Entry) {
         let types = self.types;
-        self.submap_mut(entry.here.submap)
-            .remove_entry(types, entry.here.local, entry.field_type);
+        if let Some(submap) = self.store.fields_mut(entry.here.submap) {
+            submap.remove_entry(types, entry.here.local, entry.field_type);
+        }
     }
 
     fn gas_can_spread_to(&self, gas: Entry, target: SubmapTile) -> bool {
@@ -376,9 +367,8 @@ impl SubmapContext<'_> {
 /// remover removes every dangerous gas on its target tile without
 /// decrementing the submap's field count. Newborn entries (age 0) only age.
 ///
-/// # Panics
-///
-/// When the store unloads the submap during the pass.
+/// A submap the store unloads during the pass is left as it is, and an entry
+/// that is gone when a rule reads it reads as intensity 0 and age 0.
 pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosition) -> bool {
     let Some(submap) = context.store.fields(pos) else {
         return false;
@@ -391,19 +381,25 @@ pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosi
     let mut has_fire = false;
     for local in field_positions {
         let here = SubmapTile { submap: pos, local };
-        if !context.field(here).displayed_field_type().is_some() {
+        let Some(field) = context.store.field(here) else {
+            continue;
+        };
+        if !field.displayed_field_type().is_some() {
             continue;
         }
         let mut dirty_transparency_cache = false;
-        let mut next = context.field(here).next_type(None);
+        let mut next = field.next_type(None);
         while let Some(field_type) = next {
             let entry = Entry { here, field_type };
             has_fire |= process_entry(context, entry, &mut dirty_transparency_cache);
-            next = context.field(here).next_type(Some(field_type));
+            next = context
+                .store
+                .field(here)
+                .and_then(|field| field.next_type(Some(field_type)));
             context.set_bubble_dirty(in_bubble, dirty_transparency_cache, pos);
         }
     }
-    compact_field_cache(context.store, pos);
+    let _left_alone_when_unloaded = compact_field_cache(context.store, pos);
     has_fire
 }
 
@@ -420,7 +416,9 @@ fn process_entry(
         entry.field_type,
         context.time.turn,
     ));
-    let start = context.entry(entry).clone();
+    let Some(start) = context.entry(entry).cloned() else {
+        return false;
+    };
     if !start.is_alive() {
         *dirty_transparency_cache |= field_type.dirty_transparency_cache
             || !field_type.is_transparent()
@@ -446,7 +444,7 @@ fn process_entry(
     }
     age_and_decay(context, entry, field_type);
 
-    if !context.entry(entry).is_alive() {
+    if !context.entry(entry).is_some_and(FieldEntry::is_alive) {
         *dirty_transparency_cache |=
             field_type.dirty_transparency_cache || !field_type.is_transparent();
         context.remove_entry(entry);
@@ -456,9 +454,13 @@ fn process_entry(
 
 fn upgrade_intensity(context: &mut SubmapContext<'_>, entry: Entry) {
     let types = context.types;
-    let chance = context.entry(entry).intensity_upgrade_chance(types);
+    let chance = context
+        .entry(entry)
+        .map_or(0, |upgraded| upgraded.intensity_upgrade_chance(types));
     if chance > 0 && context.dice.one_in(chance) {
-        let duration = context.entry(entry).intensity_upgrade_duration(types);
+        let duration = context
+            .entry(entry)
+            .map_or(0, |upgraded| upgraded.intensity_upgrade_duration(types));
         if duration > 0 && context.time.once_every_this_tick(duration) {
             context.strengthen(entry);
         }
@@ -676,7 +678,7 @@ fn feed_neighbouring_fires(context: &mut SubmapContext<'_>, fire: Entry, in_pit:
         let Some(target) = context.neighbour_of(fire, direction) else {
             continue;
         };
-        let Some(neighbour) = context.field(target).find(fire.field_type).cloned() else {
+        let Some(neighbour) = context.find(target, fire.field_type).cloned() else {
             continue;
         };
         let in_same_pit =
@@ -763,7 +765,12 @@ fn spread_fire(context: &mut SubmapContext<'_>, fire: Entry, in_pit: bool) {
             });
             context.mod_age(fire, MINUTES);
         }
-        if near_web && let Some(web) = context.field_mut(target).entry_mut(types.known.web) {
+        if near_web
+            && let Some(web) = context
+                .store
+                .field_mut(target)
+                .and_then(|field| field.entry_mut(types.known.web))
+        {
             web.set_intensity(types, 0);
         }
     }
@@ -792,7 +799,10 @@ fn fire_falls(context: &mut SubmapContext<'_>, fire: Entry) {
 }
 
 fn spread_as_gas(context: &mut SubmapContext<'_>, gas: Entry, field_type: &FieldType) {
-    if !context.entry(gas).gas_can_spread(context.types) {
+    if !context
+        .entry(gas)
+        .is_some_and(|spreading| spreading.gas_can_spread(context.types))
+    {
         return;
     }
     let percent_spread = field_type.percent_spread;
@@ -949,10 +959,13 @@ fn remove_gas(context: &mut SubmapContext<'_>, remover: Entry) {
     let Some(target) = context.neighbour_of(remover, offset) else {
         return;
     };
-    for field_type in context.field(target).types() {
+    let Some(field) = context.store.field_mut(target) else {
+        return;
+    };
+    for field_type in field.types() {
         let definition = types.get(field_type);
         if definition.is_dangerous() && definition.phase == Phase::Gas {
-            context.field_mut(target).remove(types, field_type);
+            field.remove(types, field_type);
         }
     }
 }
@@ -1076,7 +1089,9 @@ fn bees(context: &mut SubmapContext<'_>, swarm: Entry) {
 
 fn emit_radiation(context: &mut SubmapContext<'_>, entry: Entry) {
     let types = context.types;
-    let emitter = context.entry(entry);
+    let Some(emitter) = context.entry(entry) else {
+        return;
+    };
     if emitter.extra_radiation_max(types) <= 0 {
         return;
     }
@@ -1123,19 +1138,26 @@ fn wander(context: &mut SubmapContext<'_>, entry: Entry, wandering_field: FieldT
     }
 }
 
+/// The submap asked for is not loaded.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct SubmapNotLoaded(pub SubmapPosition);
+
 /// Drops tiles without a displayed field from the submap's field cache, and
 /// duplicates, in one pass that keeps the first occurrence of each tile.
 ///
-/// # Panics
+/// # Errors
 ///
-/// When the submap at `pos` is not loaded.
-#[expect(clippy::expect_used, reason = "only called on a loaded submap")]
-pub fn compact_field_cache(store: &mut dyn SubmapStore, pos: SubmapPosition) {
-    let submap = store.fields_mut(pos).expect("loaded");
+/// When the submap at `pos` is not loaded: there is no cache to compact.
+pub fn compact_field_cache(
+    store: &mut dyn SubmapStore,
+    pos: SubmapPosition,
+) -> Result<(), SubmapNotLoaded> {
+    let submap = store.fields_mut(pos).ok_or(SubmapNotLoaded(pos))?;
     let mut seen = HashSet::new();
     let cache = std::mem::take(&mut submap.field_cache);
     submap.field_cache = cache
         .into_iter()
         .filter(|local| submap.get(*local).displayed_field_type().is_some() && seen.insert(*local))
         .collect();
+    Ok(())
 }

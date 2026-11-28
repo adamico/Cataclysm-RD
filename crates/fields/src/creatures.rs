@@ -82,16 +82,10 @@ struct Shelter {
 
 impl MapContext<'_> {
     fn next_entry(&self, tile: SubmapTile, after: Option<FieldTypeId>) -> Option<FieldTypeId> {
-        self.store
-            .fields(tile.submap)?
-            .get(tile.local)
-            .next_type(after)
+        self.store.field(tile)?.next_type(after)
     }
     fn entry_on(&self, tile: SubmapTile, field_type: FieldTypeId) -> Option<&FieldEntry> {
-        self.store
-            .fields(tile.submap)?
-            .get(tile.local)
-            .entry(field_type)
+        self.store.field(tile)?.entry(field_type)
     }
     fn entry_alive(&self, tile: SubmapTile, field_type: FieldTypeId) -> bool {
         self.entry_on(tile, field_type)
@@ -105,8 +99,8 @@ impl MapContext<'_> {
         let types = self.types;
         if let Some(entry) = self
             .store
-            .fields_mut(tile.submap)
-            .and_then(|fields| fields.get_mut(tile.local).entry_mut(field_type))
+            .field_mut(tile)
+            .and_then(|field| field.entry_mut(field_type))
         {
             entry.set_intensity(types, intensity);
         }
