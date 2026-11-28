@@ -75,3 +75,14 @@ Result: the `mutants` CI job and `.cargo/mutants.toml`, Fields' [COVERAGE.md](..
 | harness and recorder | 0           | about 28 min     | (in the above)   | four full mutation runs on Fields (about 7 min each, 4 jobs), inside the wall clock above: a first look, the report, and a re-run after each merge |
 
 The person spent no time on this ticket. The gate fails today: of 1492 mutants (after merging #20's keyed replay), 582 survive and 4 time out, mostly in rules no recorded case reaches (`player_in_field`, the `map_rules` entry points, the heap Quirk). Only batch decay is listed as statistical-only. The token figure is an estimate.
+
+## #26 Monsters' interface, ports and skeleton slice
+
+Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with its eight Ports, a stub Adapter for each in its own `monsters-*-stub` crate, `monsters-harness` wiring them, and the thread-pool seam in [thread-pool](../../crates/thread-pool/INTERFACE.md).
+
+| kind of work    | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                   |
+| --------------- | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Monsters design | 0           | about 8 min      | about 100k       | reading ADR 0006 and 0007, the Monsters facts, the deep-module skill and Fields' Ports; deciding the Ports' signatures                 |
+| Monsters design | 0           | about 17 min     | about 150k       | test-first: thread-pool seam, Monsters' interface and Observables, the Ports, eight stubs, the harness's skeleton tests; checks, merge |
+
+The person has not yet read Monsters' interface page; their time for that goes here once they have. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.
