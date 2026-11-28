@@ -12,7 +12,7 @@
 //!   in a field, and every **Harm** or effect a field gives it.
 //! - [`Time`] is the shared kernel's **Time**, as far as Fields reads it.
 
-use crate::content::{FieldTypeId, Turns};
+use crate::content::{BionicId, BodyPartId, FieldTypeId, MessageType, TraitId, Turns};
 use crate::field::Field;
 use crate::storage::{LocalTile, SubmapFields, SubmapPosition, SubmapTile, Tripoint};
 use dice::Dice;
@@ -228,23 +228,6 @@ pub enum MaterialGroup {
     FleshNVeg,
 }
 
-/// How a message to the player reads.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum MessageType {
-    /// Good news.
-    Good,
-    /// Bad news.
-    Bad,
-    /// Both.
-    Mixed,
-    /// A warning.
-    Warning,
-    /// Information.
-    Info,
-    /// Neither good nor bad.
-    Neutral,
-}
-
 /// Where **Harm** to a **Creature** crosses out of Fields.
 ///
 /// Queries answer what Fields asks about a creature standing in a field;
@@ -263,9 +246,9 @@ pub trait Combat {
     /// Whether the character is in a vehicle.
     fn in_vehicle(&self, creature: CreatureId) -> bool;
     /// Whether the character has a trait or mutation.
-    fn has_trait(&self, creature: CreatureId, trait_id: &str) -> bool;
+    fn has_trait(&self, creature: CreatureId, trait_id: &TraitId) -> bool;
     /// Whether the character has a bionic, switched on.
-    fn has_active_bionic(&self, creature: CreatureId, bionic: &str) -> bool;
+    fn has_active_bionic(&self, creature: CreatureId, bionic: &BionicId) -> bool;
     /// Whether the character wears an item of type `item_type`.
     fn is_wearing(&self, creature: CreatureId, item_type: &str) -> bool;
     /// Whether the character wears something with `flag`.
@@ -279,20 +262,24 @@ pub trait Combat {
     /// Whether the creature is underwater.
     fn is_underwater(&self, creature: CreatureId) -> bool;
     /// The creature's armour against `damage_type` on a body part.
-    fn get_armor_type(&self, creature: CreatureId, damage_type: DamageType, body_part: &str)
-    -> i32;
+    fn get_armor_type(
+        &self,
+        creature: CreatureId,
+        damage_type: DamageType,
+        body_part: &BodyPartId,
+    ) -> i32;
     /// The creature's armour against cuts on a body part.
-    fn get_armor_cut(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn get_armor_cut(&self, creature: CreatureId, body_part: &BodyPartId) -> i32;
     /// The creature's environmental resistance on a body part.
-    fn get_env_resist(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn get_env_resist(&self, creature: CreatureId, body_part: &BodyPartId) -> i32;
     /// How much of a body part the character's worn items cover, summed over them.
-    fn worn_coverage(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn worn_coverage(&self, creature: CreatureId, body_part: &BodyPartId) -> i32;
     /// The mutation category the character is furthest along.
     fn get_highest_category(&self, creature: CreatureId) -> String;
     /// Every body part the creature has.
-    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<String>;
+    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<BodyPartId>;
     /// A random body part, weighted by size. Combat draws it.
-    fn get_random_body_part(&mut self, creature: CreatureId, dice: &mut dyn Dice) -> String;
+    fn get_random_body_part(&mut self, creature: CreatureId, dice: &mut dyn Dice) -> BodyPartId;
     /// Whether the creature is immune to fields of `field_type`.
     fn is_immune_field(&self, creature: CreatureId, field_type: FieldTypeId) -> bool;
     /// Whether the creature is immune to an effect.
@@ -319,13 +306,13 @@ pub trait Combat {
     fn deal_damage(
         &mut self,
         creature: CreatureId,
-        body_part: &str,
+        body_part: &BodyPartId,
         damage_type: DamageType,
         amount: i32,
         dice: &mut dyn Dice,
     ) -> i32;
     /// Takes `amount` hit points off a body part, past armour.
-    fn apply_damage(&mut self, creature: CreatureId, body_part: &str, amount: i32);
+    fn apply_damage(&mut self, creature: CreatureId, body_part: &BodyPartId, amount: i32);
     /// Takes `amount` hit points off every body part of the character.
     fn hurtall(&mut self, creature: CreatureId, amount: i32);
     /// Gives the creature an effect for `duration`, on a body part or the whole body.
@@ -334,7 +321,7 @@ pub trait Combat {
         creature: CreatureId,
         effect: &str,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
     );
     /// Gives the creature an environmental effect, which it may resist through
@@ -348,10 +335,10 @@ pub trait Combat {
         &mut self,
         creature: CreatureId,
         effect: &str,
-        vector: &str,
+        vector: &BodyPartId,
         strength: i32,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
         dice: &mut dyn Dice,
     ) -> bool;

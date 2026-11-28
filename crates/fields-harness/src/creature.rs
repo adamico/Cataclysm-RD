@@ -12,10 +12,10 @@
 use crate::replay::ReplayDice;
 use combat_stub::{RecordingCombat, StubCreature};
 use dice::{Dice, ForeignCall};
-use fields::Tripoint;
-use fields::Turns;
-use fields::ports::{Combat, CreatureId, DamageType, MaterialGroup, MessageType};
-use fields::{FieldTypeId, FieldTypes};
+use fields::ports::{Combat, CreatureId, DamageType, MaterialGroup};
+use fields::{
+    BionicId, BodyPartId, FieldTypeId, FieldTypes, MessageType, TraitId, Tripoint, Turns,
+};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -139,10 +139,10 @@ impl Combat for ReplayCombat<'_, '_> {
     fn in_vehicle(&self, creature: CreatureId) -> bool {
         self.inner.in_vehicle(creature)
     }
-    fn has_trait(&self, creature: CreatureId, name: &str) -> bool {
-        self.inner.has_trait(creature, name)
+    fn has_trait(&self, creature: CreatureId, trait_id: &TraitId) -> bool {
+        self.inner.has_trait(creature, trait_id)
     }
-    fn has_active_bionic(&self, creature: CreatureId, bionic: &str) -> bool {
+    fn has_active_bionic(&self, creature: CreatureId, bionic: &BionicId) -> bool {
         self.inner.has_active_bionic(creature, bionic)
     }
     fn is_wearing(&self, creature: CreatureId, itype: &str) -> bool {
@@ -167,30 +167,30 @@ impl Combat for ReplayCombat<'_, '_> {
         &self,
         creature: CreatureId,
         damage_type: DamageType,
-        body_part: &str,
+        body_part: &BodyPartId,
     ) -> i32 {
         assert!(
-            damage_type == DamageType::Heat && body_part == "torso",
+            damage_type == DamageType::Heat && body_part.0 == "torso",
             "creature_def records heat/torso armour only"
         );
         self.inner.get_armor_type(creature, damage_type, body_part)
     }
-    fn get_armor_cut(&self, creature: CreatureId, body_part: &str) -> i32 {
+    fn get_armor_cut(&self, creature: CreatureId, body_part: &BodyPartId) -> i32 {
         self.inner.get_armor_cut(creature, body_part)
     }
-    fn get_env_resist(&self, creature: CreatureId, body_part: &str) -> i32 {
+    fn get_env_resist(&self, creature: CreatureId, body_part: &BodyPartId) -> i32 {
         self.inner.get_env_resist(creature, body_part)
     }
-    fn worn_coverage(&self, creature: CreatureId, body_part: &str) -> i32 {
+    fn worn_coverage(&self, creature: CreatureId, body_part: &BodyPartId) -> i32 {
         self.inner.worn_coverage(creature, body_part)
     }
     fn get_highest_category(&self, creature: CreatureId) -> String {
         self.inner.get_highest_category(creature)
     }
-    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<String> {
+    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<BodyPartId> {
         self.inner.get_all_body_parts(creature)
     }
-    fn get_random_body_part(&mut self, _creature: CreatureId, _dice: &mut dyn Dice) -> String {
+    fn get_random_body_part(&mut self, _creature: CreatureId, _dice: &mut dyn Dice) -> BodyPartId {
         panic!("get_random_body_part: player cases are not recorded")
     }
     fn is_immune_field(&self, creature: CreatureId, field_type: FieldTypeId) -> bool {
@@ -233,7 +233,7 @@ impl Combat for ReplayCombat<'_, '_> {
     fn deal_damage(
         &mut self,
         creature: CreatureId,
-        body_part: &str,
+        body_part: &BodyPartId,
         damage_type: DamageType,
         amount: i32,
         dice: &mut dyn Dice,
@@ -249,7 +249,7 @@ impl Combat for ReplayCombat<'_, '_> {
             &mut dice::BaselineDice::new(dice::SplitMix64(0)),
         )
     }
-    fn apply_damage(&mut self, creature: CreatureId, body_part: &str, amount: i32) {
+    fn apply_damage(&mut self, creature: CreatureId, body_part: &BodyPartId, amount: i32) {
         self.applied += amount;
         self.inner.apply_damage(creature, body_part, amount);
     }
@@ -261,7 +261,7 @@ impl Combat for ReplayCombat<'_, '_> {
         creature: CreatureId,
         effect: &str,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
     ) {
         self.dealt = true;
@@ -283,10 +283,10 @@ impl Combat for ReplayCombat<'_, '_> {
         &mut self,
         creature: CreatureId,
         effect: &str,
-        vector: &str,
+        vector: &BodyPartId,
         strength: i32,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
         dice: &mut dyn Dice,
     ) -> bool {
@@ -296,7 +296,7 @@ impl Combat for ReplayCombat<'_, '_> {
         let call = self.call("Creature::add_env_effect");
         check(
             "add_env_effect",
-            &format!("({effect}, {vector}, {strength}, {duration})"),
+            &format!("({effect}, {}, {strength}, {duration})", vector.0),
             &format!(
                 "({}, {}, {}, {})",
                 call.string_argument("eff"),

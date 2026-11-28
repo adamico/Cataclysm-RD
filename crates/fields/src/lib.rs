@@ -22,8 +22,9 @@ mod storage;
 
 pub use batch::{BatchDecay, batch_turns_field, compute_field_decay};
 pub use content::{
-    DAYS, FieldEffect, FieldType, FieldTypeId, FieldTypes, HOURS, IntensityLevel, KnownFieldTypes,
-    LoadError, MINUTES, Phase, SECONDS, StackingType, Turns,
+    BionicId, BodyPartId, DAYS, FieldEffect, FieldType, FieldTypeId, FieldTypes, HOURS,
+    IntensityLevel, KnownFieldTypes, LoadError, MINUTES, MessageType, MonsterGroupId, Phase,
+    SECONDS, StackingType, TraitId, Turns, VehicleShelter,
 };
 pub use creatures::creatures_in_fields;
 pub use field::{Field, FieldEntry};

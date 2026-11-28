@@ -1,22 +1,48 @@
-use crate::content::{FieldEffect, FieldTypeId, MINUTES, SECONDS};
+use crate::content::{
+    BionicId, BodyPartId, FieldEffect, FieldTypeId, MINUTES, MessageType, SECONDS, TraitId,
+};
 use crate::field::FieldEntry;
 use crate::map_context::MapContext;
-use crate::ports::{Combat, CreatureId, DamageType, MaterialGroup, MessageType};
+use crate::ports::{Combat, CreatureId, DamageType, MaterialGroup};
 use crate::replay_unit::{CreatureUnit, ReplayUnit};
 use crate::storage::SubmapTile;
+use std::borrow::Cow;
 use std::ops::ControlFlow;
 
 const RM13_ARMOR_ON: &str = "rm13_armor_on";
-const BIO_HEATSINK: &str = "bio_heatsink";
+const BIO_HEATSINK: BionicId = BionicId(Cow::Borrowed("bio_heatsink"));
 
-const FEET: [&str; 2] = ["foot_l", "foot_r"];
-const LIMBS_AND_TORSO: [&str; 5] = ["leg_l", "leg_r", "hand_l", "hand_r", "torso"];
-const ARMS_AND_HEAD: [&str; 3] = ["arm_l", "arm_r", "head"];
-const HANDS_AND_ARMS: [&str; 4] = ["hand_l", "hand_r", "arm_l", "arm_r"];
-const FEET_AND_LEGS: [&str; 4] = ["foot_l", "foot_r", "leg_l", "leg_r"];
+const WEB_WALKER: TraitId = TraitId(Cow::Borrowed("WEB_WALKER"));
+const ACID_PROOF: TraitId = TraitId(Cow::Borrowed("ACIDPROOF"));
+const MYCUS_IDENTITY: TraitId = TraitId(Cow::Borrowed("M_IMMUNE"));
+const ELECTRORECEPTORS: TraitId = TraitId(Cow::Borrowed("ELECTRORECEPTORS"));
+const MYCUS_FIREPROOFING: TraitId = TraitId(Cow::Borrowed("M_SKIN2"));
+const MYCOGENESIS: TraitId = TraitId(Cow::Borrowed("M_SKIN3"));
+const MYCUS_THRESHOLD: TraitId = TraitId(Cow::Borrowed("THRESH_MYCUS"));
+const MARLOSS_THRESHOLD: TraitId = TraitId(Cow::Borrowed("THRESH_MARLOSS"));
 
-const FLAME_BURST_BURNS: [(&str, i32, i32); 3] =
-    [("leg_l", 2, 6), ("leg_r", 2, 6), ("torso", 4, 9)];
+const NO_BODY_PART: BodyPartId = BodyPartId(Cow::Borrowed(""));
+const TORSO: BodyPartId = BodyPartId(Cow::Borrowed("torso"));
+const HEAD: BodyPartId = BodyPartId(Cow::Borrowed("head"));
+const EYES: BodyPartId = BodyPartId(Cow::Borrowed("eyes"));
+const MOUTH: BodyPartId = BodyPartId(Cow::Borrowed("mouth"));
+const LEFT_ARM: BodyPartId = BodyPartId(Cow::Borrowed("arm_l"));
+const RIGHT_ARM: BodyPartId = BodyPartId(Cow::Borrowed("arm_r"));
+const LEFT_HAND: BodyPartId = BodyPartId(Cow::Borrowed("hand_l"));
+const RIGHT_HAND: BodyPartId = BodyPartId(Cow::Borrowed("hand_r"));
+const LEFT_LEG: BodyPartId = BodyPartId(Cow::Borrowed("leg_l"));
+const RIGHT_LEG: BodyPartId = BodyPartId(Cow::Borrowed("leg_r"));
+const LEFT_FOOT: BodyPartId = BodyPartId(Cow::Borrowed("foot_l"));
+const RIGHT_FOOT: BodyPartId = BodyPartId(Cow::Borrowed("foot_r"));
+
+const FEET: [BodyPartId; 2] = [LEFT_FOOT, RIGHT_FOOT];
+const LIMBS_AND_TORSO: [BodyPartId; 5] = [LEFT_LEG, RIGHT_LEG, LEFT_HAND, RIGHT_HAND, TORSO];
+const ARMS_AND_HEAD: [BodyPartId; 3] = [LEFT_ARM, RIGHT_ARM, HEAD];
+const HANDS_AND_ARMS: [BodyPartId; 4] = [LEFT_HAND, RIGHT_HAND, LEFT_ARM, RIGHT_ARM];
+const FEET_AND_LEGS: [BodyPartId; 4] = [LEFT_FOOT, RIGHT_FOOT, LEFT_LEG, RIGHT_LEG];
+
+const FLAME_BURST_BURNS: [(BodyPartId, i32, i32); 3] =
+    [(LEFT_LEG, 2, 6), (RIGHT_LEG, 2, 6), (TORSO, 4, 9)];
 
 struct FireMessage {
     burn: &'static str,
@@ -127,7 +153,7 @@ impl MapContext<'_> {
     fn deal(
         &mut self,
         creature: CreatureId,
-        body_part: &str,
+        body_part: &BodyPartId,
         damage_type: DamageType,
         amount: i32,
     ) -> i32 {
@@ -138,7 +164,7 @@ impl MapContext<'_> {
         &mut self,
         creature: CreatureId,
         effect: &str,
-        vector: &str,
+        vector: &BodyPartId,
         strength: i32,
         duration: i32,
     ) -> bool {
@@ -235,15 +261,15 @@ fn content_effects(context: &mut MapContext<'_>, creature: CreatureId, shelter: 
 }
 
 fn shelter_shields_from(shelter: Shelter, effect: &FieldEffect) -> bool {
-    (shelter.in_vehicle && effect.immune_in_vehicle)
-        || (shelter.inside_vehicle && effect.immune_inside_vehicle)
-        || (!shelter.inside_vehicle && effect.immune_outside_vehicle)
+    (shelter.in_vehicle && effect.in_vehicle.immune)
+        || (shelter.inside_vehicle && effect.inside_vehicle.immune)
+        || (!shelter.inside_vehicle && effect.outside_vehicle.immune)
 }
 
 fn misses_its_chance(context: &mut MapContext<'_>, shelter: Shelter, effect: &FieldEffect) -> bool {
-    (shelter.in_vehicle && !context.dice.one_in(effect.chance_in_vehicle))
-        || (shelter.inside_vehicle && !context.dice.one_in(effect.chance_inside_vehicle))
-        || (!shelter.inside_vehicle && !context.dice.one_in(effect.chance_outside_vehicle))
+    (shelter.in_vehicle && !context.dice.one_in(effect.in_vehicle.chance))
+        || (shelter.inside_vehicle && !context.dice.one_in(effect.inside_vehicle.chance))
+        || (!shelter.inside_vehicle && !context.dice.one_in(effect.outside_vehicle.chance))
 }
 
 fn content_effect(
@@ -267,7 +293,7 @@ fn content_effect(
         context.add_environmental_effect(
             creature,
             &effect.id,
-            effect.body_part.as_deref().unwrap_or(""),
+            effect.body_part.as_ref().unwrap_or(&NO_BODY_PART),
             effect.intensity,
             environmental_duration,
         )
@@ -276,7 +302,7 @@ fn content_effect(
             creature,
             &effect.id,
             duration,
-            effect.body_part.as_deref(),
+            effect.body_part.as_ref(),
             effect.intensity,
         );
         true
@@ -284,21 +310,10 @@ fn content_effect(
     if effect_added {
         context.combat.message(
             Some(creature),
-            message_type(&effect.message_type),
+            effect.message_type,
             &effect.message,
             Some(&effect.message_npc),
         );
-    }
-}
-
-fn message_type(name: &str) -> MessageType {
-    match name {
-        "good" => MessageType::Good,
-        "bad" => MessageType::Bad,
-        "mixed" => MessageType::Mixed,
-        "warning" => MessageType::Warning,
-        "info" => MessageType::Info,
-        _ => MessageType::Neutral,
     }
 }
 
@@ -387,7 +402,7 @@ fn character_in_web(
         context.set_entry_intensity(here, web, 0);
         return ControlFlow::Break(());
     }
-    if context.combat.has_trait(character, "WEB_WALKER") {
+    if context.combat.has_trait(character, &WEB_WALKER) {
         return ControlFlow::Continue(());
     }
     let intensity = context.entry_intensity(here, web);
@@ -402,7 +417,7 @@ fn corrode_body_part(
     context: &mut MapContext<'_>,
     character: CreatureId,
     intensity: i32,
-    body_part: &str,
+    body_part: &BodyPartId,
     scale: i32,
 ) -> i32 {
     let mut damage_dealt = 0;
@@ -432,7 +447,7 @@ fn corrode_body_parts(
     context: &mut MapContext<'_>,
     character: CreatureId,
     intensity: i32,
-    body_parts: &[&str],
+    body_parts: &[BodyPartId],
     scale: i32,
 ) -> i32 {
     body_parts
@@ -447,7 +462,7 @@ fn character_in_acid(
     intensity: i32,
     shelter: Shelter,
 ) {
-    if shelter.in_vehicle || context.combat.has_trait(character, "ACIDPROOF") {
+    if shelter.in_vehicle || context.combat.has_trait(character, &ACID_PROOF) {
         return;
     }
     let mut total_damage = corrode_body_parts(context, character, intensity, &FEET, 2);
@@ -490,7 +505,8 @@ fn character_in_acid(
 }
 
 fn heat_proof(combat: &dyn Combat, character: CreatureId) -> bool {
-    combat.has_active_bionic(character, BIO_HEATSINK) || combat.is_wearing(character, RM13_ARMOR_ON)
+    combat.has_active_bionic(character, &BIO_HEATSINK)
+        || combat.is_wearing(character, RM13_ARMOR_ON)
 }
 
 fn character_in_fire(
@@ -512,19 +528,19 @@ fn character_in_fire(
         return;
     }
     let mut message_level = usize::try_from(felt_intensity - 1).unwrap_or_default();
-    let mut parts_burned: Vec<String> = Vec::new();
+    let mut parts_burned: Vec<BodyPartId> = Vec::new();
     if context.combat.is_on_ground(character) {
         message_level = LYING_IN_FIRE;
         parts_burned = context.combat.get_all_body_parts(character);
     } else {
         if felt_intensity == 3 {
-            parts_burned.extend(HANDS_AND_ARMS.map(String::from));
+            parts_burned.extend(HANDS_AND_ARMS);
         }
         if (2..=3).contains(&felt_intensity) {
-            parts_burned.push("torso".into());
+            parts_burned.push(TORSO);
         }
         if (1..=3).contains(&felt_intensity) {
-            parts_burned.extend(FEET_AND_LEGS.map(String::from));
+            parts_burned.extend(FEET_AND_LEGS);
         }
     }
     let mut total_damage = 0;
@@ -560,21 +576,21 @@ fn character_in_tear_gas(
     if (intensity > 1 || !context.dice.one_in(3))
         && (!shelter.inside_vehicle || context.dice.one_in(3))
     {
-        context.add_environmental_effect(character, "teargas", "eyes", 5, 20 * SECONDS);
+        context.add_environmental_effect(character, "teargas", &EYES, 5, 20 * SECONDS);
     }
     if intensity > 1 && (!shelter.inside_vehicle || context.dice.one_in(3)) {
-        context.add_environmental_effect(character, "blind", "eyes", intensity * 2, 10 * SECONDS);
+        context.add_environmental_effect(character, "blind", &EYES, intensity * 2, 10 * SECONDS);
     }
 }
 
 fn character_in_fungal_haze(context: &mut MapContext<'_>, character: CreatureId, shelter: Shelter) {
-    if context.combat.has_trait(character, "M_IMMUNE")
+    if context.combat.has_trait(character, &MYCUS_IDENTITY)
         || (shelter.inside_vehicle && !context.dice.one_in(4))
     {
         return;
     }
-    for vector in ["mouth", "eyes"] {
-        context.add_environmental_effect(character, "fungus", vector, 4, 10 * MINUTES);
+    for vector in [MOUTH, EYES] {
+        context.add_environmental_effect(character, "fungus", &vector, 4, 10 * MINUTES);
     }
 }
 
@@ -584,7 +600,7 @@ fn character_dazzled(context: &mut MapContext<'_>, character: CreatureId, intens
     } else {
         2
     };
-    context.add_environmental_effect(character, "blind", "eyes", blindness, blindness);
+    context.add_environmental_effect(character, "blind", &EYES, blindness, blindness);
 }
 
 #[expect(
@@ -638,7 +654,7 @@ fn character_in_flame_burst(context: &mut MapContext<'_>, character: CreatureId)
     );
     for (body_part, low, high) in FLAME_BURST_BURNS {
         let damage = context.dice.rng(low, high);
-        context.deal(character, body_part, DamageType::Heat, damage);
+        context.deal(character, &body_part, DamageType::Heat, damage);
     }
     context.combat.check_dead_state(character);
 }
@@ -659,7 +675,7 @@ fn character_in_electricity(context: &mut MapContext<'_>, character: CreatureId,
             "The electric cloud doesn't affect you.",
             Some("The electric cloud doesn't seem to affect <npcname>."),
         );
-    } else if context.combat.has_trait(character, "ELECTRORECEPTORS") {
+    } else if context.combat.has_trait(character, &ELECTRORECEPTORS) {
         context.tell(
             character,
             MessageType::Bad,
@@ -706,14 +722,14 @@ fn bee_sting(context: &mut MapContext<'_>, character: CreatureId, intensity: i32
     if gets_through
         && context.add_environmental_effect(character, "stung", &body_part, intensity, 9 * MINUTES)
     {
-        let text = format!("The bees sting you in {body_part}!");
+        let text = format!("The bees sting you in {}!", body_part.0);
         context.tell(character, MessageType::Bad, &text, None);
     }
 }
 
 fn character_in_incendiary(context: &mut MapContext<'_>, character: CreatureId, intensity: i32) {
-    if context.combat.has_trait(character, "M_SKIN2")
-        || context.combat.has_trait(character, "M_SKIN3")
+    if context.combat.has_trait(character, &MYCUS_FIREPROOFING)
+        || context.combat.has_trait(character, &MYCOGENESIS)
         || intensity == 1
     {
         context.tell(
@@ -733,7 +749,7 @@ fn character_in_incendiary(context: &mut MapContext<'_>, character: CreatureId, 
         );
         context
             .combat
-            .add_effect(character, "onfire", 8, Some("torso"), 0);
+            .add_effect(character, "onfire", 8, Some(&TORSO), 0);
         let damage = context.dice.rng(2, 6);
         context.combat.hurtall(character, damage);
     }
@@ -741,13 +757,13 @@ fn character_in_incendiary(context: &mut MapContext<'_>, character: CreatureId, 
 
 fn gas_proof(combat: &dyn Combat, character: CreatureId) -> bool {
     combat.worn_with_flag(character, "GAS_PROOF")
-        && combat.get_env_resist(character, "mouth") >= 15
-        && combat.get_env_resist(character, "eyes") >= 15
+        && combat.get_env_resist(character, &MOUTH) >= 15
+        && combat.get_env_resist(character, &EYES) >= 15
 }
 
 fn pesticide_burns(combat: &dyn Combat, character: CreatureId, insecticide: bool) -> bool {
-    combat.has_trait(character, "THRESH_MYCUS")
-        || combat.has_trait(character, "THRESH_MARLOSS")
+    combat.has_trait(character, &MYCUS_THRESHOLD)
+        || combat.has_trait(character, &MARLOSS_THRESHOLD)
         || (insecticide && {
             let category = combat.get_highest_category(character);
             category == "INSECT" || category == "SPIDER"
@@ -768,11 +784,11 @@ fn character_in_pesticide(
     let intensity = context.entry_intensity(here, pesticide);
     let poison_duration = intensity * 10 * SECONDS;
     let mut inhaled =
-        context.add_environmental_effect(character, "poison", "mouth", 5, poison_duration);
+        context.add_environmental_effect(character, "poison", &MOUTH, 5, poison_duration);
     let insecticide = pesticide == types.known.insecticidal_gas;
     if pesticide_burns(&*context.combat, character, insecticide) {
         inhaled |=
-            context.add_environmental_effect(character, "badpoison", "mouth", 5, poison_duration);
+            context.add_environmental_effect(character, "badpoison", &MOUTH, 5, poison_duration);
         let damage = context.dice.rng(intensity, intensity * 2);
         context.combat.hurtall(character, damage);
         let text = format!(
@@ -844,7 +860,7 @@ fn monster_in_field(context: &mut MapContext<'_>, monster: CreatureId) {
         monster_in_entry(context, monster, here, field_type, &mut damage)
     });
     if walked_every_entry && damage > 0 {
-        context.combat.apply_damage(monster, "torso", damage);
+        context.combat.apply_damage(monster, &TORSO, damage);
         context.combat.check_dead_state(monster);
     }
 }
@@ -915,7 +931,7 @@ fn monster_in_entry(
         return monster_in_flame_burst(context, monster, damage);
     } else if field_type == known.electricity {
         let shock = context.dice.rng(1, intensity * 3);
-        context.deal(monster, "torso", DamageType::Electric, shock);
+        context.deal(monster, &TORSO, DamageType::Electric, shock);
     } else if field_type == known.fatigue {
         if context.dice.rng(0, 2) < intensity {
             *damage += intensity;
@@ -939,7 +955,7 @@ fn monster_in_entry(
 
 fn monster_in_acid(context: &mut MapContext<'_>, monster: CreatureId, intensity: i32) {
     let acid_damage = context.dice.rng(intensity, intensity * 3);
-    context.deal(monster, "torso", DamageType::Acid, acid_damage);
+    context.deal(monster, &TORSO, DamageType::Acid, acid_damage);
     context.combat.check_dead_state(monster);
     if acid_damage > 0 {
         let duration = context.dice.rng(acid_damage / 2, acid_damage * 2);
@@ -972,7 +988,7 @@ fn monster_in_fire(
     }
     *damage -= context
         .combat
-        .get_armor_type(monster, DamageType::Heat, "torso");
+        .get_armor_type(monster, DamageType::Heat, &TORSO);
     let Some(tier) = burn_tier(intensity) else {
         return ControlFlow::Continue(());
     };

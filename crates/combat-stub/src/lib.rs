@@ -16,10 +16,9 @@
 //! - `make_fungus`: false (did not turn).
 
 use dice::Dice;
-use fields::FieldTypeId;
-use fields::Tripoint;
-use fields::Turns;
-use fields::ports::{Combat, CreatureId, DamageType, MaterialGroup, MessageType};
+use fields::ports::{Combat, CreatureId, DamageType, MaterialGroup};
+use fields::{BionicId, BodyPartId, FieldTypeId, MessageType, TraitId, Tripoint, Turns};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 /// What a creature answers. Strings in `tags` cover traits, bionics, worn
@@ -185,11 +184,11 @@ impl Combat for RecordingCombat {
     fn in_vehicle(&self, id: CreatureId) -> bool {
         self.creature(id).in_vehicle
     }
-    fn has_trait(&self, id: CreatureId, name: &str) -> bool {
-        self.tag(id, name)
+    fn has_trait(&self, id: CreatureId, trait_id: &TraitId) -> bool {
+        self.tag(id, &trait_id.0)
     }
-    fn has_active_bionic(&self, id: CreatureId, bionic: &str) -> bool {
-        self.tag(id, bionic)
+    fn has_active_bionic(&self, id: CreatureId, bionic: &BionicId) -> bool {
+        self.tag(id, &bionic.0)
     }
     fn is_wearing(&self, id: CreatureId, itype: &str) -> bool {
         self.tag(id, itype)
@@ -209,27 +208,29 @@ impl Combat for RecordingCombat {
     fn is_underwater(&self, id: CreatureId) -> bool {
         self.creature(id).underwater
     }
-    fn get_armor_type(&self, id: CreatureId, _dt: DamageType, _body_part: &str) -> i32 {
+    fn get_armor_type(&self, id: CreatureId, _dt: DamageType, _body_part: &BodyPartId) -> i32 {
         self.creature(id).armor
     }
-    fn get_armor_cut(&self, id: CreatureId, _body_part: &str) -> i32 {
+    fn get_armor_cut(&self, id: CreatureId, _body_part: &BodyPartId) -> i32 {
         self.creature(id).armor
     }
-    fn get_env_resist(&self, id: CreatureId, _body_part: &str) -> i32 {
+    fn get_env_resist(&self, id: CreatureId, _body_part: &BodyPartId) -> i32 {
         self.creature(id).env_resist
     }
-    fn worn_coverage(&self, id: CreatureId, _body_part: &str) -> i32 {
+    fn worn_coverage(&self, id: CreatureId, _body_part: &BodyPartId) -> i32 {
         self.creature(id).coverage
     }
     fn get_highest_category(&self, id: CreatureId) -> String {
         self.creature(id).highest_category.clone()
     }
-    fn get_all_body_parts(&self, _id: CreatureId) -> Vec<String> {
-        ALL_BODY_PARTS.map(String::from).to_vec()
+    fn get_all_body_parts(&self, _id: CreatureId) -> Vec<BodyPartId> {
+        ALL_BODY_PARTS
+            .map(|body_part| BodyPartId(Cow::Borrowed(body_part)))
+            .to_vec()
     }
-    fn get_random_body_part(&mut self, id: CreatureId, _dice: &mut dyn Dice) -> String {
+    fn get_random_body_part(&mut self, id: CreatureId, _dice: &mut dyn Dice) -> BodyPartId {
         self.calls.push(CombatCall::RandomBodyPart { creature: id });
-        "torso".into()
+        BodyPartId(Cow::Borrowed("torso"))
     }
     fn is_immune_field(&self, id: CreatureId, _ty: FieldTypeId) -> bool {
         self.tag(id, "immune_field")
@@ -265,23 +266,23 @@ impl Combat for RecordingCombat {
     fn deal_damage(
         &mut self,
         id: CreatureId,
-        body_part: &str,
+        body_part: &BodyPartId,
         dt: DamageType,
         amount: i32,
         _dice: &mut dyn Dice,
     ) -> i32 {
         self.calls.push(CombatCall::DealDamage {
             creature: id,
-            body_part: body_part.into(),
+            body_part: body_part.0.to_string(),
             dt,
             amount,
         });
         amount
     }
-    fn apply_damage(&mut self, id: CreatureId, body_part: &str, amount: i32) {
+    fn apply_damage(&mut self, id: CreatureId, body_part: &BodyPartId, amount: i32) {
         self.calls.push(CombatCall::ApplyDamage {
             creature: id,
-            body_part: body_part.into(),
+            body_part: body_part.0.to_string(),
             amount,
         });
     }
@@ -296,14 +297,14 @@ impl Combat for RecordingCombat {
         id: CreatureId,
         effect: &str,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
     ) {
         self.calls.push(CombatCall::AddEffect {
             creature: id,
             effect: effect.into(),
             duration,
-            body_part: body_part.map(String::from),
+            body_part: body_part.map(|body_part| body_part.0.to_string()),
             intensity,
         });
     }
@@ -311,20 +312,20 @@ impl Combat for RecordingCombat {
         &mut self,
         id: CreatureId,
         effect: &str,
-        vector: &str,
+        vector: &BodyPartId,
         strength: i32,
         duration: Turns,
-        body_part: Option<&str>,
+        body_part: Option<&BodyPartId>,
         intensity: i32,
         _dice: &mut dyn Dice,
     ) -> bool {
         self.calls.push(CombatCall::AddEnvEffect {
             creature: id,
             effect: effect.into(),
-            vector: vector.into(),
+            vector: vector.0.to_string(),
             strength,
             duration,
-            body_part: body_part.map(String::from),
+            body_part: body_part.map(|body_part| body_part.0.to_string()),
             intensity,
         });
         true

@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use content::IntIds;
 use serde::Deserialize;
 
@@ -51,12 +53,51 @@ pub enum StackingType {
     Duration,
 }
 
+/// A body part, by its **Content** id, such as the torso or the eyes.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct BodyPartId(pub Cow<'static, str>);
+
+/// A character's trait or mutation, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TraitId(pub Cow<'static, str>);
+
+/// A bionic, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct BionicId(pub Cow<'static, str>);
+
+/// A monster group, by its **Content** id.
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MonsterGroupId(pub String);
+
+/// How a message to the player reads.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum MessageType {
+    /// Good news.
+    Good,
+    /// Bad news.
+    Bad,
+    /// Both.
+    Mixed,
+    /// A warning.
+    Warning,
+    /// Information.
+    Info,
+    /// Neither good nor bad.
+    Neutral,
+}
+
+/// How a creature's place in or around a vehicle shields it from a
+/// [`FieldEffect`].
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct VehicleShelter {
+    /// Whether a creature there is immune to the effect.
+    pub immune: bool,
+    /// The one-in chance of applying the effect to a creature there.
+    pub chance: i32,
+}
+
 /// An effect a field puts on a **Creature** standing in it.
-#[derive(Clone, Debug, Default)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the Content flags of an effect, one per flag"
-)]
+#[derive(Clone, Debug)]
 pub struct FieldEffect {
     /// The effect's id.
     pub id: String,
@@ -67,23 +108,17 @@ pub struct FieldEffect {
     /// Its intensity.
     pub intensity: i32,
     /// The body part it is applied to, if one is named.
-    pub body_part: Option<String>,
+    pub body_part: Option<BodyPartId>,
     /// Whether the creature's environmental protection may resist it.
     pub is_environmental: bool,
-    /// Whether being in a vehicle protects from it.
-    pub immune_in_vehicle: bool,
-    /// Whether being inside a vehicle protects from it.
-    pub immune_inside_vehicle: bool,
-    /// Whether being outside a vehicle protects from it.
-    pub immune_outside_vehicle: bool,
-    /// The one-in chance of applying it to a creature in a vehicle.
-    pub chance_in_vehicle: i32,
-    /// The one-in chance of applying it to a creature inside a vehicle.
-    pub chance_inside_vehicle: i32,
-    /// The one-in chance of applying it to a creature outside a vehicle.
-    pub chance_outside_vehicle: i32,
+    /// For a creature in a vehicle.
+    pub in_vehicle: VehicleShelter,
+    /// For a creature inside a vehicle.
+    pub inside_vehicle: VehicleShelter,
+    /// For a creature outside a vehicle.
+    pub outside_vehicle: VehicleShelter,
     /// The kind of message shown when it is applied.
-    pub message_type: String,
+    pub message_type: MessageType,
     /// The message shown to the player.
     pub message: String,
     /// The message shown about an NPC.
@@ -123,7 +158,7 @@ pub struct IntensityLevel {
     /// How far from it monsters spawn.
     pub monster_spawn_radius: i32,
     /// The monster group it spawns from.
-    pub monster_spawn_group: String,
+    pub monster_spawn_group: MonsterGroupId,
     /// The light it gives off.
     pub light_emitted: f32,
     /// The light level it forces on its tile, or a negative value for none.
@@ -155,7 +190,7 @@ impl Default for IntensityLevel {
             monster_spawn_chance: 0,
             monster_spawn_count: 0,
             monster_spawn_radius: 0,
-            monster_spawn_group: String::new(),
+            monster_spawn_group: MonsterGroupId::default(),
             light_emitted: 0.0,
             local_light_override: -1.0,
             translucency: 0.0,
@@ -220,9 +255,9 @@ pub struct FieldType {
     /// What adding more of it to a tile does.
     pub stacking_type: StackingType,
     /// Traits that make a character immune to it.
-    pub immunity_traits: Vec<String>,
+    pub immunity_traits: Vec<TraitId>,
     /// Body parts, with the environmental resistance each needs for immunity.
-    pub immunity_body_part_env_resistance: Vec<(String, i32)>,
+    pub immunity_body_part_env_resistance: Vec<(BodyPartId, i32)>,
     /// Monster types immune to it.
     pub immune_monster_types: Vec<String>,
 }
@@ -525,6 +560,17 @@ struct UnresolvedFieldType {
     wandering_field_id: String,
 }
 
+fn message_type(name: Option<&str>) -> MessageType {
+    match name {
+        Some("good") => MessageType::Good,
+        Some("bad") => MessageType::Bad,
+        Some("mixed") => MessageType::Mixed,
+        Some("warning") => MessageType::Warning,
+        Some("info") => MessageType::Info,
+        _ => MessageType::Neutral,
+    }
+}
+
 fn load_effect(id: &str, effect_object: &FieldEffectJson) -> Result<FieldEffect, LoadError> {
     Ok(FieldEffect {
         id: effect_object
@@ -534,18 +580,24 @@ fn load_effect(id: &str, effect_object: &FieldEffectJson) -> Result<FieldEffect,
         min_duration: duration(effect_object.min_duration.as_ref(), 0)?,
         max_duration: duration(effect_object.max_duration.as_ref(), 0)?,
         intensity: int(effect_object.intensity, 0),
-        body_part: effect_object.body_part.clone(),
-        is_environmental: effect_object.is_environmental.unwrap_or(false),
-        immune_in_vehicle: effect_object.immune_in_vehicle.unwrap_or(false),
-        immune_inside_vehicle: effect_object.immune_inside_vehicle.unwrap_or(false),
-        immune_outside_vehicle: effect_object.immune_outside_vehicle.unwrap_or(false),
-        chance_in_vehicle: int(effect_object.chance_in_vehicle, 0),
-        chance_inside_vehicle: int(effect_object.chance_inside_vehicle, 0),
-        chance_outside_vehicle: int(effect_object.chance_outside_vehicle, 0),
-        message_type: effect_object
-            .message_type
+        body_part: effect_object
+            .body_part
             .clone()
-            .unwrap_or_else(|| "neutral".to_string()),
+            .map(|body_part| BodyPartId(Cow::Owned(body_part))),
+        is_environmental: effect_object.is_environmental.unwrap_or(false),
+        in_vehicle: VehicleShelter {
+            immune: effect_object.immune_in_vehicle.unwrap_or(false),
+            chance: int(effect_object.chance_in_vehicle, 0),
+        },
+        inside_vehicle: VehicleShelter {
+            immune: effect_object.immune_inside_vehicle.unwrap_or(false),
+            chance: int(effect_object.chance_inside_vehicle, 0),
+        },
+        outside_vehicle: VehicleShelter {
+            immune: effect_object.immune_outside_vehicle.unwrap_or(false),
+            chance: int(effect_object.chance_outside_vehicle, 0),
+        },
+        message_type: message_type(effect_object.message_type.as_deref()),
         message: effect_object
             .message
             .as_ref()
@@ -622,7 +674,7 @@ fn load_level(
         monster_spawn_group: level_object
             .monster_spawn_group
             .clone()
-            .unwrap_or(previous.monster_spawn_group),
+            .map_or(previous.monster_spawn_group, MonsterGroupId),
         light_emitted: float(level_object.light_emitted, previous.light_emitted),
         local_light_override: float(level_object.light_override, previous.local_light_override),
         translucency: float(level_object.translucency, previous.translucency),
@@ -689,10 +741,18 @@ fn load_one(object: &FieldTypeJson) -> Result<UnresolvedFieldType, LoadError> {
             display_field: object.display_field.unwrap_or(false),
             wandering_field: FieldTypeId::NULL,
             stacking_type,
-            immunity_traits: immunity.traits.unwrap_or_default(),
+            immunity_traits: immunity
+                .traits
+                .unwrap_or_default()
+                .into_iter()
+                .map(|trait_id| TraitId(Cow::Owned(trait_id)))
+                .collect(),
             immunity_body_part_env_resistance: immunity
                 .body_part_env_resistance
-                .unwrap_or_default(),
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(body_part, resistance)| (BodyPartId(Cow::Owned(body_part)), resistance))
+                .collect(),
             immune_monster_types: object.immune_monster_types.clone().unwrap_or_default(),
         },
         wandering_field_id: object
