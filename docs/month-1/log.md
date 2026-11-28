@@ -33,3 +33,22 @@ Result: the Rust workspace in [crates/](../../crates/README.md), and [ADR 0008](
 | harness and recorder | 0           | about 8 min      | about 1.36M      | lint pass in four parallel agents (Fields twice, dice and stubs, harness), about 7 min each, overlapping                                                                       |
 
 The person spent no time on this ticket. The agent wall clock runs from about 14:55 to 15:35 CET, with the four lint agents inside it. Their tokens are the harness's own counts; the main agent's are an estimate.
+
+## #23 Agent roles for the swarm
+
+Result: the [roles and escalation rules](../agents/roles.md), the three role definitions in [`.claude/agents/`](../../.claude/agents/), and `rd-checks --roles`, which CI runs on pull requests.
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                |
+| -------------------- | ----------- | ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 15 min     | about 150k       | reading the skills, ADRs and harness; the role check test-first in rd-checks; roles.md and the three role definitions; CI step; log |
+| harness and recorder | 0           | about 9 min      | about 228k       | dry run: translator (2.8 min, 82k), test-writer (3.2 min, 71k, mutation gate 77 s), reviewer (2.9 min, 75k), one after the other    |
+
+The person spent no time on this ticket. The agent wall clock runs from about 15:33 to 15:58 CET, with the dry run from 15:42 to 15:52. The dry run's tokens are the harness's counts for each role's session; the main agent's are an estimate.
+
+**The dry run.** The change: name the fire rule's "burn the surface away" roll once instead of in four branches, and spell out the fire's intensity (commit 7364293, `Agent-Role: translator`). Each role ran as a fresh session with only its role's file and the handoff from the role before it.
+
+- The translator made the change and handed off the rules it touched, the layouts expected to exercise them, and the mutation targets. All replay tests still passed.
+- The test-writer ran `cargo mutants --in-diff` on the translator's diff: 39 mutants, 38 caught, 1 missed. The missed one swaps `*` for `/` in a fire's aging by `10 × intensity × turns this tick`. It survives because the harness always runs at one turn per tick and every recorded case was made that way. The gap predates the change: the rename only brought the line into the diff. Closing it needs cases recorded at more than one turn per tick, which touches the case format #20 is changing, so the test-writer committed nothing and escalated.
+- The reviewer found the change clean on the Standards, Spec and ADR axes (ADRs 0002 to 0008), with the relay checks passing, and escalated the same open mutant rather than approving.
+
+Lessons for the swarm: the mutation gate on a diff surfaces older gaps on any line a change touches, so a rename can block a relay; and one turn per tick is a blind spot of every Fields case, for #20 or a follow-up to cover.
