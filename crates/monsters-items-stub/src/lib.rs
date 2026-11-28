@@ -1,11 +1,11 @@
 //! Items stub: an **Adapter** for Monsters' Items **Port**.
 //!
 //! [`StubItems`] **records every call as a foreign call, doing nothing
-//! else**: no corpse is left and no death drop is rolled. It makes no draws.
+//! else**: no corpse is made and no bionic or death drop is rolled. It makes no draws.
 
 use dice::Dice;
-use monsters::ports::{ItemGroupId, Items};
-use monsters::{MonsterTypeId, Tile};
+use monsters::ports::{Corpse, Items};
+use monsters::{ItemGroupId, Tile};
 
 /// A call into Items.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,8 +14,8 @@ pub enum ItemsCall {
     LeaveCorpse {
         /// Where.
         tile: Tile,
-        /// Whose.
-        monster_type: MonsterTypeId,
+        /// The corpse, as Monsters decided it.
+        corpse: Corpse,
     },
     /// Death drops were to be dropped.
     DropDeathDrops {
@@ -34,10 +34,10 @@ pub struct StubItems {
 }
 
 impl Items for StubItems {
-    fn leave_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId) {
+    fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, _dice: &mut dyn Dice) {
         self.calls.push(ItemsCall::LeaveCorpse {
             tile,
-            monster_type: monster_type.clone(),
+            corpse: corpse.clone(),
         });
     }
 

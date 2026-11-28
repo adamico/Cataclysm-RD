@@ -14,3 +14,11 @@ pub struct FactionId(pub String);
 /// An effect, such as being downed or grabbed, by its **Content** id.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EffectId(pub String);
+
+/// An item group, by its **Content** id, such as what a monster drops when it dies.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ItemGroupId(pub String);
+
+/// An item type, by its **Content** id, such as the gun a monster fires.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ItemTypeId(pub String);

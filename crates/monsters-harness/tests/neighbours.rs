@@ -5,8 +5,8 @@
 //! [`Neighbours`]: monsters::ports::Neighbours
 
 use dice::{BaselineDice, LoggingDice, SplitMix64};
-use monsters::ports::{ItemGroupId, TrapOutcome};
-use monsters::{CharacterId, MonsterTypeId, Tile};
+use monsters::ports::{Corpse, CorpseMark, TrapOutcome};
+use monsters::{CharacterId, ItemGroupId, MonsterTypeId, Tile};
 use monsters_harness::StubbedNeighbours;
 use monsters_items_stub::ItemsCall;
 use monsters_reality_bubble_stub::RealityBubbleCall;
@@ -24,18 +24,24 @@ fn a_corpse_and_death_drops_are_recorded_as_calls_into_items_without_a_draw() {
     let mut engine = BaselineDice::new(SplitMix64(1));
     let mut dice = LoggingDice::new(&mut engine);
     let drops = ItemGroupId("mon_zombie_death_drops".to_owned());
+    let corpse = Corpse {
+        monster_type: zombie(),
+        died: 42,
+        name: None,
+        upgrade_time: Some(600),
+        damage: 2,
+        burnt: 5,
+        marks: vec![CorpseMark::Pacified],
+    };
 
     let neighbours = stubs.neighbours();
-    neighbours.items.leave_corpse(TILE, &zombie());
+    neighbours.items.leave_corpse(TILE, &corpse, &mut dice);
     neighbours.items.drop_death_drops(TILE, &drops, &mut dice);
 
     assert_eq!(
         stubs.items.calls,
         vec![
-            ItemsCall::LeaveCorpse {
-                tile: TILE,
-                monster_type: zombie(),
-            },
+            ItemsCall::LeaveCorpse { tile: TILE, corpse },
             ItemsCall::DropDeathDrops {
                 tile: TILE,
                 group: drops,

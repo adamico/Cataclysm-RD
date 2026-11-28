@@ -26,10 +26,10 @@
 
 use dice::Dice;
 
-use crate::content::{FactionId, MonsterTypeId};
+use crate::content::{FactionId, ItemGroupId, ItemTypeId, MonsterTypeId};
 use crate::creature::{CharacterId, Creature};
 use crate::monster::Effect;
-use crate::position::{SubmapPosition, Tile};
+use crate::position::{SubmapPosition, Tile, Turns};
 
 /// The terrain and furniture flags Monsters reads.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -114,14 +114,41 @@ pub trait Characters {
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
 }
 
-/// An item group, by its **Content** id: what a monster drops when it dies.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ItemGroupId(pub String);
+/// A dead monster's corpse, as Monsters decides it: Items makes the item.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Corpse {
+    /// Whose corpse it is.
+    pub monster_type: MonsterTypeId,
+    /// The turn the monster died.
+    pub died: Turns,
+    /// The monster's own name, if it had one.
+    pub name: Option<String>,
+    /// When the corpse would have upgraded, had the monster lived.
+    pub upgrade_time: Option<Turns>,
+    /// How damaged the corpse is, from the overkill that killed the monster.
+    pub damage: i32,
+    /// How badly burnt the corpse is: 0 unless the monster died on fire.
+    pub burnt: i32,
+    /// What the corpse is marked with.
+    pub marks: Vec<CorpseMark>,
+}
+
+/// A mark a corpse carries from how its monster died.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum CorpseMark {
+    /// A pacified zombie's: it may rise pacified.
+    Pacified,
+    /// A pacified zombie's that won't: it rises hostile.
+    Mutilated,
+    /// The monster had run out of ammunition.
+    OutOfAmmunition,
+}
 
 /// What a monster's death leaves among the items on the ground.
 pub trait Items {
-    /// Leaves the corpse of a monster of `monster_type` on `tile`.
-    fn leave_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId);
+    /// Leaves `corpse` on `tile`. Rolling the bionics inside it, from its
+    /// monster type's harvest, is an Items rule, so the call takes the dice.
+    fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     /// Drops a dead monster's death drops on `tile`, rolled from `group`.
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
 }
@@ -180,10 +207,6 @@ pub struct Armour {
     /// The armour per damage type; a type not listed has none.
     pub per_damage_type: Vec<(DamageTypeId, f32)>,
 }
-
-/// An item type, by its **Content** id, such as the gun a monster fires.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ItemTypeId(pub String);
 
 /// Where **Harm** crosses between Monsters and **Combat**: the attacks a
 /// monster makes, and the Harm that lands on one.

@@ -9,6 +9,8 @@ crate monsters
   mod content (private)
     struct EffectId
     struct FactionId
+    struct ItemGroupId
+    struct ItemTypeId
     struct MonsterGroupId
     struct MonsterTypeId
   mod creature (private)
@@ -37,6 +39,8 @@ crate monsters
     trait Characters
     struct City
     trait Combat
+    struct Corpse
+    enum CorpseMark
     struct DamageTypeId
     struct DeathEffectId
     struct DefenceId
@@ -46,8 +50,6 @@ crate monsters
     trait HandWrittenSpecials
     struct Harm
     struct HarmUnit
-    struct ItemGroupId
-    struct ItemTypeId
     trait Items
     enum MapFlag
     struct Neighbours
@@ -118,7 +120,7 @@ pub trait Characters {
 }
 
 pub trait Items {
-    fn leave_corpse(&mut self, tile: Tile, monster_type: &MonsterTypeId);
+    fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
 }
 

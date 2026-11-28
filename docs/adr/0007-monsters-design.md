@@ -72,7 +72,7 @@ Monsters declares eleven Ports in its own language ([ADR 0006](0006-consumer-own
 - **Reality bubble**, stubbed: the facts of terrain and furniture (flags, move costs, doors, bashing), springing a trap on entry, and the tiles of a submap whose terrain allows spawning. A trap returns its outcome (Harm, effects, being held, being moved) for Monsters to apply, the Harm through Combat.
 - **Vehicles**: whether a vehicle part is on a tile, its move cost, and bashing it.
 - **Characters**: which character is the player, and every character in the Reality bubble with its tile.
-- **Items**: dropping items and corpses. Rolling a death's item group is an Items rule, so the call takes the dice.
+- **Items**: leaving a corpse and dropping a death's item groups. Monsters decides the corpse (whether there is one, its damage from overkill, burns, and the marks a pacified zombie or a monster out of ammunition leaves) and Items makes the item. Rolling the bionics inside a corpse and a death's item groups are Items rules, so both calls take the dice.
 - **Perception**: whether a monster sees a creature, scent on a tile, light level. Sounds reach Monsters through its interface instead.
 - **Combat**: a melee attack on a creature, a ranged attack for the gun actor, and **Harm** received.
 - **NPC society**: attitude between a monster faction and an NPC or the player's faction, aggro triggers, pets, bonding, riding and leashing.

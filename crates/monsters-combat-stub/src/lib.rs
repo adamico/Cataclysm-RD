@@ -6,8 +6,8 @@
 //! received takes no hit points off.
 
 use dice::Dice;
-use monsters::ports::{Armour, Combat, Harm, ItemTypeId};
-use monsters::{Creature, Tile};
+use monsters::ports::{Armour, Combat, Harm};
+use monsters::{Creature, ItemTypeId, Tile};
 
 /// A call into Combat.
 #[derive(Clone, Debug, PartialEq)]
