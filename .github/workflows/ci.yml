@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The full mutation gate runs nightly, and by hand at milestones.
+  # The full mutation gate runs nightly, and by hand at milestones; a pull
+  # request mutates only its diff, and a push to main runs no mutants.
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -83,6 +84,7 @@ jobs:
 
   mutants:
     name: Mutation gate on Fields
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     env:
       BASELINE: e7b497637d452928ef1a9a77f175c5fd9c3fa75e
