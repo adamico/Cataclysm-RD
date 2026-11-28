@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The full mutation gate runs nightly, and by hand at milestones.
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 jobs:
   format:
@@ -63,22 +67,65 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-modules
-      - name: Cache BN Content at the Baseline
-        id: bn-content
-        uses: actions/cache@v4
+      - uses: ./.github/actions/bn-content
         with:
-          path: bn-content
-          key: bn-content-${{ env.BASELINE }}
-      - name: Fetch BN Content at the Baseline
-        if: steps.bn-content.outputs.cache-hit != 'true'
-        run: |
-          git init --quiet bn-content
-          cd bn-content
-          git remote add origin https://github.com/cataclysmbn/Cataclysm-BN.git
-          git sparse-checkout set --no-cone /data/
-          git fetch --quiet --depth 1 --filter=blob:none origin "$BASELINE"
-          git checkout --quiet FETCH_HEAD
-          rm -rf .git
+          baseline: ${{ env.BASELINE }}
       # fmt, clippy, every test (the Fields replay tests and the soak check
-      # included) and the deep-module checks.
+      # included), the deep-module and layering checks (cycles, a context
+      # reaching past another context's Ports), and the oracle's bookkeeping.
       - run: cargo xtask check
+
+  mutants:
+    name: Mutation gate on Fields
+    runs-on: ubuntu-latest
+    env:
+      BASELINE: e7b497637d452928ef1a9a77f175c5fd9c3fa75e
+      RD_CONTENT_DIR: ${{ github.workspace }}/bn-content/data
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A pull request checks out its merge commit; its first parent is the base.
+          fetch-depth: 2
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - uses: ./.github/actions/bn-content
+        with:
+          baseline: ${{ env.BASELINE }}
+      # .cargo/mutants.toml says what is mutated, which tests run, and what is
+      # excluded. A surviving mutant fails the job.
+      - name: Mutants in the pull request's diff
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff HEAD^1 HEAD > pr.diff
+          cargo mutants --no-shuffle --in-diff pr.diff
+      - name: Every mutant
+        if: github.event_name != 'pull_request'
+        run: cargo mutants --no-shuffle --jobs 2
+      - name: Coverage report
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: |
+          cargo xtask coverage mutants.out
+          cat crates/*/COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Surviving mutants
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          if [ -s mutants.out/missed.txt ] || [ -s mutants.out/timeout.txt ]; then
+            {
+              echo "## Surviving mutants"
+              echo
+              echo '```text'
+              cat mutants.out/missed.txt mutants.out/timeout.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: mutants
+          path: |
+            mutants.out
+            crates/*/COVERAGE.md
+          if-no-files-found: ignore

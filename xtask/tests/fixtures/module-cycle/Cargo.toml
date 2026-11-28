@@ -1,0 +1,8 @@
+# A fixture workspace for xtask's tests; not a member of the Engine's workspace.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.metadata.layers.machinery]
+depends-on = ["machinery"]
+external = []

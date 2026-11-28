@@ -1,0 +1,30 @@
+name: BN Content at the Baseline
+description: >-
+  Puts BN's data/ directory at the Baseline commit into bn-content/, from the
+  cache or a sparse fetch. Tests read it through RD_CONTENT_DIR.
+inputs:
+  baseline:
+    description: The Baseline commit (ADR 0001).
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Cache BN Content at the Baseline
+      id: bn-content
+      uses: actions/cache@v4
+      with:
+        path: bn-content
+        key: bn-content-${{ inputs.baseline }}
+    - name: Fetch BN Content at the Baseline
+      if: steps.bn-content.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        BASELINE: ${{ inputs.baseline }}
+      run: |
+        git init --quiet bn-content
+        cd bn-content
+        git remote add origin https://github.com/cataclysmbn/Cataclysm-BN.git
+        git sparse-checkout set --no-cone /data/
+        git fetch --quiet --depth 1 --filter=blob:none origin "$BASELINE"
+        git checkout --quiet FETCH_HEAD
+        rm -rf .git
