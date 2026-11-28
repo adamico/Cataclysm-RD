@@ -52,3 +52,15 @@ The person spent no time on this ticket. The agent wall clock runs from about 15
 - The reviewer found the change clean on the Standards, Spec and ADR axes (ADRs 0002 to 0008), with the relay checks passing, and escalated the same open mutant rather than approving.
 
 Lessons for the swarm: the mutation gate on a diff surfaces older gaps on any line a change touches, so a rename can block a relay; and one turn per tick is a blind spot of every Fields case, for #20 or a follow-up to cover.
+
+## #20 Keyed replay
+
+Result: the recorder on main in [tools/fields-recorder](../../tools/fields-recorder/README.md), case format `bn-draws/2` ([CASE_FORMAT.md](../../tools/fields-recorder/CASE_FORMAT.md)), and every Fields case re-recorded from the Reference build.
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                                                     |
+| -------------------- | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| harness and recorder | 0           | about 15 min     | about 120k       | finding a per-entry hook in BN's loop without touching BN (link-time wrap of `field_entry::get_field_type`, call site found by gdb); recorder changes and rebuild (37 s) |
+| harness and recorder | 0           | about 10 min     | about 10k        | re-recording all 47 layouts (9.5 min, `addr2line` dominates); checking every draw equals the spike's `bn-draws/1` cases                                                  |
+| harness and recorder | 0           | about 15 min     | about 120k       | `Dice::begin_unit`, `fields::ReplayUnit`, the keyed case reader and `ReplayDice`, the reversed-order and mismatch tests, docs, checks, merge                             |
+
+The person spent no time on this ticket. The agent wall clock runs from about 15:33 to 16:05 CET, with the re-recording inside it. The token figures are estimates: the agent can't read its own meter.
