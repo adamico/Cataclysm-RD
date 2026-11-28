@@ -14,16 +14,19 @@ const COVERAGE_FILE: &str = "COVERAGE.md";
 const CONTEXT_LAYER: &str = "context";
 const OUTSIDE_ANY_FUNCTION: &str = "(outside any function)";
 
-struct StatisticalOnly {
+const STATISTICAL_ONLY: &str = "statistical-only";
+const APPROXIMATION: &str = "approximation";
+
+struct Exclusion {
     rule: String,
     reason: String,
     mutants: Vec<String>,
 }
 
-fn statistical_only(package: &Package) -> Vec<StatisticalOnly> {
+fn exclusions(package: &Package, list: &str) -> Vec<Exclusion> {
     let entries = package
         .metadata
-        .pointer("/oracle/statistical-only")
+        .pointer(&format!("/oracle/{list}"))
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
@@ -36,7 +39,7 @@ fn statistical_only(package: &Package) -> Vec<StatisticalOnly> {
     };
     entries
         .iter()
-        .map(|entry| StatisticalOnly {
+        .map(|entry| Exclusion {
             rule: text(entry, "rule"),
             reason: text(entry, "reason"),
             mutants: entry
@@ -83,38 +86,40 @@ pub(crate) fn check_oracle(metadata: &Metadata) -> Result<(), String> {
     let mut listed = BTreeSet::new();
     let mut problems = Vec::new();
     for package in contexts(metadata) {
-        for entry in statistical_only(package) {
-            if entry.rule.is_empty() || entry.reason.is_empty() {
-                problems.push(format!(
-                    "{}: a statistical-only entry needs a `rule` and a `reason`",
-                    package.name
-                ));
-            }
-            for pattern in entry.mutants {
-                if !excluded.contains(&pattern) {
+        for list in [STATISTICAL_ONLY, APPROXIMATION] {
+            for entry in exclusions(package, list) {
+                if entry.rule.is_empty() || entry.reason.is_empty() {
                     problems.push(format!(
-                        "{}: statistical-only rule `{}` lists `{pattern}`, but {MUTANTS_CONFIG} doesn't exclude it",
-                        package.name, entry.rule
+                        "{}: a {list} entry needs a `rule` and a `reason`",
+                        package.name
                     ));
                 }
-                listed.insert(pattern);
+                for pattern in entry.mutants {
+                    if !excluded.contains(&pattern) {
+                        problems.push(format!(
+                            "{}: {list} rule `{}` lists `{pattern}`, but {MUTANTS_CONFIG} doesn't exclude it",
+                            package.name, entry.rule
+                        ));
+                    }
+                    listed.insert(pattern);
+                }
             }
         }
     }
     for pattern in excluded.difference(&listed) {
         problems.push(format!(
-            "`{pattern}` is excluded from the mutation gate in {MUTANTS_CONFIG}, but is on no context's statistical-only list"
+            "`{pattern}` is excluded from the mutation gate in {MUTANTS_CONFIG}, but is on no context's statistical-only or approximation list"
         ));
     }
     if problems.is_empty() {
         println!(
-            "{} mutation gate exclusions, each on a statistical-only list",
+            "{} mutation gate exclusions, each on a statistical-only or approximation list",
             excluded.len()
         );
         Ok(())
     } else {
         Err(format!(
-            "mutation gate exclusions and statistical-only lists disagree (ADR 0004):\n  {}",
+            "mutation gate exclusions and statistical-only or approximation lists disagree (ADR 0004):\n  {}",
             problems.join("\n  ")
         ))
     }
@@ -196,7 +201,13 @@ pub(crate) fn coverage(metadata: &Metadata, mutants_out: &Path) -> Result<(), St
             }
         }
         let ports = stubbed_ports(metadata, package)?;
-        let page = render_coverage(package, &rules, &statistical_only(package), &ports);
+        let page = render_coverage(
+            package,
+            &rules,
+            &exclusions(package, STATISTICAL_ONLY),
+            &exclusions(package, APPROXIMATION),
+            &ports,
+        );
         let path = crate_dir(package).join(COVERAGE_FILE);
         fs::write(&path, page)
             .map_err(|error| format!("could not write {}: {error}", path.display()))?;
@@ -278,7 +289,8 @@ fn code(text: &str) -> String {
 fn render_coverage(
     package: &Package,
     rules: &BTreeMap<(String, String), Tally>,
-    statistical: &[StatisticalOnly],
+    statistical: &[Exclusion],
+    approximations: &[Exclusion],
     ports: &[Port],
 ) -> String {
     let sum = |field: fn(&Tally) -> usize| rules.values().map(field).sum::<usize>();
@@ -294,8 +306,8 @@ fn render_coverage(
          The mutation gate (ADR 0004) changes constants and comparisons in this context and\n\
          requires some replay test to fail. A rule is **replayed** when every mutant made in it\n\
          failed a replay test, and **not replayed** when one survived or timed out.\n\
-         **Statistical-only** rules are excluded from the gate by the list in this crate's\n\
-         `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the\n\
+         **Statistical-only** rules and **Approximations** are excluded from the gate by the\n\
+         lists in this crate's `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the\n\
          crates named implement them.\n\n\
          Mutants: {} tested: {caught} caught, {missed} survived, {timeout} timed out, {unviable} unviable.\n",
         package.name,
@@ -345,20 +357,8 @@ fn render_coverage(
         page.push_str("\n</details>\n");
     }
 
-    page.push_str("\n## Statistical-only\n\n");
-    if statistical.is_empty() {
-        page.push_str("None.\n");
-    }
-    for entry in statistical {
-        let patterns: Vec<String> = entry.mutants.iter().map(|pattern| code(pattern)).collect();
-        let _ = writeln!(
-            page,
-            "- **{}**: {} Excluded from the gate: {}",
-            entry.rule,
-            entry.reason,
-            patterns.join(", ")
-        );
-    }
+    render_exclusions(&mut page, "Statistical-only", statistical);
+    render_exclusions(&mut page, "Approximations", approximations);
 
     page.push_str("\n## Stubbed\n\n| Port | rules | implemented by |\n| --- | --- | --- |\n");
     for port in ports {
@@ -377,4 +377,21 @@ fn render_coverage(
         );
     }
     page
+}
+
+fn render_exclusions(page: &mut String, heading: &str, entries: &[Exclusion]) {
+    let _ = write!(page, "\n## {heading}\n\n");
+    if entries.is_empty() {
+        page.push_str("None.\n");
+    }
+    for entry in entries {
+        let patterns: Vec<String> = entry.mutants.iter().map(|pattern| code(pattern)).collect();
+        let _ = writeln!(
+            page,
+            "- **{}**: {} Excluded from the gate: {}",
+            entry.rule,
+            entry.reason,
+            patterns.join(", ")
+        );
+    }
 }

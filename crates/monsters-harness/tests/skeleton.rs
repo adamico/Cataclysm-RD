@@ -3,10 +3,9 @@
 //! of a turn: which replay units start, in which order, and which hooks run.
 
 use dice::{BaselineDice, SplitMix64};
-use monsters::{
-    Attitude, Horde, Monster, MonsterGroupId, MonsterTypeId, Monsters, SubmapPosition, Tile,
-};
+use monsters::{Horde, Monster, MonsterGroupId, MonsterTypeId, Monsters, SubmapPosition, Tile};
 use monsters_harness::{StubbedNeighbours, UnitLog};
+use monsters_scripting_stub::ScriptingCall;
 use thread_pool::SingleThread;
 
 fn zombie_at(x: i32, y: i32) -> Monster {
@@ -14,7 +13,8 @@ fn zombie_at(x: i32, y: i32) -> Monster {
         MonsterTypeId("mon_zombie".to_owned()),
         Tile { x, y, z: 0 },
         80,
-        Attitude::Hostile,
+        0,
+        0,
     )
 }
 
@@ -53,8 +53,15 @@ fn each_monster_starts_its_scripted_turn_in_arrival_order() {
     monsters.take_turn(600, &mut stubs.neighbours(), &SingleThread, &mut engine);
 
     assert_eq!(
-        stubs.scripting.turns_started,
-        vec![Tile { x: 30, y: 4, z: 0 }, Tile { x: 2, y: 7, z: 0 }]
+        stubs.scripting.calls,
+        vec![
+            ScriptingCall::MonsterDoesTurn {
+                monster: Tile { x: 30, y: 4, z: 0 }
+            },
+            ScriptingCall::MonsterDoesTurn {
+                monster: Tile { x: 2, y: 7, z: 0 }
+            },
+        ]
     );
 }
 
@@ -62,13 +69,13 @@ fn each_monster_starts_its_scripted_turn_in_arrival_order() {
 fn a_turn_with_no_rule_ported_changes_no_observable() {
     let mut monsters = Monsters::default();
     monsters.arrive(zombie_at(30, 4));
-    let before = monsters.observables();
     let mut stubs = StubbedNeighbours::default();
+    let before = monsters.observables(&stubs.neighbours());
     let mut engine = BaselineDice::new(SplitMix64(1));
 
     monsters.take_turn(600, &mut stubs.neighbours(), &SingleThread, &mut engine);
 
-    assert_eq!(monsters.observables(), before);
+    assert_eq!(monsters.observables(&stubs.neighbours()), before);
 }
 
 #[test]

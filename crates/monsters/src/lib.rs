@@ -11,7 +11,8 @@
 //! the traits in [`ports`] (ADR 0006).
 //!
 //! This is the skeleton: the phases of a turn run, and no rule is ported yet.
-//! A turn starts every unit and calls the per-turn script hook, and changes nothing else.
+//! A turn starts every unit and calls the per-turn script hook, and changes
+//! nothing else. Attitude reads as hostile until its rule is ported.
 
 mod content;
 mod creature;
@@ -26,8 +27,8 @@ mod rules;
 mod store;
 
 pub use content::{
-    DamageTypeId, EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId,
-    ScentTypeId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
+    ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId, ScentTypeId, SpecialAttackId,
 };
 pub use creature::{CharacterId, Creature};
 pub use horde::Horde;

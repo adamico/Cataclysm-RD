@@ -20,9 +20,4 @@ impl Horde {
             population,
         }
     }
-
-    /// The monster group it is made of.
-    pub fn group(&self) -> &MonsterGroupId {
-        &self.group
-    }
 }

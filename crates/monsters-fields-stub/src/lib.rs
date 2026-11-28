@@ -4,8 +4,8 @@
 //! **records every emission, doing nothing else**. It makes no draws.
 
 use dice::Dice;
-use monsters::ports::{EmitId, FieldOutcome, Fields};
-use monsters::{MonsterTypeId, Tile};
+use monsters::ports::{FieldOutcome, Fields};
+use monsters::{EmitId, MonsterTypeId, Tile};
 
 /// A call into Fields.
 #[derive(Clone, Debug, PartialEq, Eq)]

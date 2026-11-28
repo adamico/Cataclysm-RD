@@ -7,7 +7,12 @@ publish = false
 [package.metadata.layer]
 name = "context"
 
-[[package.metadata.oracle.statistical-only]]
+[[package.metadata.oracle.approximation]]
 rule = "Batch decay"
-reason = "An Approximation the Reference build can't turn off."
+reason = "Off in the Reference build, so no case reaches it."
 mutants = ['crates/fields/src/batch\.rs:']
+
+[[package.metadata.oracle.statistical-only]]
+rule = "Spread ties"
+reason = "The Baseline breaks ties in hash order."
+mutants = ['crates/fields/src/spread\.rs:9:']

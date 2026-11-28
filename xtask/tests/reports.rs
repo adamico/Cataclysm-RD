@@ -1,9 +1,9 @@
 //! The pages the person reads instead of code, and their bookkeeping, run on
 //! the fixture workspaces under `tests/fixtures/`. The mutation gate's
-//! exclusions must be a context's statistical-only rules (ADR 0004), the
-//! coverage report sorts a context's rules into replayed, not replayed,
-//! statistical-only and stubbed, and the interface page shows a context's Port
-//! traits (ADR 0006).
+//! exclusions must be a context's statistical-only rules or Approximations
+//! (ADR 0004), the coverage report sorts a context's rules into replayed, not
+//! replayed, statistical-only, Approximations and stubbed, and the interface
+//! page shows a context's Port traits (ADR 0006).
 
 mod support;
 
@@ -51,7 +51,7 @@ mod reports {
     }
 
     #[test]
-    fn exclusions_on_the_statistical_only_list_pass() {
+    fn exclusions_on_the_statistical_only_or_approximation_lists_pass() {
         let output = xtask(&["check-oracle"], &fixture("oracle"));
         assert!(output.status.success(), "{}", stderr(&output));
     }
@@ -98,7 +98,21 @@ mod reports {
         let statistical = section(&page, "## Statistical-only");
         assert!(
             statistical.contains(
-                "- **Batch decay**: An Approximation the Reference build can't turn off. Excluded from the gate: `crates/fields/src/batch\\.rs:`"
+                "- **Spread ties**: The Baseline breaks ties in hash order. Excluded from the gate: `crates/fields/src/spread\\.rs:9:`"
+            ),
+            "{page}"
+        );
+        assert!(!statistical.contains("Batch decay"), "{page}");
+    }
+
+    #[test]
+    fn approximations_are_reported_apart_from_the_statistical_only_list() {
+        let page =
+            coverage_page("approximations_are_reported_apart_from_the_statistical_only_list");
+        let approximations = section(&page, "## Approximations");
+        assert!(
+            approximations.contains(
+                "- **Batch decay**: Off in the Reference build, so no case reaches it. Excluded from the gate: `crates/fields/src/batch\\.rs:`"
             ),
             "{page}"
         );

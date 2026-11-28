@@ -5,35 +5,43 @@
 //! names another context's crate. Where the other side may draw, the call
 //! takes the dice, and a replay stub answers it as a recorded foreign call.
 //!
-//! - [`RealityBubble`]: the facts of terrain and furniture (flags, move
-//!   costs, doors, bashing), traps, and the tiles a submap offers to spawn on.
-//!   Whether a monster takes a step is its own judgement, in Monsters' rules.
-//! - [`Vehicles`]: the vehicle parts on a tile, to step over or bash.
-//! - [`Characters`]: which character is the player, and every character in
-//!   the Reality bubble with its tile.
-//! - [`Items`]: what a death leaves behind, its corpse and its death drops.
-//! - [`Perception`]: what a monster senses. Sounds reach Monsters through its
-//!   interface instead.
+//! - [`RealityBubble`]: the tiles of the Reality bubble as BN's map answers
+//!   for them, terrain, furniture and vehicles together: flags, move costs,
+//!   doors, bashing and traps. Whether a monster takes a step, and where it
+//!   spawns, is its own judgement, in Monsters' rules.
+//! - [`Characters`]: which character is the player, every character in the
+//!   Reality bubble with its tile, and the player's sight for spawning.
+//! - [`Items`]: what a death leaves behind, its corpse and its death drops,
+//!   and the items a monster leaves on the ground.
+//! - [`Perception`]: what a monster senses: sight and smell. Hearing is not
+//!   here: a sound reaches Monsters through its interface.
+//! - [`Light`]: the light level on a tile, which sets how far a monster sees.
 //! - [`Combat`]: attacks a monster makes, and **Harm** it receives.
 //! - [`NpcSociety`]: factions, aggro, pets, bonding, riding and leashing.
 //! - [`Fields`]: the fields on a monster's tile, and the fields it emits.
 //! - [`WorldGeneration`]: the cities Hordes wander toward.
-//! - [`Scripting`]: the per-turn hooks of Content's scripts.
+//! - [`Scripting`]: the Lua hooks Content's scripts set on monsters and Hordes.
+//!
+//! Two are temporary seams onto Monsters' own code that is not ported yet,
+//! not neighbouring contexts. Each goes away once that code is ported:
+//!
 //! - [`HandWrittenSpecials`]: the special attacks, death effects and
-//!   defences Monsters has not ported yet.
+//!   defences written as code.
+//! - [`Pathfinding`]: the routes monsters walk.
 //!
 //! [`Neighbours`] lends a turn every Port it needs at once.
 
 use dice::Dice;
 
 use crate::content::{
-    DamageTypeId, FactionId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId,
+    DamageTypeId, DeathEffectId, DefenceId, EmitId, FactionId, HordeBehaviourId, ItemGroupId,
+    ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId,
 };
 use crate::creature::{CharacterId, Creature};
-use crate::monster::Effect;
+use crate::monster::{Attitude, Effect};
 use crate::position::{SubmapPosition, Tile, Turns};
 
-/// The terrain and furniture flags Monsters reads.
+/// The terrain and furniture flags Monsters reads, as BN's map answers for them.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum MapFlag {
     /// Cuts what walks onto it.
@@ -42,10 +50,45 @@ pub enum MapFlag {
     Rough,
     /// Has no floor: what stands on it falls a level.
     NoFloor,
-    /// Deep water to swim in.
+    /// Water to swim in.
     Swimmable,
-    /// A door, open or shut.
-    Door,
+    /// Water too deep to wade.
+    DeepWater,
+    /// Can be climbed.
+    Climbable,
+    /// Can be burrowed through.
+    Burrowable,
+    /// Can be dug.
+    Diggable,
+    /// A ramp up a level.
+    RampUp,
+    /// A ramp down a level.
+    RampDown,
+    /// Stairs or a ladder up a level.
+    GoesUp,
+    /// Stairs or a ladder down a level.
+    GoesDown,
+    /// Water filling the whole tile, up to the level above.
+    WaterCube,
+    /// A liquid.
+    Liquid,
+    /// Flat ground or a road.
+    FlatGround,
+    /// May give way under what stands on it.
+    Unstable,
+    /// Blocks sight.
+    NoSight,
+    /// A passage only small creatures fit through.
+    SmallPassage,
+}
+
+/// A trap on a tile, as far as a monster judges it before it steps there.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct TrapFacts {
+    /// Whether it does no harm, so a monster need not avoid it.
+    pub benign: bool,
+    /// How hard it is to notice and step around.
+    pub avoidance: i32,
 }
 
 /// What a trap did to the monster that sprang it, for Monsters to apply.
@@ -61,51 +104,62 @@ pub struct TrapOutcome {
     pub moved_to: Option<Tile>,
 }
 
-/// The loaded local world around the player, as far as monsters walk in it:
-/// its terrain, furniture and traps. The facts it gives are the same for
-/// every monster; what a monster makes of them is Monsters' own.
+/// The loaded local world around the player, as BN's map answers for its
+/// tiles: terrain, furniture, vehicles and traps together. The facts it
+/// gives are the same for every monster; what a monster makes of them is
+/// Monsters' own.
 pub trait RealityBubble {
     /// Whether the tile is inside the Reality bubble.
     fn is_inside(&self, tile: Tile) -> bool;
     /// Whether the terrain or furniture on the tile has `flag`.
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
-    /// What the terrain and furniture cost to step from `from` to `to`, in
-    /// moves: 0 when `to` is impassable.
-    fn move_cost(&self, from: Tile, to: Tile) -> i32;
+    /// What it costs to step onto `tile`, in moves, as BN's map counts it:
+    /// 0 when it is impassable, then a vehicle part's cost, then the
+    /// terrain's and the furniture's.
+    fn move_cost(&self, tile: Tile) -> i32;
+    /// Whether a creature can move from `from` to the next tile `to`: one
+    /// that may bash its way, flies, or goes by a ramp, as each flag says.
+    fn valid_move(&self, from: Tile, to: Tile, bash: bool, flying: bool, via_ramp: bool) -> bool;
+    /// Whether the tile is outdoors.
+    fn is_outside(&self, tile: Tile) -> bool;
+    /// Whether the tile has a floor of its own terrain.
+    fn has_floor(&self, tile: Tile) -> bool;
+    /// Whether the tile has a floor, or something under it holds a creature up.
+    fn has_floor_or_support(&self, tile: Tile) -> bool;
+    /// How hard the tile is to climb onto: 0 when it can't be climbed.
+    fn climb_difficulty(&self, tile: Tile) -> i32;
+    /// Whether a vehicle part with a place to board stands on the tile.
+    fn has_boardable_part(&self, tile: Tile) -> bool;
+    /// Whether a vehicle part that blocks the way stands on the tile.
+    fn has_vehicle_obstacle(&self, tile: Tile) -> bool;
+    /// Whether a vehicle the player owns stands on the tile.
+    fn has_player_owned_vehicle(&self, tile: Tile) -> bool;
+    /// Whether every tile of the submap is alike, so one tile answers for all.
+    fn is_uniform(&self, submap: SubmapPosition) -> bool;
     /// Whether the door on `tile` can be opened, from inside a building or out.
     fn can_open_door(&self, tile: Tile, from_inside: bool) -> bool;
     /// Opens the door on `tile`. True when it opened.
     fn open_door(&mut self, tile: Tile, from_inside: bool) -> bool;
-    /// How hard the terrain or furniture on `tile` is to bash, for a basher
-    /// of `strength`: 0 when it can't be bashed.
+    /// Whether anything on `tile` can be bashed.
+    fn is_bashable(&self, tile: Tile) -> bool;
+    /// Whether the terrain on `tile` can be bashed.
+    fn is_bashable_terrain(&self, tile: Tile) -> bool;
+    /// How hard what is on `tile` is to bash, for a basher of `strength`:
+    /// 0 when it can't be bashed.
     fn bash_rating(&self, tile: Tile, strength: i32) -> i32;
-    /// Bashes the terrain or furniture on `tile` with `strength`. True when it broke.
+    /// Bashes what is on `tile` with `strength`. True when it broke.
     fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
-    /// Springs the trap on `tile`, if any, on the monster of `monster_type`
-    /// that just stepped onto it. What it did, for Monsters to apply.
+    /// The trap on `tile`, if any: the terrain's own trap first.
+    fn trap(&self, tile: Tile) -> Option<TrapFacts>;
+    /// Springs the trap on `tile` on the monster of `monster_type` standing
+    /// there. What it did, for Monsters to apply. Whether the monster avoids
+    /// it is Monsters' rule.
     fn spring_trap(
         &mut self,
         tile: Tile,
         monster_type: &MonsterTypeId,
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
-    /// The tiles of a submap whose terrain a monster may spawn on: passable
-    /// and outdoors. Whether a creature stands there, or the player sees it,
-    /// Monsters checks itself.
-    fn spawn_tiles(&self, submap: SubmapPosition) -> Vec<Tile>;
-}
-
-/// The vehicle parts on the tiles monsters walk, as far as they step over
-/// or bash them.
-pub trait Vehicles {
-    /// Whether a vehicle part stands on `tile`.
-    fn has_part(&self, tile: Tile) -> bool;
-    /// What stepping onto the vehicle part on `tile` costs, in moves, in place
-    /// of its terrain and furniture: 0 when the part is an obstacle. Only
-    /// asked where [`Vehicles::has_part`] holds.
-    fn move_cost(&self, tile: Tile) -> i32;
-    /// Bashes the vehicle part on `tile` with `strength`. True when it broke.
-    fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
 }
 
 /// The characters, the player and NPCs, as far as monsters find them.
@@ -114,6 +168,11 @@ pub trait Characters {
     fn player(&self) -> CharacterId;
     /// Every character in the Reality bubble, and the tile it stands on.
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
+    /// Whether the player sees `tile` as BN's spawning checks it: a line of
+    /// sight on the map from the player's tile, within half the map's width
+    /// and the player's sight range at the ambient light of the player's
+    /// level. Not what the player sees: no clairvoyance, no light on the tile.
+    fn player_sees_for_spawning(&self, tile: Tile) -> bool;
 }
 
 /// A dead monster's corpse, as Monsters decides it: Items makes the item.
@@ -146,13 +205,16 @@ pub enum CorpseMark {
     OutOfAmmunition,
 }
 
-/// What a monster's death leaves among the items on the ground.
+/// The items monsters leave on the ground.
 pub trait Items {
     /// Leaves `corpse` on `tile`. Rolling the bionics inside it, from its
     /// monster type's harvest, is an Items rule, so the call takes the dice.
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     /// Drops a dead monster's death drops on `tile`, rolled from `group`.
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
+    /// Leaves one item of `item_type` on `tile`, such as the bear trap a
+    /// monster breaks free of.
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
 }
 
 /// The scent on a tile: how strong it is, and what kind.
@@ -164,19 +226,22 @@ pub struct Scent {
     pub kind: ScentTypeId,
 }
 
-/// What a monster can sense. Planning asks it from many monsters at once, so
-/// it only reads.
+/// What a monster senses: what it sees, and what it smells. Planning asks it
+/// from many monsters at once, so it only reads.
 pub trait Perception: Sync {
     /// Whether there is a line of sight from `viewer` to `target` within
     /// `range` tiles, and `target` isn't hidden. How far a monster sees is
     /// Monsters' own rule.
     fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool;
-    /// Whether the player sees `tile`.
-    fn player_sees(&self, tile: Tile) -> bool;
-    /// The scent on `tile`, if any.
-    fn scent(&self, tile: Tile) -> Option<Scent>;
+    /// The scent a monster smells on `tile`, if any.
+    fn smells(&self, tile: Tile) -> Option<Scent>;
+}
+
+/// The light on the tiles of the Reality bubble. Planning asks it from many
+/// monsters at once, so it only reads.
+pub trait Light: Sync {
     /// The light level on `tile`.
-    fn light(&self, tile: Tile) -> f32;
+    fn level(&self, tile: Tile) -> f32;
 }
 
 /// **Harm** of one damage type.
@@ -247,10 +312,6 @@ pub trait NpcSociety {
     fn leash_holder(&self, monster: Tile) -> Option<CharacterId>;
 }
 
-/// A field emission, by its **Content** id.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct EmitId(pub String);
-
 /// What the fields on a tile did to the monster standing in it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FieldOutcome {
@@ -288,26 +349,63 @@ pub trait WorldGeneration {
     fn nearest_city(&self, from: SubmapPosition) -> Option<City>;
 }
 
-/// The hooks Content's scripts set on a monster's turn.
-pub trait Scripting {
-    /// The monster on `monster` starts to act.
-    fn monster_turn_starts(&mut self, monster: Tile);
+/// What a Horde's behaviour script chose: either may be left as it was.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct HordeTarget {
+    /// Where the Horde heads now, if the script chose.
+    pub target: Option<SubmapPosition>,
+    /// How keen it is to get there, if the script chose.
+    pub interest: Option<i32>,
 }
 
-/// A hand-written special attack, by its **Content** id.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct SpecialAttackId(pub String);
-
-/// A hand-written death effect, by its **Content** id.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DeathEffectId(pub String);
-
-/// A hand-written defence, by its **Content** id.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DefenceId(pub String);
+/// The Lua hooks Content's scripts set on monsters and Hordes, as BN runs
+/// them. A notification's hooks return nothing.
+pub trait Scripting {
+    /// The monster on `monster` starts its turn, before it moves: BN runs
+    /// the Creature hooks, then the monster hooks.
+    fn monster_does_turn(&mut self, monster: Tile);
+    /// The monster on `monster`, whose type has a scripted AI, takes its
+    /// turn by script. True when the script took it, in place of the plan.
+    fn ai_takes_turn(&mut self, monster: Tile) -> bool;
+    /// Whether the scripts let the monster on `from` move to `to`, forced
+    /// or not.
+    fn may_move(&mut self, from: Tile, to: Tile, force: bool) -> bool;
+    /// The attitude a scripted monster type gives the monster on `monster`
+    /// toward `toward`, if it gives one.
+    fn attitude(&self, monster: Tile, toward: Option<Creature>) -> Option<Attitude>;
+    /// The monster on `monster` died.
+    fn monster_died(&mut self, monster: Tile);
+    /// `effect` was added to the monster on `monster`.
+    fn effect_added(&mut self, monster: Tile, effect: &Effect);
+    /// `effect` on the monster on `monster` takes effect this turn.
+    fn effect_applied(&mut self, monster: Tile, effect: &Effect);
+    /// `effect` was removed from the monster on `monster`.
+    fn effect_removed(&mut self, monster: Tile, effect: &Effect);
+    /// The monster on `monster` was attacked in melee by `attacker`.
+    fn melee_attacked(&mut self, monster: Tile, attacker: Creature);
+    /// The monster on `monster` was tamed by `owner`.
+    fn tamed(&mut self, monster: Tile, owner: CharacterId);
+    /// The monster on `monster` was placed in the Reality bubble from a
+    /// submap: BN runs the Creature hooks, then the monster hooks.
+    fn monster_loaded(&mut self, monster: Tile);
+    /// A new monster on `monster` was spawned: BN runs the Creature hooks,
+    /// then the monster hooks.
+    fn monster_spawned(&mut self, monster: Tile);
+    /// The Horde at `position`, heading for `target`, reached it or lost
+    /// interest: its `behaviour` script may choose a new target.
+    fn horde_behaviour(
+        &mut self,
+        behaviour: &HordeBehaviourId,
+        position: SubmapPosition,
+        target: SubmapPosition,
+    ) -> HordeTarget;
+}
 
 /// The special attacks, death effects and defences that are code, not
 /// **Content**, and that Monsters has not ported yet (ADR 0007).
+///
+/// A temporary seam onto Monsters' own unported code, not a neighbouring
+/// context: it goes away once the specials are ported.
 pub trait HandWrittenSpecials {
     /// The monster on `monster` tries `attack`. True when it was used.
     fn special_attack(
@@ -328,18 +426,35 @@ pub trait HandWrittenSpecials {
     );
 }
 
+/// The routes monsters walk, as BN's pathfinder finds them (ADR 0007).
+///
+/// A temporary seam onto Monsters' own unported code, not a neighbouring
+/// context: it goes away once the pathfinder is ported.
+pub trait Pathfinding {
+    /// The route the monster of `monster_type` walks from `from` to `to`,
+    /// with its type's pathfinding settings: the tiles after `from`, empty
+    /// when there is none. Choosing among equally good tiles draws.
+    fn route(
+        &mut self,
+        monster_type: &MonsterTypeId,
+        from: Tile,
+        to: Tile,
+        dice: &mut dyn Dice,
+    ) -> Vec<Tile>;
+}
+
 /// Every Port a monster's turn reaches, lent for the turn.
 pub struct Neighbours<'world> {
     /// The Reality bubble.
     pub reality_bubble: &'world mut dyn RealityBubble,
-    /// Vehicles.
-    pub vehicles: &'world mut dyn Vehicles,
     /// Characters.
     pub characters: &'world dyn Characters,
     /// Items.
     pub items: &'world mut dyn Items,
     /// Perception.
     pub perception: &'world dyn Perception,
+    /// Light.
+    pub light: &'world dyn Light,
     /// Combat.
     pub combat: &'world mut dyn Combat,
     /// NPC society.
@@ -350,4 +465,6 @@ pub struct Neighbours<'world> {
     pub scripting: &'world mut dyn Scripting,
     /// The specials not yet ported.
     pub specials: &'world mut dyn HandWrittenSpecials,
+    /// The pathfinder not yet ported.
+    pub pathfinding: &'world mut dyn Pathfinding,
 }

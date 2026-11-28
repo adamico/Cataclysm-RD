@@ -5,12 +5,13 @@
 //! else**: no door opens, nothing breaks, and a trap does nothing to the
 //! monster that springs it. The fixed answers:
 //!
-//! - every tile is inside the Reality bubble, with no flags;
-//! - every step costs 100 moves;
-//! - no door can be opened, nothing can be bashed, and no tile can be spawned on.
+//! - every tile is inside the Reality bubble, outdoors, with a floor, no
+//!   flags, no vehicle and no trap, and every submap is uniform;
+//! - every step costs 100 moves and is a valid move, and nothing can be climbed;
+//! - no door can be opened and nothing can be bashed.
 
 use dice::Dice;
-use monsters::ports::{MapFlag, RealityBubble, TrapOutcome};
+use monsters::ports::{MapFlag, RealityBubble, TrapFacts, TrapOutcome};
 use monsters::{MonsterTypeId, SubmapPosition, Tile};
 
 /// What it costs to step onto any tile, in moves.
@@ -58,8 +59,51 @@ impl RealityBubble for StubRealityBubble {
         false
     }
 
-    fn move_cost(&self, _from: Tile, _to: Tile) -> i32 {
+    fn move_cost(&self, _tile: Tile) -> i32 {
         MOVE_COST
+    }
+
+    fn valid_move(
+        &self,
+        _from: Tile,
+        _to: Tile,
+        _bash: bool,
+        _flying: bool,
+        _via_ramp: bool,
+    ) -> bool {
+        true
+    }
+
+    fn is_outside(&self, _tile: Tile) -> bool {
+        true
+    }
+
+    fn has_floor(&self, _tile: Tile) -> bool {
+        true
+    }
+
+    fn has_floor_or_support(&self, _tile: Tile) -> bool {
+        true
+    }
+
+    fn climb_difficulty(&self, _tile: Tile) -> i32 {
+        0
+    }
+
+    fn has_boardable_part(&self, _tile: Tile) -> bool {
+        false
+    }
+
+    fn has_vehicle_obstacle(&self, _tile: Tile) -> bool {
+        false
+    }
+
+    fn has_player_owned_vehicle(&self, _tile: Tile) -> bool {
+        false
+    }
+
+    fn is_uniform(&self, _submap: SubmapPosition) -> bool {
+        true
     }
 
     fn can_open_door(&self, _tile: Tile, _from_inside: bool) -> bool {
@@ -72,6 +116,14 @@ impl RealityBubble for StubRealityBubble {
         false
     }
 
+    fn is_bashable(&self, _tile: Tile) -> bool {
+        false
+    }
+
+    fn is_bashable_terrain(&self, _tile: Tile) -> bool {
+        false
+    }
+
     fn bash_rating(&self, _tile: Tile, _strength: i32) -> i32 {
         0
     }
@@ -79,6 +131,10 @@ impl RealityBubble for StubRealityBubble {
     fn bash(&mut self, tile: Tile, strength: i32, _dice: &mut dyn Dice) -> bool {
         self.calls.push(RealityBubbleCall::Bash { tile, strength });
         false
+    }
+
+    fn trap(&self, _tile: Tile) -> Option<TrapFacts> {
+        None
     }
 
     fn spring_trap(
@@ -92,9 +148,5 @@ impl RealityBubble for StubRealityBubble {
             monster_type: monster_type.clone(),
         });
         TrapOutcome::default()
-    }
-
-    fn spawn_tiles(&self, _submap: SubmapPosition) -> Vec<Tile> {
-        Vec::new()
     }
 }

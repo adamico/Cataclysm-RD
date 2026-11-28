@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use dice::Dice;
 
 use crate::horde::Horde;
-use crate::monster::{Monster, Vision};
+use crate::monster::{Attitude, Monster, Vision};
 use crate::observables::Sound;
-use crate::ports::{Neighbours, Perception, RealityBubble, WorldGeneration};
+use crate::ports::{Light, Neighbours, Perception, RealityBubble, WorldGeneration};
 use crate::position::{SubmapPosition, Tile, Turns};
 
 #[derive(Copy, Clone, Debug, Default)]
@@ -23,8 +23,17 @@ pub(crate) fn lifecycle(
 ) {
 }
 
-pub(crate) fn plan(_task: &PlanTask, _perception: &dyn Perception, _dice: &mut dyn Dice) -> Plan {
+pub(crate) fn plan(
+    _task: &PlanTask,
+    _perception: &dyn Perception,
+    _light: &dyn Light,
+    _dice: &mut dyn Dice,
+) -> Plan {
     Plan
+}
+
+pub(crate) fn attitude(_monster: &Monster, _neighbours: &Neighbours<'_>) -> Attitude {
+    Attitude::Hostile
 }
 
 pub(crate) fn act(
@@ -37,7 +46,7 @@ pub(crate) fn act(
 
 #[expect(
     dead_code,
-    reason = "the monster's own movement judgement (fire, traps, sharp tiles, swimming, flying, bashing), ported in month 2"
+    reason = "the monster's own movement judgement (fire, traps, sharp tiles, swimming, flying, bashing, move and climb costs), ported in month 2"
 )]
 pub(crate) fn chooses_to_step(
     _monster: &Monster,
@@ -58,7 +67,7 @@ pub(crate) fn sight_range(_monster: &Monster, _vision: Vision, _light: f32) -> i
 
 #[expect(
     dead_code,
-    reason = "spawn candidates without occupied tiles or tiles the player sees, ported in month 2"
+    reason = "BN's spawn filter: a uniform submap checked by one tile, tiles free, passable, with a floor, outdoors, out of the player's spawning sight, and no player-owned vehicle for a Horde; ported in month 2"
 )]
 pub(crate) fn free_spawn_tiles(
     _in_bubble: &[Monster],
@@ -66,6 +75,18 @@ pub(crate) fn free_spawn_tiles(
     _neighbours: &Neighbours<'_>,
 ) -> Vec<Tile> {
     Vec::new()
+}
+
+#[expect(
+    dead_code,
+    reason = "a monster on a trap: avoiding it by digging, flying or a dodge roll against its avoidance, else springing it; ported in month 2"
+)]
+pub(crate) fn creature_on_trap(
+    _monster: &mut Monster,
+    _may_avoid: bool,
+    _neighbours: &mut Neighbours<'_>,
+    _dice: &mut dyn Dice,
+) {
 }
 
 pub(crate) fn move_horde(

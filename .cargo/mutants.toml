@@ -5,6 +5,6 @@
 examine_globs = ["crates/fields/src/**/*.rs"]
 test_package = ["fields-harness"]
 additional_cargo_test_args = ["--", "replay::"]
-# Only rules on a context's statistical-only list, in its Cargo.toml under
+# Only rules on a context's statistical-only or approximation list, in its Cargo.toml under
 # [package.metadata.oracle]; `cargo xtask check-oracle` fails otherwise.
 exclude_re = ['crates/fields/src/batch\.rs:']

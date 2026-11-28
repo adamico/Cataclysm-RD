@@ -6,5 +6,6 @@ Lists every `pub` item at the module where it is defined. Modules marked
 
 ```text
 crate monsters_scripting_stub
+  enum ScriptingCall
   struct StubScripting
 ```

@@ -1,17 +1,24 @@
-//! What Monsters shows of the monsters and Hordes it holds, through its public interface.
+//! What Monsters shows of the monsters and Hordes it holds, through its
+//! public interface, read with every Port stubbed.
 
 use monsters::{
     Attitude, Facing, Horde, HordeObservable, Monster, MonsterGroupId, MonsterObservable,
-    MonsterTypeId, Monsters, SubmapPosition, Tile,
+    MonsterTypeId, Monsters, Observables, SubmapPosition, Tile,
 };
+use monsters_harness::StubbedNeighbours;
 
 fn zombie_at(x: i32, y: i32) -> Monster {
     Monster::new(
         MonsterTypeId("mon_zombie".to_owned()),
         Tile { x, y, z: 0 },
         80,
-        Attitude::Hostile,
+        0,
+        0,
     )
+}
+
+fn observables(monsters: &Monsters) -> Observables {
+    monsters.observables(&StubbedNeighbours::default().neighbours())
 }
 
 #[test]
@@ -20,8 +27,7 @@ fn shows_every_monster_in_arrival_order() {
     monsters.arrive(zombie_at(30, 4));
     monsters.arrive(zombie_at(2, 7));
 
-    let shown: Vec<Tile> = monsters
-        .observables()
+    let shown: Vec<Tile> = observables(&monsters)
         .monsters
         .iter()
         .map(|monster| monster.tile)
@@ -39,7 +45,7 @@ fn shows_a_monster_as_it_arrived_facing_right_with_no_effects() {
     monsters.arrive(zombie_at(3, 4));
 
     assert_eq!(
-        monsters.observables().monsters,
+        observables(&monsters).monsters,
         vec![MonsterObservable {
             monster_type: MonsterTypeId("mon_zombie".to_owned()),
             tile: Tile { x: 3, y: 4, z: 0 },
@@ -59,8 +65,7 @@ fn a_monster_taken_back_out_of_the_reality_bubble_is_no_longer_shown() {
 
     assert!(monsters.take_back(Tile { x: 3, y: 4, z: 0 }));
 
-    let shown: Vec<Tile> = monsters
-        .observables()
+    let shown: Vec<Tile> = observables(&monsters)
         .monsters
         .iter()
         .map(|monster| monster.tile)
@@ -74,7 +79,7 @@ fn taking_back_an_empty_tile_takes_nothing() {
     monsters.arrive(zombie_at(3, 4));
 
     assert!(!monsters.take_back(Tile { x: 9, y: 9, z: 0 }));
-    assert_eq!(monsters.observables().monsters.len(), 1);
+    assert_eq!(observables(&monsters).monsters.len(), 1);
 }
 
 #[test]
@@ -88,7 +93,7 @@ fn shows_each_horde_by_its_position_and_population() {
     ));
 
     assert_eq!(
-        monsters.observables().hordes,
+        observables(&monsters).hordes,
         vec![HordeObservable {
             position,
             population: 25

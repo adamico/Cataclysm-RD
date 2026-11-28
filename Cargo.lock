@@ -150,12 +150,13 @@ dependencies = [
  "monsters-combat-stub",
  "monsters-fields-stub",
  "monsters-items-stub",
+ "monsters-light-stub",
  "monsters-npc-society-stub",
+ "monsters-pathfinding-stub",
  "monsters-perception-stub",
  "monsters-reality-bubble-stub",
  "monsters-scripting-stub",
  "monsters-specials-stub",
- "monsters-vehicles-stub",
  "monsters-world-generation-stub",
  "thread-pool",
 ]
@@ -169,9 +170,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "monsters-light-stub"
+version = "0.0.0"
+dependencies = [
+ "monsters",
+]
+
+[[package]]
 name = "monsters-npc-society-stub"
 version = "0.0.0"
 dependencies = [
+ "monsters",
+]
+
+[[package]]
+name = "monsters-pathfinding-stub"
+version = "0.0.0"
+dependencies = [
+ "dice",
  "monsters",
 ]
 
@@ -199,14 +215,6 @@ dependencies = [
 
 [[package]]
 name = "monsters-specials-stub"
-version = "0.0.0"
-dependencies = [
- "dice",
- "monsters",
-]
-
-[[package]]
-name = "monsters-vehicles-stub"
 version = "0.0.0"
 dependencies = [
  "dice",

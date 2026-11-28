@@ -4,8 +4,6 @@ use crate::position::{Tile, Turns};
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Facing {
-    /// Neither way.
-    None,
     /// Left.
     Left,
     /// Right, the way every monster starts.
@@ -13,7 +11,9 @@ pub enum Facing {
     Right,
 }
 
-/// What a monster means to do about the player, as its description shows it.
+/// What a monster means to do about a creature, as its description shows it
+/// for the player. Monsters works it out each time it is asked, from the
+/// monster's friendliness, anger, morale and effects, as BN does.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Attitude {
     /// Friendly.
@@ -57,17 +57,20 @@ pub struct Monster {
     pub(crate) facing: Facing,
     pub(crate) hit_points: i32,
     pub(crate) effects: Vec<Effect>,
-    pub(crate) attitude: Attitude,
+    pub(crate) friendly: i32,
+    pub(crate) anger: i32,
+    pub(crate) morale: i32,
 }
 
 impl Monster {
-    /// A monster of `monster_type` on `tile`, facing right, with no effects.
-    /// It keeps `attitude` until the rules of its turn change it.
+    /// A wild monster of `monster_type` on `tile`, facing right, with no
+    /// effects, and the `anger` and `morale` its type starts it with.
     pub fn new(
         monster_type: MonsterTypeId,
         tile: Tile,
         hit_points: i32,
-        attitude: Attitude,
+        anger: i32,
+        morale: i32,
     ) -> Self {
         Self {
             kind: monster_type,
@@ -75,7 +78,9 @@ impl Monster {
             facing: Facing::default(),
             hit_points,
             effects: Vec::new(),
-            attitude,
+            friendly: 0,
+            anger,
+            morale,
         }
     }
 }

@@ -5,7 +5,7 @@
 
 use dice::Dice;
 use monsters::ports::{Corpse, Items};
-use monsters::{ItemGroupId, Tile};
+use monsters::{ItemGroupId, ItemTypeId, Tile};
 
 /// A call into Items.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,6 +23,13 @@ pub enum ItemsCall {
         tile: Tile,
         /// The item group they are rolled from.
         group: ItemGroupId,
+    },
+    /// An item was to be left.
+    SpawnItem {
+        /// Where.
+        tile: Tile,
+        /// Its type.
+        item_type: ItemTypeId,
     },
 }
 
@@ -45,6 +52,13 @@ impl Items for StubItems {
         self.calls.push(ItemsCall::DropDeathDrops {
             tile,
             group: group.clone(),
+        });
+    }
+
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+        self.calls.push(ItemsCall::SpawnItem {
+            tile,
+            item_type: item_type.clone(),
         });
     }
 }

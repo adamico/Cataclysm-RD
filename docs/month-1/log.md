@@ -97,8 +97,9 @@ Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with it
 | Monsters design | 0           | about 8 min      | about 100k       | reading ADR 0006 and 0007, the Monsters facts, the deep-module skill and Fields' Ports; deciding the Ports' signatures                 |
 | Monsters design | 0           | about 17 min     | about 150k       | test-first: thread-pool seam, Monsters' interface and Observables, the Ports, eight stubs, the harness's skeleton tests; checks, merge |
 | Monsters design | 0           | about 35 min     | about 250k       | correction: the Reality bubble Port narrowed to terrain facts; new Items, Characters and Vehicles Ports and stubs; trap outcome; ADRs  |
+| Monsters review | about 3     | about 1.5 h      | not measured     | the person's review of INTERFACE.md against BN and the month-end decisions; the agent checking BN and applying them in one pass        |
 
-The person has not yet read Monsters' interface page; their time for that goes here once they have. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.
+The person read Monsters' interface page and settled the month-end decisions: about 3 hours, not continuous, from about 18:55 to 22:04 CET. About 1.4 hours of that was back-and-forth with the agent (35 minutes before a context reset, 52 after), and about 1 h 40 min went to reading the month-end questions. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.
 
 ## #24 Refactor pass on Fields
 

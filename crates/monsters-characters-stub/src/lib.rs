@@ -1,6 +1,7 @@
 //! Characters stub: an **Adapter** for Monsters' Characters **Port**.
 //!
-//! [`StubCharacters`] knows the player and the characters in its list, and where they stand.
+//! [`StubCharacters`] knows the player and the characters in its list, and
+//! where they stand. The player sees no tile for spawning.
 
 use monsters::ports::Characters;
 use monsters::{CharacterId, Tile};
@@ -21,5 +22,9 @@ impl Characters for StubCharacters {
 
     fn characters(&self) -> Vec<(CharacterId, Tile)> {
         self.characters.clone()
+    }
+
+    fn player_sees_for_spawning(&self, _tile: Tile) -> bool {
+        false
     }
 }

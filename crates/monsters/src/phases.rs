@@ -32,13 +32,14 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
         .map(|&start_tile| PlanTask { start_tile })
         .collect();
     let perception = neighbours.perception;
+    let light = neighbours.light;
     let plans = pool.run_all(&snapshot, dice, &|task: &PlanTask, dice: &mut dyn Dice| {
         dice.begin_unit(&unit(task.start_tile, Phase::Plan));
-        plan(task, perception, dice)
+        plan(task, perception, light, dice)
     });
 
     for ((monster, &tile), monster_plan) in monsters.iter_mut().zip(&start_tiles).zip(plans) {
-        neighbours.scripting.monster_turn_starts(monster.tile);
+        neighbours.scripting.monster_does_turn(monster.tile);
         dice.begin_unit(&unit(tile, Phase::Act));
         act(monster, monster_plan, neighbours, dice);
     }

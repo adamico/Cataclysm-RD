@@ -5,8 +5,8 @@
 //! makes no draws. No special attack is ever used.
 
 use dice::Dice;
-use monsters::ports::{DeathEffectId, DefenceId, HandWrittenSpecials, SpecialAttackId};
-use monsters::{Creature, Tile};
+use monsters::ports::HandWrittenSpecials;
+use monsters::{Creature, DeathEffectId, DefenceId, SpecialAttackId, Tile};
 
 /// A use of a hand-written special.
 #[derive(Clone, Debug, PartialEq, Eq)]

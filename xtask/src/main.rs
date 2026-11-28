@@ -22,7 +22,8 @@
 //! - Clippy's `wildcard_imports` skips `pub use`, hence `check-reexports`.
 //! - `coverage` reads `mutants.out/outcomes.json` and counts a context's
 //!   mutants per function. cargo-mutants never generates excluded mutants, so
-//!   statistical-only rules come from the context's `Cargo.toml`, and stubbed
+//!   statistical-only rules and Approximations come from the context's
+//!   `Cargo.toml`, and stubbed
 //!   rules from the traits in its `ports` module and the crates that
 //!   implement them.
 
@@ -67,7 +68,7 @@ usage: cargo xtask <task>
   check-clippy-config  each crate's generated clippy.toml is fresh
   check-modules        no module cycles and no orphan .rs files, per crate
   check-interface      each library's INTERFACE.md matches its code
-  check-oracle         mutation gate exclusions are each on a context's statistical-only list
+  check-oracle         mutation gate exclusions are each on a context's statistical-only or approximation list
   clippy-config        rewrite each crate's generated clippy.toml
   interface            rewrite each library's INTERFACE.md
   coverage <dir>       write each context's COVERAGE.md from a `cargo mutants` output dir

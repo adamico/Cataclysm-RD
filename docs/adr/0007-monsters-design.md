@@ -25,7 +25,7 @@ Monsters' **Observables** are the kinds of monster state that a player can see, 
 - position, facing and monster type (so upgrades show)
 - hit points, exactly: the health bar and its bands reveal them closely, and the exact value makes the oracle stronger
 - effects shown in the monster's description, with their intensity
-- attitude to the player (friendly, passive, fleeing, tracking, ignoring, zombie slave, hostile)
+- attitude to the player (friendly, passive, fleeing, tracking, ignoring, zombie slave, hostile), worked out as it is read, from the monster's friendliness, anger, morale and effects and from the player, as the Baseline's `monster::attitude` does. A stored attitude would go stale when an input changes outside the turn.
 - death, its corpse and its drops
 - messages and sounds the monster causes, by kind and source; for a death message, its category, not its text
 - **Harm** dealt and effects applied to other creatures, recorded as foreign calls on Monsters' Ports
@@ -37,6 +37,8 @@ Not Observables: anger and morale values, goals, paths, moves, cooldowns, wander
 ## Replay unit and draw key
 
 The replay unit is one monster's phase in one turn. Monsters have no identity of their own in the Baseline, but a tile holds at most one monster, so a monster is keyed by its position at the start of the turn. The key is (turn, start-of-turn position, phase, move-loop iteration), with phases lifecycle, plan and act. A Horde's unit is one horde's move, keyed by (turn, overmap submap position, index among the groups at that position).
+
+Hordes move in the Baseline's order, since the order decides which draws go to which Horde: only the Hordes on overmaps near the player, overmap by overmap in order of distance; within an overmap, by overmap-local position (x, then y, then z), and at one position in insertion order, a moved Horde being re-inserted so that the next turn's order changes. Nemesis Hordes are skipped. The skeleton still walks every Horde by absolute position; month 2 ports the order.
 
 ## Statistical-only rules
 
@@ -63,25 +65,26 @@ All of **Monsters** is designed now, so that its Ports and Observables are decla
 - the special attacks defined in Content by the shared actors: melee, gun and leap
 - Hordes: movement, spawning into the Reality bubble and despawning out of it
 
-The hand-written special attacks, death effects and defences come in a later Monsters piece. Until then they sit behind a stub, and a case records each use as a foreign call.
+The hand-written special attacks, death effects and defences come in a later Monsters piece, and so does the pathfinder. Until then each sits behind a temporary seam, a Port onto Monsters' own unported code, whose stub records each use as a foreign call. The pathfinder is the Baseline's default `Pathfinding::route`, which only monsters call, with settings from the monster type; it draws when it picks among equally good tiles, so a case records each route. When it is ported, check whether its cached distance maps can change a route, since that would matter for equivalence.
 
 ## Ports
 
-Monsters declares eleven Ports in its own language ([ADR 0006](0006-consumer-owned-ports.md)). Each is fulfilled by an Adapter in a crate of its own, a stub for the gate unless stated.
+Monsters declares twelve Ports in its own language ([ADR 0006](0006-consumer-owned-ports.md)). Each is fulfilled by an Adapter in a crate of its own, a stub for the gate unless stated.
 
-- **Reality bubble**, stubbed: the facts of terrain and furniture (flags, move costs, doors, bashing), springing a trap on entry, and the tiles of a submap whose terrain allows spawning. A trap returns its outcome (Harm, effects, being held, being moved) for Monsters to apply, the Harm through Combat.
-- **Vehicles**: whether a vehicle part is on a tile, its move cost, and bashing it.
-- **Characters**: which character is the player, and every character in the Reality bubble with its tile.
-- **Items**: leaving a corpse and dropping a death's item groups. Monsters decides the corpse (whether there is one, its damage from overkill, burns, and the marks a pacified zombie or a monster out of ammunition leaves) and Items makes the item. Rolling the bionics inside a corpse and a death's item groups are Items rules, so both calls take the dice.
-- **Perception**: line of sight from a tile to a creature within a range, whether the player sees a tile, the scent on a tile (its strength and kind), and the light level. How far a monster sees (its day and night vision blended by light, being blinded or underwater, clairvoyance) is a Monsters rule, so Perception gets a range, not the monster. Sounds reach Monsters through its interface instead.
+- **Reality bubble**, stubbed: the tiles of the Reality bubble as the Baseline's map answers for them, terrain, furniture and vehicles together, the layers combined in the Adapter: flags, move costs, valid moves, floors, being outdoors, climbing, doors, bashing, vehicle parts to board, blocking parts and player-owned vehicles, uniform submaps, and traps. A trap's facts (whether it is benign, how hard it is to avoid) are read before a step; springing it returns its outcome (Harm, effects, being held, being moved) for Monsters to apply, the Harm through Combat.
+- **Characters**: which character is the player, every character in the Reality bubble with its tile, and whether the player sees a tile for spawning. That is the Baseline's spawn check, a line of sight on the map within the player's sight range at the ambient light, not what the player sees. What a character perceives belongs to Characters, not to the Perception Port, which is only what a monster perceives.
+- **Items**: leaving a corpse, dropping a death's item groups, and leaving a single item, such as the bear trap a monster breaks free of. Monsters decides the corpse (whether there is one, its damage from overkill, burns, and the marks a pacified zombie or a monster out of ammunition leaves) and Items makes the item. Rolling the bionics inside a corpse and a death's item groups are Items rules, so both calls take the dice.
+- **Perception**: what a monster perceives: line of sight from a tile to a creature within a range, and the scent it smells on a tile (its strength and kind). How far a monster sees (its day and night vision blended by light, being blinded or underwater, clairvoyance) is a Monsters rule, so Perception gets a range, not the monster. Hearing is the one sense outside this Port: a sound is an event, not a fact about a tile, so the caller pushes each sound into Monsters through its interface before the turn, and whether a monster hears it is a Monsters rule.
+- **Light**: the light level on a tile, which sets how far a monster sees. Planning reads it, so it only reads.
 - **Combat**: a melee attack on a creature, a ranged attack for the gun actor, and **Harm** received.
 - **NPC society**: attitude between a monster faction and an NPC or the player's faction, aggro triggers, pets, bonding, riding and leashing.
 - **Fields**: the fields on a monster's tile acting on it, and emitting a field.
 - **World generation**: city locations, for hordes to wander toward.
-- **Scripting**: the per-turn Lua hooks, a no-op stub for the gate.
-- **Hand-written specials**: the special attacks, death effects and defences not yet ported. A stub records each use as a foreign call.
+- **Scripting**: the Baseline's Lua hooks on monsters and Hordes: a monster's turn starting, a scripted AI taking the turn, allowing a move, a scripted attitude, a Horde's behaviour choosing its target, and notifications of death, effects added, applied and removed, melee attacks, taming, loading and spawning. Mods' Lua hooks are inside the Baseline, so their calls are part of equivalence. The stub runs no script.
+- **Hand-written specials**, a temporary seam: the special attacks, death effects and defences not yet ported. A stub records each use as a foreign call. It goes away once they are ported.
+- **Pathfinding**, a temporary seam: the routes monsters walk, asked where the Baseline re-plans a path. A stub records each route as a foreign call. It goes away once the pathfinder is ported.
 
-The monster's own movement judgement stays in Monsters: whether it steps onto a tile, avoiding fire, traps and sharp tiles, swimming, flying or bashing, is a Monsters rule over the facts the Reality bubble and Vehicles give. So is where it spawns: Monsters leaves out the candidate tiles a monster or character stands on, and those the player sees through Perception.
+The monster's own movement judgement stays in Monsters: whether it steps onto a tile, avoiding fire, traps and sharp tiles, swimming, flying or bashing, its move and climb costs, and whether it avoids a trap it steps on, is a Monsters rule over the facts the Reality bubble gives. So is where it spawns: the Baseline's whole spawn filter (a uniform submap checked by one tile; free, passable tiles with a floor, outdoors and out of the player's spawning sight; no player-owned vehicle for a Horde) is a Monsters rule.
 
 ## Public interface
 

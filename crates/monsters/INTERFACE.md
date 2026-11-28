@@ -8,19 +8,23 @@ Lists every `pub` item at the module where it is defined. Modules marked
 crate monsters
   mod content (private)
     struct DamageTypeId
+    struct DeathEffectId
+    struct DefenceId
     struct EffectId
+    struct EmitId
     struct FactionId
+    struct HordeBehaviourId
     struct ItemGroupId
     struct ItemTypeId
     struct MonsterGroupId
     struct MonsterTypeId
     struct ScentTypeId
+    struct SpecialAttackId
   mod creature (private)
     struct CharacterId
     enum Creature
   mod horde (private)
     struct Horde
-      fn group
       fn new
   mod monster (private)
     enum Attitude
@@ -43,25 +47,24 @@ crate monsters
     trait Combat
     struct Corpse
     enum CorpseMark
-    struct DeathEffectId
-    struct DefenceId
-    struct EmitId
     struct FieldOutcome
     trait Fields
     trait HandWrittenSpecials
     struct Harm
     struct HarmUnit
+    struct HordeTarget
     trait Items
+    trait Light
     enum MapFlag
     struct Neighbours
     trait NpcSociety
+    trait Pathfinding
     trait Perception
     trait RealityBubble
     struct Scent
     trait Scripting
-    struct SpecialAttackId
+    struct TrapFacts
     struct TrapOutcome
-    trait Vehicles
     trait WorldGeneration
   mod position (private)
     struct SubmapPosition
@@ -94,41 +97,57 @@ The traits this context needs its neighbours to implement (ADR 0006), without th
 pub trait RealityBubble {
     fn is_inside(&self, tile: Tile) -> bool;
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
-    fn move_cost(&self, from: Tile, to: Tile) -> i32;
+    fn move_cost(&self, tile: Tile) -> i32;
+    fn valid_move(
+        &self,
+        from: Tile,
+        to: Tile,
+        bash: bool,
+        flying: bool,
+        via_ramp: bool,
+    ) -> bool;
+    fn is_outside(&self, tile: Tile) -> bool;
+    fn has_floor(&self, tile: Tile) -> bool;
+    fn has_floor_or_support(&self, tile: Tile) -> bool;
+    fn climb_difficulty(&self, tile: Tile) -> i32;
+    fn has_boardable_part(&self, tile: Tile) -> bool;
+    fn has_vehicle_obstacle(&self, tile: Tile) -> bool;
+    fn has_player_owned_vehicle(&self, tile: Tile) -> bool;
+    fn is_uniform(&self, submap: SubmapPosition) -> bool;
     fn can_open_door(&self, tile: Tile, from_inside: bool) -> bool;
     fn open_door(&mut self, tile: Tile, from_inside: bool) -> bool;
+    fn is_bashable(&self, tile: Tile) -> bool;
+    fn is_bashable_terrain(&self, tile: Tile) -> bool;
     fn bash_rating(&self, tile: Tile, strength: i32) -> i32;
     fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
+    fn trap(&self, tile: Tile) -> Option<TrapFacts>;
     fn spring_trap(
         &mut self,
         tile: Tile,
         monster_type: &MonsterTypeId,
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
-    fn spawn_tiles(&self, submap: SubmapPosition) -> Vec<Tile>;
-}
-
-pub trait Vehicles {
-    fn has_part(&self, tile: Tile) -> bool;
-    fn move_cost(&self, tile: Tile) -> i32;
-    fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool;
 }
 
 pub trait Characters {
     fn player(&self) -> CharacterId;
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
+    fn player_sees_for_spawning(&self, tile: Tile) -> bool;
 }
 
 pub trait Items {
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
 }
 
 pub trait Perception: Sync {
     fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool;
-    fn player_sees(&self, tile: Tile) -> bool;
-    fn scent(&self, tile: Tile) -> Option<Scent>;
-    fn light(&self, tile: Tile) -> f32;
+    fn smells(&self, tile: Tile) -> Option<Scent>;
+}
+
+pub trait Light: Sync {
+    fn level(&self, tile: Tile) -> f32;
 }
 
 pub trait Combat {
@@ -180,7 +199,24 @@ pub trait WorldGeneration {
 }
 
 pub trait Scripting {
-    fn monster_turn_starts(&mut self, monster: Tile);
+    fn monster_does_turn(&mut self, monster: Tile);
+    fn ai_takes_turn(&mut self, monster: Tile) -> bool;
+    fn may_move(&mut self, from: Tile, to: Tile, force: bool) -> bool;
+    fn attitude(&self, monster: Tile, toward: Option<Creature>) -> Option<Attitude>;
+    fn monster_died(&mut self, monster: Tile);
+    fn effect_added(&mut self, monster: Tile, effect: &Effect);
+    fn effect_applied(&mut self, monster: Tile, effect: &Effect);
+    fn effect_removed(&mut self, monster: Tile, effect: &Effect);
+    fn melee_attacked(&mut self, monster: Tile, attacker: Creature);
+    fn tamed(&mut self, monster: Tile, owner: CharacterId);
+    fn monster_loaded(&mut self, monster: Tile);
+    fn monster_spawned(&mut self, monster: Tile);
+    fn horde_behaviour(
+        &mut self,
+        behaviour: &HordeBehaviourId,
+        position: SubmapPosition,
+        target: SubmapPosition,
+    ) -> HordeTarget;
 }
 
 pub trait HandWrittenSpecials {
@@ -203,5 +239,15 @@ pub trait HandWrittenSpecials {
         attacker: Option<Creature>,
         dice: &mut dyn Dice,
     );
+}
+
+pub trait Pathfinding {
+    fn route(
+        &mut self,
+        monster_type: &MonsterTypeId,
+        from: Tile,
+        to: Tile,
+        dice: &mut dyn Dice,
+    ) -> Vec<Tile>;
 }
 ```

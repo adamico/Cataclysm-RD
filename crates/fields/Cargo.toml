@@ -12,12 +12,14 @@ content = { path = "../content" }
 dice = { path = "../dice" }
 serde = { version = "1", features = ["derive"] }
 
-# Rules replay can't check exactly (ADR 0004). Each `mutants` pattern must also
+# Rules replay can't check exactly (ADR 0004): statistical-only rules, whose
+# Baseline order the Reference build can't reproduce, and Approximations, off
+# in the Reference build. Each `mutants` pattern must also
 # be in `exclude_re` in .cargo/mutants.toml, and nothing else may be there:
-# `cargo xtask check-oracle` checks both ways. COVERAGE.md reports the list.
-[[package.metadata.oracle.statistical-only]]
+# `cargo xtask check-oracle` checks both ways. COVERAGE.md reports both lists.
+[[package.metadata.oracle.approximation]]
 rule = "Batch decay"
-reason = "An Approximation behind `BatchDecay` (off by default). The Reference build can't turn it off, so it has no equivalence check, and no replay case reaches it."
+reason = "Behind `BatchDecay` (off by default). The Reference build can't turn it off, so it has no equivalence check, and no replay case reaches it."
 mutants = ['crates/fields/src/batch\.rs:']
 
 [lints]

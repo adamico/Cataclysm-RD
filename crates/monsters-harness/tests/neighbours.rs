@@ -9,8 +9,8 @@ use monsters::ports::{Corpse, CorpseMark, TrapOutcome};
 use monsters::{CharacterId, ItemGroupId, MonsterTypeId, Tile};
 use monsters_harness::StubbedNeighbours;
 use monsters_items_stub::ItemsCall;
+use monsters_pathfinding_stub::RouteCall;
 use monsters_reality_bubble_stub::RealityBubbleCall;
-use monsters_vehicles_stub::VehiclesCall;
 
 const TILE: Tile = Tile { x: 3, y: 4, z: 0 };
 
@@ -97,22 +97,22 @@ fn a_sprung_trap_is_recorded_and_does_nothing_to_the_monster() {
 }
 
 #[test]
-fn no_tile_has_a_vehicle_part_and_bashing_one_is_recorded_without_a_draw() {
+fn a_route_is_recorded_as_a_call_and_none_is_found_without_a_draw() {
     let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));
     let mut dice = LoggingDice::new(&mut engine);
+    let to = Tile { x: 9, y: 4, z: 0 };
 
     let neighbours = stubs.neighbours();
-    let has_part = neighbours.vehicles.has_part(TILE);
-    let broke = neighbours.vehicles.bash(TILE, 12, &mut dice);
+    let route = neighbours.pathfinding.route(&zombie(), TILE, to, &mut dice);
 
-    assert!(!has_part);
-    assert!(!broke);
+    assert_eq!(route, Vec::<Tile>::new());
     assert_eq!(
-        stubs.vehicles.calls,
-        vec![VehiclesCall::Bash {
-            tile: TILE,
-            strength: 12,
+        stubs.pathfinding.calls,
+        vec![RouteCall {
+            monster_type: zombie(),
+            from: TILE,
+            to,
         }]
     );
     assert_eq!(dice.log, Vec::<String>::new());

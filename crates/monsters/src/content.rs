@@ -30,3 +30,23 @@ pub struct ScentTypeId(pub String);
 /// A damage type, by its **Content** id.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DamageTypeId(pub String);
+
+/// A field emission, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct EmitId(pub String);
+
+/// A hand-written special attack, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SpecialAttackId(pub String);
+
+/// A hand-written death effect, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DeathEffectId(pub String);
+
+/// A hand-written defence, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DefenceId(pub String);
+
+/// A Horde's behaviour script, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct HordeBehaviourId(pub String);

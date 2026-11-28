@@ -140,10 +140,15 @@ impl Monsters {
         );
     }
 
-    /// Monsters' Observables, now.
-    pub fn observables(&self) -> Observables {
+    /// Monsters' Observables, now. Each monster's attitude to the player is
+    /// worked out from its neighbours as it is read.
+    pub fn observables(&self, neighbours: &Neighbours<'_>) -> Observables {
         Observables {
-            monsters: self.in_bubble.iter().map(observable_of).collect(),
+            monsters: self
+                .in_bubble
+                .iter()
+                .map(|monster| observable_of(monster, neighbours))
+                .collect(),
             hordes: self
                 .hordes
                 .values()
@@ -160,7 +165,7 @@ impl Monsters {
     }
 }
 
-fn observable_of(monster: &Monster) -> MonsterObservable {
+fn observable_of(monster: &Monster, neighbours: &Neighbours<'_>) -> MonsterObservable {
     MonsterObservable {
         monster_type: monster.kind.clone(),
         tile: monster.tile,
@@ -174,6 +179,6 @@ fn observable_of(monster: &Monster) -> MonsterObservable {
                 intensity: effect.intensity,
             })
             .collect(),
-        attitude: monster.attitude,
+        attitude: rules::attitude(monster, neighbours),
     }
 }
