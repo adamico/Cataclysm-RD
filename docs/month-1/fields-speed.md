@@ -4,13 +4,16 @@ Issue #17 (spec #15, stories 9 to 13). Field-processing time per turn, the spike
 
 ## Result
 
-**The soak comparison passed in the same run (0 of 108 comparisons differ), so the number counts. BN is faster: BN's time per turn is 0.69x the Rust time (median over 10 seeds, min 0.62x, max 0.99x). Put the other way, the spike's Rust takes about 1.4x as long per turn.**
+**The soak comparison passed in the same run (0 of 108 comparisons differ), so the number counts. BN is faster: BN's time per turn is 0.69x the Rust time (median over 10 seeds; 0.64x to 0.74x in the clean run, 0.62x to 0.99x in the noisier one). Put the other way, the spike's Rust takes about 1.45x as long per turn.**
 
 | run                          | BN µs/turn (median over seeds) | Rust µs/turn | BN / Rust, median (min to max) | soak gate             |
 | ---------------------------- | ------------------------------ | ------------ | ------------------------------ | --------------------- |
 | 1 (before merging `month-1`) | 255.2                          | 361.6        | 0.69 (0.62 to 0.99)            | pass, 0 of 108 differ |
+| 2 (after merging `month-1`)  | 226.8                          | 326.4        | 0.69 (0.64 to 0.74)            | pass, 0 of 108 differ |
 
-Per-seed tables are in [`bench/fields-speed/results/`](../../bench/fields-speed/results/). The time per turn grows from about 15 µs (BN) and 23 µs (Rust) at turn 1 to a plateau from turn 25 on, about 270 µs and 400 µs, as the fire and the gases spread. The ratio holds on the plateau too. One BN seed (5) is slow over its whole run and gives the 0.99x. It is most likely the machine, not the work: its soak metrics are ordinary.
+The two runs did the same work. On both sides, every dump of run 2 is byte-identical to the same dump in run 1. The median ratio is the same in both runs. The absolute times moved by about 10 % between the runs, on both sides together, which is what you'd expect from the machine's load.
+
+Per-seed tables are in [`bench/fields-speed/results/`](../../bench/fields-speed/results/). The time per turn grows from about 15 µs (BN) and 23 µs (Rust) at turn 1 to a plateau from turn 25 on, about 270 µs and 400 µs, as the fire and the gases spread. The ratio holds on the plateau too. In run 1, one BN seed (5) was slow over its whole run and gave the 0.99x. It was the machine, not the work: in run 2 the same seed, doing byte-identical work, gave 0.72x.
 
 This is a first measurement of throwaway code. The spike was written for equivalence, not speed, and the spec rules out tuning it (D16, D17). It tells us that a straight translation, stubs included, does not come out faster by itself. It does not tell us how fast a designed Rust Fields would be.
 
@@ -35,8 +38,8 @@ This is a first measurement of throwaway code. The spike was written for equival
 - **Stubbed neighbours.** On the Rust side, the Reality bubble, items and Combat are the spike's stubs. Its map store is a `BTreeMap` of submaps, and the region's submap order is collected and sorted again every turn. On the C++ side they are BN's real map buffer and submaps. Part of the gap may be the stubs, not Fields.
 - **A toy RNG engine.** The Rust side draws from SplitMix64. BN draws from its engine, which at this Baseline is `std::minstd_rand0` (the issue says mt19937). The two streams differ, so the two sides do equivalent work only in distribution, which is what the soak gate checks. They don't do identical work turn by turn.
 - **The recorder's draw hook.** The C++ side links the spike's recording copy of BN's RNG. When it isn't recording, each draw pays one extra branch. That slows BN slightly, if anything.
-- **The machine was in use.** Other agents and the person's own work were running. The timed runs ran one at a time, without `nice` or `ionice`, and without pinning to a core. The CPU (Ryzen AI 9 HX 370) mixes two core types, and the scheduler may move a run between them. Seed 5's slow BN run is probably that. The spread over seeds is the honest error bar.
-- **Spread, not a confidence interval.** The ratio's spread is the min and max of ten per-seed ratios, each from one run per side.
+- **The machine was in use.** Other agents and the person's own work were running. The timed runs ran one at a time, without `nice` or `ionice`, and without pinning to a core. The CPU (Ryzen AI 9 HX 370) mixes two core types, and the scheduler may move a run between them. Run 1's slow BN seed 5 was that. The spread over seeds is the honest error bar.
+- **Spread, not a confidence interval.** The ratio's spread is the min and max of ten per-seed ratios, each from one run per side. Two runs agree on the median.
 
 ## Reproduce
 
@@ -45,7 +48,7 @@ C=~/.cache/cataclysm-rd
 bench/fields-speed/run.sh $C/spike $C/bn $C/bn-build $C/scratch/fields-speed/run1 [layout] [turns] [seeds-file]
 ```
 
-The script never writes to the spike checkout. It copies its `spike/` tree into the work directory and applies the two timing patches to the copy. Then it builds the timing recorder and the soak binary (niced), records the layout's definitions for the Rust side (one seed, one turn, not timed), runs the two timed passes one after the other, runs the soak gate and prints the result. Exit 0 means the gate passed and a number was printed. Exit 1 means the gate failed and no number was printed.
+The script never writes to the spike checkout. It copies its `spike/` tree into the work directory and applies the two timing patches to the copy. Then it builds the timing recorder and the soak binary (niced), records the layout's definitions for the Rust side (one seed, one turn, not timed), runs the two timed passes one after the other, runs the soak gate and prints the result. For another layout (story 14), pass it as the fifth argument. It has to be a soak layout with no items and no creatures, because the Rust stubs only replay those and don't simulate them. Keep the turns at 100 or more, since the gate checks turns 25, 50 and 100. Exit 0 means the gate passed and a number was printed. Exit 1 means the gate failed and no number was printed.
 
 What the timing build adds to the spike's code (nothing else changes):
 
