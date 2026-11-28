@@ -144,3 +144,13 @@ Result: [fields-speed.md, the #18 section](fields-speed.md#repeat-on-the-benchma
 | comparison           | 0           | about 10 min     | about 55k        | load averages in `run.sh`; three timed soak pairs (about 1.5 min each, builds included); write-up; checks |
 
 The person spent no time on this ticket. The agent wall clock runs from about 17:52 to 18:12 CET. The token figures are estimates, because the agent can't read its own meter.
+
+## #27 Month-end note
+
+Result: [month-end.md](month-end.md). The go or no-go is the person's to record there.
+
+| kind of work   | human hours | agent wall clock | tokens (approx.) | what                                                                                              |
+| -------------- | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| month-end note | 0           | about 10 min     | about 90k        | reading the notes, spec, ADRs, log and results; summing the log by kind of work; the note; checks |
+
+The person has spent no time on this ticket so far. Reading the note and recording the go or no-go goes here once they have. The agent wall clock runs from about 18:07 to 18:17 CET. The token figure is an estimate, because the agent can't read its own meter. The month-end note is none of the month's five kinds of work, so the note's budget table leaves it out.
