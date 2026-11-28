@@ -21,7 +21,7 @@ mod soak {
         for (_, field_type, intensity, age, alive) in world.region.entries() {
             if alive {
                 by_type
-                    .entry(world.types.str_id(field_type))
+                    .entry(world.types.string_id(field_type))
                     .or_default()
                     .push((intensity, age));
             }
