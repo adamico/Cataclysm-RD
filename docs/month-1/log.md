@@ -155,7 +155,7 @@ Result: [month-end.md](month-end.md). The go or no-go is the person's to record 
 | -------------- | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
 | month-end note | 0           | about 10 min     | about 90k        | reading the notes, spec, ADRs, log and results; summing the log by kind of work; the note; checks |
 
-The person has spent no time on this ticket so far. Reading the note and recording the go or no-go goes here once they have. The agent wall clock runs from about 18:07 to 18:17 CET. The token figure is an estimate, because the agent can't read its own meter. The month-end note is none of the month's five kinds of work, so the note's budget table leaves it out.
+The person read the note, settled its decisions and recorded a go on 2026-11-28; that time is counted once, under #26. The agent wall clock runs from about 18:07 to 18:17 CET. The token figure is an estimate, because the agent can't read its own meter. The month-end note is none of the month's five kinds of work, so the note's budget table leaves it out.
 
 ## Review fixes
 
