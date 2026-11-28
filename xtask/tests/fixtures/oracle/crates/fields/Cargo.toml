@@ -1,0 +1,13 @@
+[package]
+name = "fields"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata.layer]
+name = "context"
+
+[[package.metadata.oracle.statistical-only]]
+rule = "Batch decay"
+reason = "An Approximation the Reference build can't turn off."
+mutants = ['crates/fields/src/batch\.rs:']

@@ -33,9 +33,7 @@ crate fields
     enum StackingType
     type Turns
   mod creatures (private)
-    fn creature_in_field
-    fn monster_in_field
-    fn player_in_field
+    fn creatures_in_fields
   mod field (private)
     struct Field
       fn add
@@ -68,12 +66,13 @@ crate fields
       fn radiation_hurt_damage_min
       fn set_age
       fn set_intensity
-  mod map_rules (private)
-    struct Emit
+  mod map_context (private)
     struct MapContext
       fn add_field
       fn get_field_intensity
       fn mod_field_intensity
+  mod map_rules (private)
+    struct Emit
     fn create_hot_air
     fn emit_field
     fn get_wind_blockers
@@ -112,6 +111,7 @@ crate fields
       fn push
       fn top
   mod replay_unit (private)
+    struct CreatureUnit
     struct ReplayUnit
   mod storage (private)
     struct LocalTile
@@ -128,4 +128,178 @@ crate fields
       fn new
       fn offset
       fn split
+```
+
+## Ports
+
+The traits this context needs its neighbours to implement (ADR 0006), without their docs.
+
+```rust
+pub trait SubmapStore {
+    fn fields(&self, submap: SubmapPosition) -> Option<&SubmapFields>;
+    fn fields_mut(&mut self, submap: SubmapPosition) -> Option<&mut SubmapFields>;
+    fn terrain(&self, submap: SubmapPosition, tile: LocalTile) -> TerrainId;
+    fn furniture(&self, submap: SubmapPosition, tile: LocalTile) -> FurnitureId;
+    fn set_terrain(
+        &mut self,
+        submap: SubmapPosition,
+        tile: LocalTile,
+        terrain: TerrainId,
+    );
+    fn set_furniture(
+        &mut self,
+        submap: SubmapPosition,
+        tile: LocalTile,
+        furniture: FurnitureId,
+    );
+    fn radiation(&self, submap: SubmapPosition, tile: LocalTile) -> i32;
+    fn set_radiation(&mut self, submap: SubmapPosition, tile: LocalTile, radiation: i32);
+    fn floor_cache(&self, submap: SubmapPosition, tile: LocalTile) -> bool;
+    fn mark_not_uniform(&mut self, submap: SubmapPosition);
+}
+
+pub trait BubbleCaches {
+    fn is_properly_requested(&self, submap: SubmapPosition) -> bool;
+    fn set_transparency_cache_dirty(&mut self, submap: SubmapPosition);
+    fn set_seen_cache_dirty(&mut self, submap: SubmapPosition);
+    fn field_added(&mut self, point: Tripoint, field_type: FieldTypeId);
+    fn field_removed(&mut self, point: Tripoint, field_type: FieldTypeId);
+}
+
+pub trait BubbleMap {
+    fn impassable(&self, point: Tripoint) -> bool;
+    fn permeable(&self, point: Tripoint) -> bool;
+    fn obstructed_by_vehicle_rotation(&self, from: Tripoint, to: Tripoint) -> bool;
+    fn rl_dist(&self, from: Tripoint, to: Tripoint) -> i32;
+    fn vehicle_at(&self, point: Tripoint) -> Option<VehicleTile>;
+}
+
+pub trait MapData {
+    fn terrain_has_flag(&self, terrain: TerrainId, flag: MapFlag) -> bool;
+    fn furniture_has_flag(&self, furniture: FurnitureId, flag: MapFlag) -> bool;
+    fn terrain_move_cost(&self, terrain: TerrainId) -> i32;
+    fn furniture_move_cost(&self, furniture: FurnitureId) -> i32;
+    fn pit_terrain(&self) -> TerrainId;
+    fn dirt_terrain(&self) -> TerrainId;
+    fn ash_furniture(&self) -> FurnitureId;
+    fn null_furniture(&self) -> FurnitureId;
+}
+
+pub trait Items {
+    fn count(&self, at: SubmapTile) -> usize;
+    fn weight_g(&self, at: SubmapTile, index: usize) -> i64;
+    fn burn(
+        &mut self,
+        at: SubmapTile,
+        index: usize,
+        fire: &mut FireData,
+        dice: &mut dyn Dice,
+    ) -> bool;
+    fn burnproducts(
+        &mut self,
+        at: SubmapTile,
+        index: usize,
+        burned_g: i64,
+    ) -> Vec<DetachedItem>;
+    fn take_removable_contents(
+        &mut self,
+        at: SubmapTile,
+        index: usize,
+    ) -> Vec<DetachedItem>;
+    fn erase(&mut self, at: SubmapTile, index: usize) -> DetachedItem;
+    fn push(&mut self, at: SubmapTile, item: DetachedItem);
+    fn flammable(&self, at: SubmapTile, index: usize) -> bool;
+    fn is_rock(&self, at: SubmapTile, index: usize) -> bool;
+    fn age(&self, at: SubmapTile, index: usize) -> Turns;
+    fn set_age_zero(&mut self, at: SubmapTile, index: usize);
+}
+
+pub trait Combat {
+    fn is_monster(&self, creature: CreatureId) -> bool;
+    fn is_character(&self, creature: CreatureId) -> bool;
+    fn is_avatar(&self, creature: CreatureId) -> bool;
+    fn pos(&self, creature: CreatureId) -> Tripoint;
+    fn in_vehicle(&self, creature: CreatureId) -> bool;
+    fn has_trait(&self, creature: CreatureId, trait_id: &str) -> bool;
+    fn has_active_bionic(&self, creature: CreatureId, bionic: &str) -> bool;
+    fn is_wearing(&self, creature: CreatureId, item_type: &str) -> bool;
+    fn worn_with_flag(&self, creature: CreatureId, flag: &str) -> bool;
+    fn is_on_ground(&self, creature: CreatureId) -> bool;
+    fn has_two_arms(&self, creature: CreatureId) -> bool;
+    fn is_electricity_immune(&self, creature: CreatureId) -> bool;
+    fn is_underwater(&self, creature: CreatureId) -> bool;
+    fn get_armor_type(
+        &self,
+        creature: CreatureId,
+        damage_type: DamageType,
+        body_part: &str,
+    ) -> i32;
+    fn get_armor_cut(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn get_env_resist(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn worn_coverage(&self, creature: CreatureId, body_part: &str) -> i32;
+    fn get_highest_category(&self, creature: CreatureId) -> String;
+    fn get_all_body_parts(&self, creature: CreatureId) -> Vec<String>;
+    fn get_random_body_part(
+        &mut self,
+        creature: CreatureId,
+        dice: &mut dyn Dice,
+    ) -> String;
+    fn is_immune_field(&self, creature: CreatureId, field_type: FieldTypeId) -> bool;
+    fn is_immune_effect(&self, creature: CreatureId, effect: &str) -> bool;
+    fn digging(&self, creature: CreatureId) -> bool;
+    fn digs(&self, creature: CreatureId) -> bool;
+    fn flies(&self, creature: CreatureId) -> bool;
+    fn has_monster_flag(&self, creature: CreatureId, flag: &str) -> bool;
+    fn made_of(&self, creature: CreatureId, material: &str) -> bool;
+    fn made_of_liquid(&self, creature: CreatureId) -> bool;
+    fn made_of_any(&self, creature: CreatureId, group: MaterialGroup) -> bool;
+    fn in_species(&self, creature: CreatureId, species: &str) -> bool;
+    fn deal_damage(
+        &mut self,
+        creature: CreatureId,
+        body_part: &str,
+        damage_type: DamageType,
+        amount: i32,
+        dice: &mut dyn Dice,
+    ) -> i32;
+    fn apply_damage(&mut self, creature: CreatureId, body_part: &str, amount: i32);
+    fn hurtall(&mut self, creature: CreatureId, amount: i32);
+    fn add_effect(
+        &mut self,
+        creature: CreatureId,
+        effect: &str,
+        duration: Turns,
+        body_part: Option<&str>,
+        intensity: i32,
+    );
+    fn add_env_effect(
+        &mut self,
+        creature: CreatureId,
+        effect: &str,
+        vector: &str,
+        strength: i32,
+        duration: Turns,
+        body_part: Option<&str>,
+        intensity: i32,
+        dice: &mut dyn Dice,
+    ) -> bool;
+    fn irradiate(
+        &mut self,
+        creature: CreatureId,
+        rads: f32,
+        dice: &mut dyn Dice,
+    ) -> bool;
+    fn mod_pain(&mut self, creature: CreatureId, amount: i32);
+    fn mod_moves(&mut self, creature: CreatureId, amount: i32);
+    fn check_dead_state(&mut self, creature: CreatureId);
+    fn teleport(&mut self, creature: CreatureId, dice: &mut dyn Dice);
+    fn make_fungus(&mut self, creature: CreatureId) -> bool;
+    fn message(
+        &mut self,
+        creature: Option<CreatureId>,
+        message_type: MessageType,
+        player: &str,
+        npc: Option<&str>,
+    );
+}
 ```

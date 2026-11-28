@@ -237,19 +237,12 @@ impl FieldType {
         clippy::expect_used,
         reason = "loading refuses a field type with no intensity levels"
     )]
-    #[expect(
-        clippy::cast_sign_loss,
-        reason = "the level is checked to be non-negative first"
-    )]
-    #[expect(
-        clippy::indexing_slicing,
-        reason = "the level is checked to be in range first"
-    )]
     pub fn level(&self, level: i32) -> &IntensityLevel {
-        if level < 0 || level as usize >= self.intensity_levels.len() {
-            return self.intensity_levels.last().expect("no intensity levels");
-        }
-        &self.intensity_levels[level as usize]
+        usize::try_from(level)
+            .ok()
+            .and_then(|index| self.intensity_levels.get(index))
+            .or_else(|| self.intensity_levels.last())
+            .expect("no intensity levels")
     }
     /// Whether it harms creatures at any intensity.
     pub fn is_dangerous(&self) -> bool {
@@ -264,16 +257,8 @@ impl FieldType {
         self.level(level).transparent
     }
     /// Its highest intensity.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "Content defines a handful of intensity levels"
-    )]
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "Content defines a handful of intensity levels"
-    )]
     pub fn max_intensity(&self) -> i32 {
-        self.intensity_levels.len() as i32
+        i32::try_from(self.intensity_levels.len()).unwrap_or(i32::MAX)
     }
 }
 
@@ -372,7 +357,7 @@ impl std::error::Error for LoadError {}
 const FIELD_TYPE: &str = "field_type";
 const FIELD_TYPE_FILE: &str = "json/field_type.json";
 
-fn err<T>(message: impl Into<String>) -> Result<T, LoadError> {
+fn load_error<T>(message: impl Into<String>) -> Result<T, LoadError> {
     Err(LoadError(message.into()))
 }
 
@@ -387,41 +372,28 @@ enum DurationJson {
     clippy::cast_possible_truncation,
     reason = "Content durations fit in turns"
 )]
-#[expect(
-    clippy::indexing_slicing,
-    reason = "token indices are checked against the token count, and the split is at a char boundary"
-)]
 fn parse_duration(duration: &DurationJson) -> Result<Turns, LoadError> {
     let text = match duration {
         DurationJson::Turns(turns) => return Ok(*turns as Turns),
         DurationJson::Text(text) => text,
     };
-    let tokens: Vec<&str> = text.split_whitespace().collect();
+    let bad_duration = || LoadError(format!("bad duration '{text}'"));
+    let mut tokens = text.split_whitespace();
     let mut total: i64 = 0;
-    let mut index = 0;
-    while index < tokens.len() {
-        let (number, unit) = match tokens[index].find(char::is_alphabetic) {
-            Some(split) if split > 0 => (&tokens[index][..split], &tokens[index][split..]),
-            _ => {
-                if index + 1 >= tokens.len() {
-                    return err(format!("bad duration '{text}'"));
-                }
-                index += 1;
-                (tokens[index - 1], tokens[index])
-            }
+    while let Some(token) = tokens.next() {
+        let (number, unit) = match token.find(char::is_alphabetic) {
+            Some(split) if split > 0 => token.split_at(split),
+            _ => (token, tokens.next().ok_or_else(bad_duration)?),
         };
-        let count: i64 = number
-            .parse()
-            .map_err(|_| LoadError(format!("bad duration '{text}'")))?;
+        let count: i64 = number.parse().map_err(|_| bad_duration())?;
         let multiplier = match unit {
             "turns" | "turn" | "t" | "seconds" | "second" | "s" => 1,
             "minutes" | "minute" | "m" => i64::from(MINUTES),
             "hours" | "hour" | "h" => i64::from(HOURS),
             "days" | "day" | "d" => i64::from(DAYS),
-            _ => return err(format!("bad duration unit '{unit}' in '{text}'")),
+            _ => return load_error(format!("bad duration unit '{unit}' in '{text}'")),
         };
         total += count * multiplier;
-        index += 1;
     }
     Ok(total as Turns)
 }
@@ -543,7 +515,7 @@ struct FieldTypeJson {
     immune_mtypes: Option<Vec<String>>,
 }
 
-struct Pending {
+struct UnresolvedFieldType {
     field_type: FieldType,
     wandering_field_id: String,
 }
@@ -661,7 +633,7 @@ fn load_level(
     })
 }
 
-fn load_one(object: &FieldTypeJson) -> Result<Pending, LoadError> {
+fn load_one(object: &FieldTypeJson) -> Result<UnresolvedFieldType, LoadError> {
     let id = object
         .id
         .as_deref()
@@ -672,7 +644,7 @@ fn load_one(object: &FieldTypeJson) -> Result<Pending, LoadError> {
         levels.push(load_level(id, level_object, previous)?);
     }
     if levels.is_empty() {
-        return err(format!("{id}: No intensity levels defined for field type"));
+        return load_error(format!("{id}: No intensity levels defined for field type"));
     }
     let immunity = object.immunity_data.clone().unwrap_or_default();
     let phase = match object.phase.as_deref() {
@@ -685,9 +657,9 @@ fn load_one(object: &FieldTypeJson) -> Result<Pending, LoadError> {
     let stacking_type = match object.stacking_type.as_deref() {
         None | Some("intensity") => StackingType::Intensity,
         Some("duration") => StackingType::Duration,
-        Some(other) => return err(format!("{id}: bad stacking_type {other}")),
+        Some(other) => return load_error(format!("{id}: bad stacking_type {other}")),
     };
-    Ok(Pending {
+    Ok(UnresolvedFieldType {
         field_type: FieldType {
             id: id.to_string(),
             legacy_enum_id: int(object.legacy_enum_id, -1),
@@ -744,21 +716,21 @@ impl FieldTypes {
         reason = "Content defines far fewer than 65536 field types"
     )]
     fn from_objects(objects: &[FieldTypeJson]) -> Result<Self, LoadError> {
-        let mut pending: Vec<Pending> = Vec::new();
+        let mut unresolved: Vec<UnresolvedFieldType> = Vec::new();
         let mut by_string_id: HashMap<String, FieldTypeId> = HashMap::new();
         for object in objects {
             let loaded = load_one(object)?;
             if by_string_id.contains_key(&loaded.field_type.id) {
-                return err(format!("duplicate field type {}", loaded.field_type.id));
+                return load_error(format!("duplicate field type {}", loaded.field_type.id));
             }
             by_string_id.insert(
                 loaded.field_type.id.clone(),
-                FieldTypeId(pending.len() as u16),
+                FieldTypeId(unresolved.len() as u16),
             );
-            pending.push(loaded);
+            unresolved.push(loaded);
         }
         if by_string_id.get("fd_null") != Some(&FieldTypeId(0)) {
-            return err("fd_null must be the first field type (int id 0)");
+            return load_error("fd_null must be the first field type (int id 0)");
         }
         let resolve = |name: &str| -> Result<FieldTypeId, LoadError> {
             by_string_id
@@ -766,8 +738,8 @@ impl FieldTypes {
                 .copied()
                 .ok_or(LoadError(format!("unknown field type {name}")))
         };
-        let mut types = Vec::with_capacity(pending.len());
-        for loaded in pending {
+        let mut types = Vec::with_capacity(unresolved.len());
+        for loaded in unresolved {
             let mut field_type = loaded.field_type;
             field_type.wandering_field = resolve(&loaded.wandering_field_id)?;
             types.push(field_type);

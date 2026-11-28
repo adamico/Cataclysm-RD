@@ -45,7 +45,8 @@ pub enum Event {
 /// key it is within the turn (from 0), and its draws and calls.
 #[derive(Clone, Debug)]
 pub struct RecordedUnit {
-    /// The unit's key: the text of a [`fields::ReplayUnit`].
+    /// The unit's key: the text of a [`fields::ReplayUnit`], or of a
+    /// [`fields::CreatureUnit`] in a creature case.
     pub key: String,
     /// Which occurrence of `key` in the turn this is, from 0.
     pub visit: u32,
@@ -58,8 +59,7 @@ pub struct RecordedUnit {
 pub struct RecordedTurn {
     /// The harness turn, from 1.
     pub turn: i32,
-    /// Draws and calls made outside any replay unit (all of a creature
-    /// case's), in BN's order.
+    /// Draws and calls made outside any replay unit, in BN's order.
     pub outside: Vec<Event>,
     /// The replay units BN ran, in BN's order.
     pub units: Vec<RecordedUnit>,
@@ -249,13 +249,16 @@ fn unit_key(object: &Object) -> Result<String, HarnessError> {
         )));
     };
     let field_type = text(object, "field");
-    Ok(fields::ReplayUnit {
+    let entry = fields::ReplayUnit {
         submap: fields::SubmapPosition { x, y, z },
         tile: fields::LocalTile::new(tile_x, tile_y),
         field_type: &field_type,
         turn: integer(object, "turn")?,
+    };
+    if object.contains_key("creature") && flag(object, "creature")? {
+        return Ok(fields::CreatureUnit { entry }.to_string());
     }
-    .to_string())
+    Ok(entry.to_string())
 }
 
 fn definition(object: &Object) -> Result<Definition, HarnessError> {

@@ -114,6 +114,101 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "monsters"
+version = "0.0.0"
+dependencies = [
+ "dice",
+ "thread-pool",
+]
+
+[[package]]
+name = "monsters-combat-stub"
+version = "0.0.0"
+dependencies = [
+ "dice",
+ "monsters",
+]
+
+[[package]]
+name = "monsters-fields-stub"
+version = "0.0.0"
+dependencies = [
+ "dice",
+ "monsters",
+]
+
+[[package]]
+name = "monsters-harness"
+version = "0.0.0"
+dependencies = [
+ "dice",
+ "monsters",
+ "monsters-combat-stub",
+ "monsters-fields-stub",
+ "monsters-npc-society-stub",
+ "monsters-perception-stub",
+ "monsters-reality-bubble-stub",
+ "monsters-scripting-stub",
+ "monsters-specials-stub",
+ "monsters-world-generation-stub",
+ "thread-pool",
+]
+
+[[package]]
+name = "monsters-npc-society-stub"
+version = "0.0.0"
+dependencies = [
+ "monsters",
+]
+
+[[package]]
+name = "monsters-perception-stub"
+version = "0.0.0"
+dependencies = [
+ "monsters",
+]
+
+[[package]]
+name = "monsters-reality-bubble-stub"
+version = "0.0.0"
+dependencies = [
+ "dice",
+ "monsters",
+]
+
+[[package]]
+name = "monsters-scripting-stub"
+version = "0.0.0"
+dependencies = [
+ "monsters",
+]
+
+[[package]]
+name = "monsters-specials-stub"
+version = "0.0.0"
+dependencies = [
+ "dice",
+ "monsters",
+]
+
+[[package]]
+name = "monsters-world-generation-stub"
+version = "0.0.0"
+dependencies = [
+ "monsters",
+]
+
+[[package]]
+name = "prettyplease"
+version = "0.2.37"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
+dependencies = [
+ "proc-macro2",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -245,6 +340,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "thread-pool"
+version = "0.0.0"
+dependencies = [
+ "dice",
+]
+
+[[package]]
 name = "toml"
 version = "0.8.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -305,6 +407,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "cargo_metadata",
+ "prettyplease",
  "proc-macro2",
  "serde_json",
  "syn 2.0.119",

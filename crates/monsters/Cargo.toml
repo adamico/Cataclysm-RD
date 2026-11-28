@@ -1,0 +1,15 @@
+[package]
+name = "monsters"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "context"
+
+[dependencies]
+dice = { path = "../dice" }
+thread-pool = { path = "../thread-pool" }
+
+[lints]
+workspace = true

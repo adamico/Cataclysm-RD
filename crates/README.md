@@ -5,7 +5,8 @@ Every crate here is a **deep module**: a lot of behaviour behind a small interfa
 ```text
 crates/<name>/
   Cargo.toml       [package.metadata.layer] name = "<layer>"; [lints] workspace = true
-  INTERFACE.md     generated: the crate's pub items (cargo xtask interface)
+  INTERFACE.md     generated: the crate's pub items and Port traits (cargo xtask interface)
+  COVERAGE.md      a context's: generated from a full mutation run (cargo xtask coverage)
   src/
     lib.rs         the entry point: `mod` declarations and `pub use` of the interface
     <impl>.rs      private modules (`mod impl;`), free to use each other
@@ -19,9 +20,11 @@ crates/<name>/
 
 **Module dependencies flow one way.** Within a crate, when module `a` uses something in `b`, `b` stays out of `a`. That includes `lib.rs`: modules it re-exports from take nothing from `lib.rs`, so shared types get a module of their own. Bring other modules' items in with `use` declarations: the cycle check sees `use` declarations and signatures, not `crate::a::f()` written inside a function body. Every `.rs` file under `src/` is declared by a `mod`. `cargo xtask check-modules` checks both.
 
-**Crates depend along the layer table.** Each crate names its layer in `[package.metadata.layer]`. The table in the root `Cargo.toml` (`[workspace.metadata.layers]`) lists, for each layer, the layers it may depend on (its own name included, if crates in one layer may depend on each other) and the external crates it may use. `cargo xtask check-layers` fails on any other normal or build dependency; dev-dependencies are free. A layer's `disallowed-types` (for example `serde_json::Value`) reach Clippy through a `clippy.toml` that `cargo xtask clippy-config` generates in each of its crates; change the root `clippy.toml` or the layer table, and the generated files follow. Cargo itself forbids cycles between crates.
+**Crates depend along the layer table.** Each crate names its layer in `[package.metadata.layer]`. The table in the root `Cargo.toml` (`[workspace.metadata.layers]`) lists, for each layer, the layers it may depend on (its own name included, if crates in one layer may depend on each other) and the external crates it may use. `cargo xtask check-layers` fails on any other normal or build dependency; dev-dependencies are free. A layer's `disallowed-types` (for example `serde_json::Value`) reach Clippy through a `clippy.toml` that `cargo xtask clippy-config` generates in each of its crates; change the root `clippy.toml` or the layer table, and the generated files follow. Cargo itself forbids cycles between crates. `xtask/tests/` runs these checks on deliberate violations in `xtask/tests/fixtures/`, so a check that stops failing fails the tests.
 
-**The interface page is committed and fresh.** Each crate's `INTERFACE.md` lists its `pub` items, generated from `cargo modules structure`, so interface changes show up in review diffs. After changing the interface, run `cargo xtask interface` and commit the result; CI fails on a stale page.
+**The interface page is committed and fresh.** Each crate's `INTERFACE.md` lists its `pub` items, generated from `cargo modules structure`, and, for a crate with a `ports` module, the signatures of its Port traits, so interface changes show up in review diffs. After changing the interface, run `cargo xtask interface` and commit the result; CI fails on a stale page.
+
+**A context is covered when the mutation gate says so** ([ADR 0004](../docs/adr/0004-replay-recorded-draws.md)). `cargo mutants` changes constants and comparisons in a context, and some replay test must fail; `.cargo/mutants.toml` says what is mutated and which tests run. Pull requests mutate only their diff; the full run is nightly and at milestones, and never in the pre-commit hook. A mutant may be excluded (`exclude_re`) only if a rule on the context's statistical-only list in its `Cargo.toml` (`[package.metadata.oracle]`) names the same pattern: `cargo xtask check-oracle` fails otherwise. `cargo xtask coverage mutants.out` writes the context's `COVERAGE.md` from a full run: its rules as replayed, not replayed (a mutant survived), statistical-only or stubbed (behind a Port). Commit it at milestones; CI also writes it into the nightly run's summary.
 
 **Rustdoc is the only comment, and it documents the interface.** Under `src/`, write `///` and `//!` only: `cargo xtask check-comments` fails on `//` and `/* */`. Say what a comment would say through a name, or in the rustdoc of the public item it explains. Every public item has rustdoc (`missing_docs`), every crate has a `//!`, each `tests/*.rs` included, and `cargo xtask check-docs` fails rustdoc on any item that isn't `pub`.
 

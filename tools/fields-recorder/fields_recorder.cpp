@@ -78,23 +78,38 @@ const dimension_id SPIKE_DIM( "spike_fields" );
 // Region origin, in absolute submap coordinates.
 const tripoint_abs_sm ORIGIN{ 200, 200, 0 };
 
-// ---- replay units (issue #20) -------------------------------------------------
+// ---- replay units (issues #20, #21) ------------------------------------------
 // Fields' replay unit is one field entry on one tile in one turn. BN's
 // per-entry loop in process_fields_in_submap() starts each entry with
 //     auto cur_fd_type_id = cur.get_field_type();      (map_field.cpp:1045)
 // field_entry::get_field_type() is defined in field.cpp, so the call crosses
 // object files and build.sh wraps it (-Wl,--wrap). The wrapper opens a unit
-// only when it returns to that one call site, whose address build.sh finds
-// with gdb after linking and writes to <recorder>.unit-site.
-uintptr_t unit_site = 0;
+// only when it returns to one of the unit sites, whose addresses build.sh
+// finds with gdb after linking and writes to <recorder>.unit-site, one
+// `<address> <kind>` per line:
+//   area      the per-entry loop of process_fields_in_submap (line 1045);
+//   creature  the per-entry loops of player_in_field, creature_in_field and
+//             monster_in_field (lines 202, 556, 605), which start each live
+//             entry on a Creature's tile with get_field_type() (issue #21).
+struct unit_site_t {
+    uintptr_t pc;
+    bool creature;
+};
+std::vector<unit_site_t> unit_sites;
 // The submap the recorder is processing, and where it is.
 const submap *unit_submap = nullptr;
 tripoint_abs_sm unit_submap_pos;
-// Units seen this turn: BN's field cache can list a tile twice, so one key can
-// recur within a turn; `visit` numbers its occurrences from 0.
+// The monster of a creature case while BN runs creature_in_field on it, and
+// where it stood when the call started (a fatigue field can teleport it
+// before the loop is over).
+const Creature *unit_creature = nullptr;
+tripoint_bub_ms unit_creature_start;
+// Units seen this turn: BN's field cache can list a tile twice, and a
+// creature's tile is visited by two loops, so one key can recur within a
+// turn; `visit` numbers its occurrences from 0.
 std::map<std::string, int> unit_visits;
 
-void read_unit_site()
+void read_unit_sites()
 {
     char exe[4096];
     const ssize_t n = readlink( "/proc/self/exe", exe, sizeof( exe ) - 1 );
@@ -105,10 +120,16 @@ void read_unit_site()
     const std::string path = std::string( exe ) + ".unit-site";
     std::ifstream in( path );
     std::string hex;
-    if( !( in >> hex ) ) {
-        throw std::runtime_error( "no replay unit site: " + path + " (written by build.sh)" );
+    std::string kind;
+    while( in >> hex >> kind ) {
+        if( kind != "area" && kind != "creature" ) {
+            throw std::runtime_error( "unknown replay unit site kind " + kind + " in " + path );
+        }
+        unit_sites.push_back( { static_cast<uintptr_t>( std::stoull( hex, nullptr, 16 ) ), kind == "creature" } );
     }
-    unit_site = static_cast<uintptr_t>( std::stoull( hex, nullptr, 16 ) );
+    if( unit_sites.empty() ) {
+        throw std::runtime_error( "no replay unit sites: " + path + " (written by build.sh)" );
+    }
 }
 
 struct layout {
@@ -672,8 +693,13 @@ int run_bubble( const layout &L, const std::vector<unsigned> &seeds, int turns,
             if( record ) {
                 draw_recorder::mark( "turn", "\"turn\":" + std::to_string( t ) );
             }
+            unit_visits.clear();
             if( !z->is_dead() ) {
+                unit_creature = z;
+                unit_creature_start = z->bub_pos();
                 m.creature_in_field( *z );
+                unit_creature = nullptr;
+                draw_recorder::leave_unit();
             }
             calendar::turn += 1_turns;
             if( record ) {
@@ -746,8 +772,8 @@ int run( std::vector<std::string> args )
         }
     }
     const layout L = read_layout( layout_path );
-    if( record && L.mons.empty() ) {
-        read_unit_site();
+    if( record ) {
+        read_unit_sites();
     }
     init_headless( bn_dir, user_dir );
     assure_dir_exist( out_dir );
@@ -989,7 +1015,43 @@ extern "C" field_type_id __wrap__ZNK11field_entry14get_field_typeEv( const field
     const field_type_id type = __real__ZNK11field_entry14get_field_typeEv( self );
     const uintptr_t pc = reinterpret_cast<uintptr_t>( __builtin_return_address( 0 ) ) -
                          reinterpret_cast<uintptr_t>( &__executable_start );
-    if( unit_site == 0 || pc != unit_site || unit_submap == nullptr || !draw_recorder::active() ) {
+    const auto site = std::find_if( unit_sites.begin(), unit_sites.end(), [pc]( const unit_site_t &s ) {
+        return s.pc == pc;
+    } );
+    if( site == unit_sites.end() || !draw_recorder::active() ) {
+        return type;
+    }
+    const std::string turn = ",\"turn\":" + std::to_string( to_turns<int>( calendar::turn - calendar::turn_zero ) );
+    if( site->creature ) {
+        if( unit_creature == nullptr ) {
+            std::fprintf( stderr, "fields_recorder: a creature unit site ran outside a creature case\n" );
+            std::abort();
+        }
+        // The entry is on the creature's tile, now or where the call started.
+        map &m = get_map();
+        for( const tripoint_bub_ms &p : { unit_creature->bub_pos(), unit_creature_start } ) {
+            for( const auto &kv : m.field_at( p ) ) {
+                if( &kv.second != self ) {
+                    continue;
+                }
+                // The Rust harness lays the area out from submap ORIGIN, as in
+                // Fields cases: absolute map squares from the layout tile.
+                const int ax = ORIGIN.x() * SEEX + ( p.x() - BUB0.x() );
+                const int ay = ORIGIN.y() * SEEY + ( p.y() - BUB0.y() );
+                const std::string key =
+                    "\"creature\":true,\"submap\":[" + std::to_string( ax / SEEX ) + "," +
+                    std::to_string( ay / SEEY ) + "," + std::to_string( ORIGIN.z() + p.z() ) +
+                    "],\"tile\":[" + std::to_string( ax % SEEX ) + "," + std::to_string( ay % SEEY ) +
+                    "],\"field\":" + quote( type.id().str() ) + turn;
+                const int visit = unit_visits[key]++;
+                draw_recorder::enter_unit( key + ",\"visit\":" + std::to_string( visit ) );
+                return type;
+            }
+        }
+        std::fprintf( stderr, "fields_recorder: the entry BN is processing is not on the creature's tile\n" );
+        std::abort();
+    }
+    if( unit_submap == nullptr ) {
         return type;
     }
     for( int x = 0; x < SEEX; ++x ) {
@@ -1002,8 +1064,7 @@ extern "C" field_type_id __wrap__ZNK11field_entry14get_field_typeEv( const field
                     "\"submap\":[" + std::to_string( unit_submap_pos.x() ) + "," +
                     std::to_string( unit_submap_pos.y() ) + "," + std::to_string( unit_submap_pos.z() ) +
                     "],\"tile\":[" + std::to_string( x ) + "," + std::to_string( y ) + "],\"field\":" +
-                    quote( type.id().str() ) + ",\"turn\":" +
-                    std::to_string( to_turns<int>( calendar::turn - calendar::turn_zero ) );
+                    quote( type.id().str() ) + turn;
                 const int visit = unit_visits[key]++;
                 draw_recorder::enter_unit( key + ",\"visit\":" + std::to_string( visit ) );
                 return type;

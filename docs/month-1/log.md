@@ -65,6 +65,61 @@ Result: the recorder on main in [tools/fields-recorder](../../tools/fields-recor
 
 The person spent no time on this ticket. The agent wall clock runs from about 15:33 to 16:05 CET, with the re-recording inside it. The token figures are estimates: the agent can't read its own meter.
 
+## #22 Oracle and layering gates in CI
+
+Result: the `mutants` CI job and `.cargo/mutants.toml`, Fields' [COVERAGE.md](../../crates/fields/COVERAGE.md), the Ports section of its [INTERFACE.md](../../crates/fields/INTERFACE.md), and the fixture tests in `xtask/tests/`.
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                               |
+| -------------------- | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 45 min     | about 300k       | cargo-mutants set-up; `check-oracle`, `coverage` and the Ports page in xtask, test-first on fixture workspaces; layering fixtures; CI job; merge   |
+| harness and recorder | 0           | about 28 min     | (in the above)   | four full mutation runs on Fields (about 7 min each, 4 jobs), inside the wall clock above: a first look, the report, and a re-run after each merge |
+
+The person spent no time on this ticket. The gate fails today: of 1492 mutants (after merging #20's keyed replay), 582 survive and 4 time out, mostly in rules no recorded case reaches (`player_in_field`, the `map_rules` entry points, the heap Quirk). Only batch decay is listed as statistical-only. The token figure is an estimate.
+
+## #21 Run the creature cases through Fields' Creature-facing port
+
+Result: `fields::creatures_in_fields`, one pass of the fields over the **Creatures** in an area, is Fields' entry point for creatures, and the per-creature rules are private. All 17 creature layouts (the spec counted 7) are re-recorded from the Reference build with replay units on the creature's tile (`fields::CreatureUnit`), and their replay tests drive the pass. Draws and dumps equal the previous cases'.
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                |
+| -------------------- | ----------- | ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 12 min     | about 90k        | reading the notes, BN's creature loops and the recorder; creature unit sites in the recorder and `build.sh` (gdb), rebuild          |
+| harness and recorder | 0           | about 6 min      | about 10k        | re-recording the 17 creature layouts (4.8 min); checking their draws and dumps, and three area layouts, against the committed cases |
+| harness and recorder | 0           | about 10 min     | about 60k        | `creatures_in_fields`, `CreatureUnit`, the turn on `MapContext`; the harness's creature keys and replay test; docs, checks, merge   |
+
+The person spent no time on this ticket. The agent wall clock runs from about 15:50 to 16:20 CET. The token figures are estimates: the agent can't read its own meter.
+
+## #26 Monsters' interface, ports and skeleton slice
+
+Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with its eight Ports, a stub Adapter for each in its own `monsters-*-stub` crate, `monsters-harness` wiring them, and the thread-pool seam in [thread-pool](../../crates/thread-pool/INTERFACE.md).
+
+| kind of work    | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                   |
+| --------------- | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Monsters design | 0           | about 8 min      | about 100k       | reading ADR 0006 and 0007, the Monsters facts, the deep-module skill and Fields' Ports; deciding the Ports' signatures                 |
+| Monsters design | 0           | about 17 min     | about 150k       | test-first: thread-pool seam, Monsters' interface and Observables, the Ports, eight stubs, the harness's skeleton tests; checks, merge |
+
+The person has not yet read Monsters' interface page; their time for that goes here once they have. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.
+
+## #24 Refactor pass on Fields
+
+Result: Fields' creature rules are one rule per field over one walk of a tile's live entries; a submap pass is a sequence of named rules per field entry; adding and removing a field entry go through one step on the submap's fields; the hidden `map_rules` → `creatures` path call is now a visible, one-way module dependency (storage operations moved to `map_context.rs`). `#[expect]`s went from 43 to 25 (every `too_many_lines` is gone). No replay test, case or Port changed. The pass ran through the three roles twice: the first reviewer asked for the remaining add/remove duplication to be removed; the second approved.
+
+**The refactor figure.** Human hours 0; agent wall clock about 70 min (16:15 to 17:27 CET), about 960k tokens, of which the relay itself took 54 min and about 860k.
+
+| kind of work | human hours | agent wall clock | tokens (approx.) | what                                                                                                                       |
+| ------------ | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| refactor     | 0           | about 9 min      | about 40k        | conductor: reading the notes and the leftovers of #19 to #22; full baseline mutation run (6 min)                           |
+| refactor     | 0           | about 23 min     | 309k             | translator, round 1: the restructure (4 commits), plus a throwaway old-versus-new differential check that wasn't committed |
+| refactor     | 0           | about 10 min     | 156k             | test-writer, round 1: in-diff gate (4.3 min, 1070 mutants), classifying each survivor against the baseline                 |
+| refactor     | 0           | about 6 min      | 101k             | reviewer, round 1: changes (add/remove duplication) and escalation (the gate)                                              |
+| refactor     | 0           | about 4 min      | 103k             | translator, round 2: one add/remove step on `SubmapFields`, smaller duplicates                                             |
+| refactor     | 0           | about 3 min      | 111k             | test-writer, round 2: in-diff gate (22 s, 72 mutants), no new survivor                                                     |
+| refactor     | 0           | about 4 min      | 81k              | reviewer, round 2: approve                                                                                                 |
+| refactor     | 0           | about 9 min      | about 60k        | conductor: merge of `month-1`, final full mutation run (6 min), COVERAGE.md, log, checks                                   |
+
+The person spent no time on this ticket. The role sessions' tokens are the harness's counts; the conductor's are estimates.
+
+**The gate.** Full run at the start (a2b9bf1): 1495 mutants, 889 caught, 581 missed, 4 timeouts, 21 unviable. Full run at the end: 1357 mutants, 795 caught, 510 missed, 4 timeouts, 48 unviable. The refactor reshaped the code, so mutants were matched to the baseline by rule and mutated expression, not line. 13 survivors in round 1's diff have no exact baseline counterpart. The reviewer judged all 13 to be gaps that existed before in substance, and found none the translator could close with clean structure. 5 of them (sludge and dazzling flags, fungal haze) were caught at the baseline only because the mutation also broke the field-type check that the refactor moved into its own branch. The others are new names (`fire_immune`, `monster_in_fungal_haze`), the unobserved `has_fire` return, a character's vehicle Shelter, and the wander guard. Closing them needs new recorded layouts, which this pass didn't allow, so they are escalated to the person.
+
 ## #16 Profile the Reference build on a lab Benchmark save
 
 Result: [bench/](../../bench/README.md): `bench/profile.sh`, the `turn_bench` harness, the per-context attribution, and the proposed Benchmark save. The save awaits the person's approval.

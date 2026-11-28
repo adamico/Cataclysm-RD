@@ -1,0 +1,71 @@
+{
+  "outcomes": [
+    { "scenario": "Baseline", "summary": "Success" },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:5: replace spread_fire -> bool with true",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "spread_fire" }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:15: replace > with >= in spread_fire",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "spread_fire" }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:5: replace spread_fire -> bool with false",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "spread_fire" }
+        }
+      },
+      "summary": "Unviable"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:6:5: replace decay -> i32 with 0",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "decay" }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:6:15: replace - with + in decay",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "decay" }
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:6:15: replace - with / in decay",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "decay" }
+        }
+      },
+      "summary": "Timeout"
+    }
+  ]
+}

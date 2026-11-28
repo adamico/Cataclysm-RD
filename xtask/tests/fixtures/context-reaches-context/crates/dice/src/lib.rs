@@ -1,0 +1,1 @@
+//! The `dice` fixture crate.

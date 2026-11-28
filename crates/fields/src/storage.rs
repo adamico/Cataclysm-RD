@@ -1,3 +1,4 @@
+use crate::content::{FieldTypeId, FieldTypes, Turns};
 use crate::field::Field;
 
 /// Tiles across one submap.
@@ -163,5 +164,32 @@ impl SubmapFields {
     )]
     pub fn get_mut(&mut self, local: LocalTile) -> &mut Field {
         &mut self.tiles[Self::index(local)]
+    }
+    pub(crate) fn add_entry(
+        &mut self,
+        types: &FieldTypes,
+        local: LocalTile,
+        field_type: FieldTypeId,
+        intensity: i32,
+        age: Turns,
+    ) -> bool {
+        if !self.get_mut(local).add(types, field_type, intensity, age) {
+            return false;
+        }
+        self.field_count += 1;
+        self.field_cache.push(local);
+        true
+    }
+    pub(crate) fn remove_entry(
+        &mut self,
+        types: &FieldTypes,
+        local: LocalTile,
+        field_type: FieldTypeId,
+    ) -> bool {
+        if !self.get_mut(local).remove(types, field_type) {
+            return false;
+        }
+        self.field_count -= 1;
+        true
     }
 }

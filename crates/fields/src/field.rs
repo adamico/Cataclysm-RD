@@ -1,4 +1,4 @@
-use crate::content::{FieldTypeId, FieldTypes, Phase, StackingType, Turns};
+use crate::content::{FieldTypeId, FieldTypes, IntensityLevel, Phase, StackingType, Turns};
 use std::collections::BTreeMap;
 use std::ops::Bound;
 
@@ -70,58 +70,40 @@ impl FieldEntry {
         self.set_age(self.age + delta)
     }
 
+    pub(crate) fn level<'types>(&self, types: &'types FieldTypes) -> &'types IntensityLevel {
+        types.get(self.field_type).level(self.intensity - 1)
+    }
     /// The least extra radiation at this intensity.
     pub fn extra_radiation_min(&self, types: &FieldTypes) -> i32 {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .extra_radiation_min
+        self.level(types).extra_radiation_min
     }
     /// The most extra radiation at this intensity.
     pub fn extra_radiation_max(&self, types: &FieldTypes) -> i32 {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .extra_radiation_max
+        self.level(types).extra_radiation_max
     }
     /// The least radiation Harm at this intensity.
     pub fn radiation_hurt_damage_min(&self, types: &FieldTypes) -> i32 {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .radiation_hurt_damage_min
+        self.level(types).radiation_hurt_damage_min
     }
     /// The most radiation Harm at this intensity.
     pub fn radiation_hurt_damage_max(&self, types: &FieldTypes) -> i32 {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .radiation_hurt_damage_max
+        self.level(types).radiation_hurt_damage_max
     }
     /// The chance, at this intensity, that the entry grows one level.
     pub fn intensity_upgrade_chance(&self, types: &FieldTypes) -> i32 {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .intensity_upgrade_chance
+        self.level(types).intensity_upgrade_chance
     }
     /// How old the entry must be, at this intensity, before it may grow.
     pub fn intensity_upgrade_duration(&self, types: &FieldTypes) -> Turns {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .intensity_upgrade_duration
+        self.level(types).intensity_upgrade_duration
     }
     /// Its name at this intensity.
     pub fn name<'types>(&self, types: &'types FieldTypes) -> &'types str {
-        &types.get(self.field_type).level(self.intensity - 1).name
+        &self.level(types).name
     }
     /// The move cost it adds to its tile at this intensity.
     pub fn move_cost(&self, types: &FieldTypes) -> i32 {
-        types
-            .get(self.field_type)
-            .level(self.intensity - 1)
-            .move_cost
+        self.level(types).move_cost
     }
     /// Whether it may spread as a gas: alive, a gas, and with a spread chance.
     pub fn gas_can_spread(&self, types: &FieldTypes) -> bool {
@@ -191,11 +173,7 @@ impl Field {
             }
             return false;
         }
-        if !self.displayed.is_some()
-            || types.get(field_type).priority >= types.get(self.displayed).priority
-        {
-            self.displayed = field_type;
-        }
+        self.display_if_higher(types, field_type);
         self.entries
             .insert(field_type, FieldEntry::new(field_type, intensity, age));
         true
@@ -208,14 +186,18 @@ impl Field {
             return false;
         }
         self.displayed = FieldTypeId::NULL;
-        for key in self.entries.keys() {
-            if !self.displayed.is_some()
-                || types.get(*key).priority >= types.get(self.displayed).priority
-            {
-                self.displayed = *key;
-            }
+        for remaining in self.types() {
+            self.display_if_higher(types, remaining);
         }
         true
+    }
+
+    fn display_if_higher(&mut self, types: &FieldTypes, field_type: FieldTypeId) {
+        if !self.displayed.is_some()
+            || types.get(field_type).priority >= types.get(self.displayed).priority
+        {
+            self.displayed = field_type;
+        }
     }
 
     /// How many entries the tile holds, dead ones included.

@@ -75,22 +75,31 @@ done
 echo "[recorder] link fields_recorder"
 eval "$LINK_CMD"
 
-# Replay units (issue #20): the return address of the call that starts each
-# entry of BN's per-entry loop (fields_recorder.cpp, "replay units").
-UNIT_LINE=1045
-UNIT_SOURCE=$(sed -n "${UNIT_LINE}p" "$BN_SRC/src/map/map_field.cpp")
-[[ $UNIT_SOURCE == *"auto cur_fd_type_id = cur.get_field_type();"* ]] ||
-    { echo "map_field.cpp:$UNIT_LINE is not the per-entry get_field_type call" >&2; exit 1; }
-UNIT_INFO=$(gdb -batch -ex "info line map_field.cpp:$UNIT_LINE" "$OUT/fields_recorder" 2>/dev/null | grep "starts at address")
-UNIT_START=$(sed -E 's/.*starts at address (0x[0-9a-f]+).*/\1/' <<<"$UNIT_INFO")
-UNIT_END=$(sed -E 's/.*and ends at (0x[0-9a-f]+).*/\1/' <<<"$UNIT_INFO")
-UNIT_CALL=$(gdb -batch -ex "x/2i $UNIT_START" "$OUT/fields_recorder" 2>/dev/null)
-[[ $(head -n 1 <<<"$UNIT_CALL") == *"call"*"__wrap__ZNK11field_entry14get_field_typeEv"* ]] ||
-    { echo "map_field.cpp:$UNIT_LINE does not start with the wrapped call: $UNIT_CALL" >&2; exit 1; }
-[[ $(tail -n 1 <<<"$UNIT_CALL") == *"$UNIT_END"* ]] ||
-    { echo "map_field.cpp:$UNIT_LINE holds more than the call: $UNIT_CALL" >&2; exit 1; }
-echo "$UNIT_END" >"$OUT/fields_recorder.unit-site"
-echo "[recorder] replay unit site $UNIT_END"
+# Replay units (issues #20, #21): the return address of each call that starts
+# an entry of one of BN's per-entry loops (fields_recorder.cpp, "replay units"),
+# as `<address> <kind>` lines.
+unit_site() { # line kind expected-source
+    local line=$1 kind=$2 want=$3 source info start end call
+    source=$(sed -n "${line}p" "$BN_SRC/src/map/map_field.cpp")
+    [[ $source == *"$want"* ]] ||
+        { echo "map_field.cpp:$line is not the per-entry call '$want'" >&2; exit 1; }
+    info=$(gdb -batch -ex "info line map_field.cpp:$line" "$OUT/fields_recorder" 2>/dev/null | grep "starts at address")
+    start=$(sed -E 's/.*starts at address (0x[0-9a-f]+).*/\1/' <<<"$info")
+    end=$(sed -E 's/.*and ends at (0x[0-9a-f]+).*/\1/' <<<"$info")
+    # The line ends right after the wrapped call: at most a register move before it.
+    call=$(gdb -batch -ex "x/3i $start" "$OUT/fields_recorder" 2>/dev/null)
+    grep -E "^ *$start.*(call.*__wrap__ZNK11field_entry14get_field_typeEv|mov )" <<<"$call" >/dev/null ||
+        { echo "map_field.cpp:$line does not start with the wrapped call: $call" >&2; exit 1; }
+    grep -B1 -E "^ *$end" <<<"$call" | head -n 1 | grep "call.*__wrap__ZNK11field_entry14get_field_typeEv" >/dev/null ||
+        { echo "map_field.cpp:$line does not end right after the wrapped call: $call" >&2; exit 1; }
+    echo "$end $kind" >>"$OUT/fields_recorder.unit-site"
+    echo "[recorder] replay unit site $end ($kind, map_field.cpp:$line)"
+}
+: >"$OUT/fields_recorder.unit-site"
+unit_site 1045 area "auto cur_fd_type_id = cur.get_field_type();"
+unit_site 202 creature "const field_type_id ft = cur.get_field_type();"
+unit_site 556 creature "const field_type_id cur_field_id = cur_field_entry.get_field_type();"
+unit_site 605 creature "const field_type_id cur_field_type = cur.get_field_type();"
 
 # Proof that BN's rng.cpp did not sneak in: its object must not be on the link line,
 # and the recorder's marker symbol must be present.
