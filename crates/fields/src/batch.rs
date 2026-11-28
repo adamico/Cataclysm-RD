@@ -1,7 +1,7 @@
-use crate::content::FieldTypes;
+use crate::content::{FieldTypeId, FieldTypes};
 use crate::ports::SubmapStore;
 use crate::process::compact_field_cache;
-use crate::storage::SubmapPosition;
+use crate::storage::{LocalTile, SubmapFields, SubmapPosition};
 
 /// The opt-in switch for batch decay, an **Approximation** (ADR 0004).
 ///
@@ -38,14 +38,6 @@ pub fn compute_field_decay(
 /// Batch decay of the submap at `position` over `turns` unsimulated turns,
 /// when `mode` opts in. Fire is never batch-decayed, dead entries are left
 /// for the next pass, and nothing is drawn.
-///
-/// # Panics
-///
-/// When the store unloads the submap while the batch runs.
-#[expect(
-    clippy::unwrap_used,
-    reason = "the submap was loaded on entry, and each type walked is a key of its tile"
-)]
 pub fn batch_turns_field(
     mode: BatchDecay,
     types: &FieldTypes,
@@ -62,50 +54,44 @@ pub fn batch_turns_field(
     if turns <= 0 || submap.field_count == 0 {
         return;
     }
-    let positions = submap.field_cache.clone();
-    for local in positions {
-        let submap = store.fields_mut(position).unwrap();
+    for local in submap.field_cache.clone() {
         if !submap.get(local).displayed_field_type().is_some() {
             continue;
         }
         let mut next = submap.get(local).next_type(None);
         while let Some(field_type) = next {
-            let submap = store.fields_mut(position).unwrap();
-            let field = submap.get_mut(local);
-            let entry = field.entry_mut(field_type).unwrap();
-            if entry.is_alive() {
-                let definition = types.get(field_type);
-                if !definition.has_fire {
-                    if definition.half_life > 0 {
-                        let half_life = definition.half_life;
-                        let current_age = entry.age();
-                        let intensity = entry.intensity();
-                        let (drops, remaining_age) =
-                            compute_field_decay(intensity, half_life, current_age, turns);
-                        if drops > 0 {
-                            entry.set_intensity(types, intensity - drops);
-                            entry.set_age(remaining_age);
-                            if !entry.is_alive() {
-                                submap.field_count -= 1;
-                                let field = submap.get_mut(local);
-                                field.remove(types, field_type);
-                                next = field.next_type(Some(field_type));
-                                continue;
-                            }
-                        } else {
-                            entry.mod_age(turns);
-                        }
-                    } else {
-                        entry.mod_age(turns);
-                    }
-                }
-            }
-            next = store
-                .fields(position)
-                .unwrap()
-                .get(local)
-                .next_type(Some(field_type));
+            decay_entry(types, submap, local, field_type, turns);
+            next = submap.get(local).next_type(Some(field_type));
         }
     }
     compact_field_cache(store, position);
+}
+
+fn decay_entry(
+    types: &FieldTypes,
+    submap: &mut SubmapFields,
+    local: LocalTile,
+    field_type: FieldTypeId,
+    turns: i32,
+) {
+    let definition = types.get(field_type);
+    let Some(entry) = submap.get_mut(local).entry_mut(field_type) else {
+        return;
+    };
+    if !entry.is_alive() || definition.has_fire {
+        return;
+    }
+    let intensity = entry.intensity();
+    let (drops, remaining_age) =
+        compute_field_decay(intensity, definition.half_life, entry.age(), turns);
+    if drops <= 0 {
+        entry.mod_age(turns);
+        return;
+    }
+    entry.set_intensity(types, intensity - drops);
+    entry.set_age(remaining_age);
+    if !entry.is_alive() {
+        submap.field_count -= 1;
+        submap.get_mut(local).remove(types, field_type);
+    }
 }

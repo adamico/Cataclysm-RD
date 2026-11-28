@@ -235,8 +235,8 @@ fn content_effects(context: &mut MapContext<'_>, creature: CreatureId, shelter: 
         return;
     };
     let _ = walk_live_entries(context, here, |context, field_type| {
-        let intensity = context.entry_copy(here, field_type).intensity();
-        for effect in &types.get(field_type).level(intensity - 1).field_effects {
+        let entry = context.entry_copy(here, field_type);
+        for effect in &entry.level(types).field_effects {
             content_effect(context, creature, field_type, effect, shelter);
         }
         ControlFlow::Continue(())
@@ -620,10 +620,7 @@ fn character_irradiated(
     if entry.radiation_hurt_damage_min(types) <= 0 || radiation_proof {
         return;
     }
-    let message = &types
-        .get(field_type)
-        .level(entry.intensity() - 1)
-        .radiation_hurt_message;
+    let message = &entry.level(types).radiation_hurt_message;
     context.tell(character, MessageType::Bad, message, None);
     let damage = context.dice.rng(
         entry.radiation_hurt_damage_min(types),
