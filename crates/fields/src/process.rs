@@ -452,25 +452,28 @@ pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosi
                     if md.terrain_has_flag(terrain, MapFlag::Swimmable) {
                         context.mod_age(here, ty, 4 * MINUTES * tick_turns);
                     }
-                    let ci = context.intensity_of(here, ty);
+                    let fire_intensity = context.intensity_of(here, ty);
+                    let burns_surface_away = |dice: &mut dyn Dice| {
+                        fire_intensity > 1 && dice.one_in(200 - fire_intensity * 50)
+                    };
                     if tf(MapFlag::Flammable) {
-                        time_added += tick_duration * (5 - ci);
-                        if ci > 1 && context.dice.one_in(200 - ci * 50) {
+                        time_added += tick_duration * (5 - fire_intensity);
+                        if burns_surface_away(context.dice) {
                             context.store.set_terrain(pos, local, md.dirt_terrain());
                         }
                     } else if tf(MapFlag::FlammableHard) && context.dice.one_in(3) {
-                        time_added += tick_duration * (4 - ci);
-                        if ci > 1 && context.dice.one_in(200 - ci * 50) {
+                        time_added += tick_duration * (4 - fire_intensity);
+                        if burns_surface_away(context.dice) {
                             context.store.set_terrain(pos, local, md.dirt_terrain());
                         }
                     } else if md.terrain_has_flag(terrain, MapFlag::FlammableAsh) {
-                        time_added += tick_duration * (5 - ci);
-                        if ci > 1 && context.dice.one_in(200 - ci * 50) {
+                        time_added += tick_duration * (5 - fire_intensity);
+                        if burns_surface_away(context.dice) {
                             context.store.set_terrain(pos, local, md.dirt_terrain());
                         }
                     } else if md.furniture_has_flag(frn, MapFlag::FlammableAsh) {
-                        time_added += tick_duration * (5 - ci);
-                        if ci > 1 && context.dice.one_in(200 - ci * 50) {
+                        time_added += tick_duration * (5 - fire_intensity);
+                        if burns_surface_away(context.dice) {
                             context.store.set_furniture(pos, local, md.ash_furniture());
                         }
                     }
@@ -480,8 +483,8 @@ pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosi
                     let changed_age = context.age(here, ty);
                     context.set_age(here, ty, changed_age - time_added);
                 } else if can_burn {
-                    let ci = context.intensity_of(here, ty);
-                    context.mod_age(here, ty, 10 * ci * tick_turns);
+                    let fire_intensity = context.intensity_of(here, ty);
+                    context.mod_age(here, ty, 10 * fire_intensity * tick_turns);
                 }
 
                 if can_spread && pos.z < OVERMAP_HEIGHT && context.intensity_of(here, ty) == 3 {

@@ -6,14 +6,15 @@ use std::process::ExitCode;
 
 use rd_checks::{
     BnSymbols, Error, Finding, Vocabulary, Workspace, check_bn_provenance, check_quirks,
-    check_vocabulary,
+    check_roles, check_vocabulary, commits_in,
 };
 
-const USAGE: &str = "usage: rd-checks [--workspace DIR] [--repo DIR]";
+const USAGE: &str = "usage: rd-checks [--workspace DIR] [--repo DIR] [--roles REVISION-RANGE]";
 
 struct Paths {
     workspace: PathBuf,
     repo: PathBuf,
+    roles: Option<String>,
 }
 
 impl Paths {
@@ -21,12 +22,14 @@ impl Paths {
         let mut paths = Self {
             workspace: PathBuf::from("."),
             repo: PathBuf::from("."),
+            roles: None,
         };
         while let Some(flag) = args.next() {
-            let value = PathBuf::from(args.next()?);
+            let value = args.next()?;
             match flag.as_str() {
-                "--workspace" => paths.workspace = value,
-                "--repo" => paths.repo = value,
+                "--workspace" => paths.workspace = PathBuf::from(value),
+                "--repo" => paths.repo = PathBuf::from(value),
+                "--roles" => paths.roles = Some(value),
                 _ => return None,
             }
         }
@@ -67,6 +70,9 @@ fn run(paths: &Paths) -> Result<Vec<Finding>, Error> {
     let mut findings = check_bn_provenance(&workspace, &symbols)?;
     findings.extend(check_quirks(&workspace, &repo.join("docs/adr"))?);
     findings.extend(check_vocabulary(&workspace, &vocabulary)?);
+    if let Some(range) = &paths.roles {
+        findings.extend(check_roles(&commits_in(repo, range)?, &workspace, repo));
+    }
     Ok(findings)
 }
 

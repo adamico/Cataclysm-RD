@@ -11,6 +11,8 @@ pub enum Error {
     Parse(PathBuf, syn::Error),
     /// `cargo metadata` failed on the workspace.
     Metadata(cargo_metadata::Error),
+    /// A git command failed: its arguments, and why.
+    Git(String, String),
 }
 
 impl fmt::Display for Error {
@@ -19,6 +21,7 @@ impl fmt::Display for Error {
             Self::Read(path, error) => write!(formatter, "{}: {error}", path.display()),
             Self::Parse(path, error) => write!(formatter, "{}: {error}", path.display()),
             Self::Metadata(error) => write!(formatter, "cargo metadata: {error}"),
+            Self::Git(arguments, reason) => write!(formatter, "git {arguments}: {reason}"),
         }
     }
 }
