@@ -205,16 +205,18 @@ fn walk_live_entries<'context>(
     context: &mut MapContext<'context>,
     here: SubmapTile,
     mut rule: impl FnMut(&mut MapContext<'context>, FieldTypeId) -> ControlFlow<()>,
-) -> ControlFlow<()> {
+) -> bool {
     let mut next = context.next_entry(here, None);
     while let Some(field_type) = next {
         if context.entry_alive(here, field_type) {
             context.begin_creature_unit(here, field_type);
-            rule(context, field_type)?;
+            if rule(context, field_type).is_break() {
+                return false;
+            }
         }
         next = context.next_entry(here, Some(field_type));
     }
-    ControlFlow::Continue(())
+    true
 }
 
 fn character_shelter(context: &MapContext<'_>, character: CreatureId) -> Shelter {
@@ -234,7 +236,7 @@ fn content_effects(context: &mut MapContext<'_>, creature: CreatureId, shelter: 
     let Some(here) = context.tile(context.combat.pos(creature)) else {
         return;
     };
-    let _ = walk_live_entries(context, here, |context, field_type| {
+    walk_live_entries(context, here, |context, field_type| {
         let entry = context.entry_copy(here, field_type);
         for effect in &entry.level(types).field_effects {
             content_effect(context, creature, field_type, effect, shelter);
@@ -315,7 +317,7 @@ fn character_in_field(context: &mut MapContext<'_>, character: CreatureId, shelt
     let Some(here) = context.tile(context.combat.pos(character)) else {
         return;
     };
-    let _ = walk_live_entries(context, here, |context, field_type| {
+    walk_live_entries(context, here, |context, field_type| {
         character_in_entry(context, character, here, field_type, shelter);
         ControlFlow::Continue(())
     });
@@ -849,10 +851,10 @@ fn monster_in_field(context: &mut MapContext<'_>, monster: CreatureId) {
         return;
     };
     let mut damage = 0;
-    let walked = walk_live_entries(context, here, |context, field_type| {
+    let walked_every_entry = walk_live_entries(context, here, |context, field_type| {
         monster_in_entry(context, monster, here, field_type, &mut damage)
     });
-    if walked.is_continue() && damage > 0 {
+    if walked_every_entry && damage > 0 {
         context.combat.apply_damage(monster, "torso", damage);
         context.combat.check_dead_state(monster);
     }
