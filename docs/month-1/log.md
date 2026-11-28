@@ -16,9 +16,9 @@ The agent wall clock covers the whole ticket, both runs included. The token figu
 
 Result: [ADR 0007](../adr/0007-monsters-design.md), and **Plan** and **Arrival order** in the [Game glossary](../game/GLOSSARY.md).
 
-| kind of work    | human hours    | agent wall clock | tokens (approx.) | what                                                                         |
-| --------------- | -------------- | ---------------- | ---------------- | ---------------------------------------------------------------------------- |
-| Monsters design | not yet logged | about 7 min      | about 200k       | fact-finding in BN's monster turn, RNG, hordes and neighbours                |
-| Monsters design | not yet logged | about 20 min     | not measured     | grilling in three rounds (17 decisions), drafting the ADR and glossary terms |
+| kind of work    | human hours | agent wall clock | tokens (approx.) | what                                                                         |
+| --------------- | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------------------- |
+| Monsters design | 0           | about 7 min      | about 200k       | fact-finding in BN's monster turn, RNG, hordes and neighbours                |
+| Monsters design | about 0.3 h | about 20 min     | not measured     | grilling in three rounds (17 decisions), drafting the ADR and glossary terms |
 
-The person's hours for the grilling are still to be filled in.
+The person's hours come from the session's message timestamps, not a timer. The grilling ran from 14:04 to 14:26 UTC on 2026-11-28 (22 min elapsed). The person was reading and deciding for about 17 min of that: 4 min on round 1, 10 min on round 2, under 1 min on round 3, and 1 min reviewing the ADR. The rest was waiting on the fact-finding agent. All 17 recommendations were accepted as drafted.
