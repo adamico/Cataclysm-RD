@@ -30,7 +30,7 @@ pub use field::{Field, FieldEntry};
 pub use map_context::MapContext;
 pub use map_rules::{Emit, create_hot_air, emit_field, propagate_field, wind_blockers};
 pub use process::{
-    EIGHT_DIRECTIONS, SubmapContext, SubmapNotLoaded, compact_field_cache, process_fields_in_submap,
+    EIGHT_DIRECTIONS, SubmapContext, SubmapError, compact_field_cache, process_fields_in_submap,
 };
 pub use replay_unit::{CreatureUnit, ReplayUnit};
 pub use storage::{

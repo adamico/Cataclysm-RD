@@ -7,7 +7,7 @@ use dice::{BaselineDice, LoggingDice, SplitMix64};
 use fields::ports::DamageType;
 use fields::quirks::LibstdcxxPriorityQueue;
 use fields::{
-    BatchDecay, FieldTypeId, MINUTES, MapContext, StackingType, SubmapNotLoaded, SubmapPosition,
+    BatchDecay, FieldTypeId, MINUTES, MapContext, StackingType, SubmapError, SubmapPosition,
     Tripoint, batch_turns_field, compact_field_cache, creatures_in_fields, propagate_field,
 };
 use reality_bubble_stub::{ItemCall, StubBubbleMap, StubItem};
@@ -292,7 +292,7 @@ fn compacting_an_unloaded_submap_says_so() {
     let unloaded = SubmapPosition::new(-1, -1, 0);
     assert_eq!(
         compact_field_cache(&mut world.region, unloaded),
-        Err(SubmapNotLoaded(unloaded))
+        Err(SubmapError::NotLoaded(unloaded))
     );
     let loaded = world.region.row_major()[0];
     assert_eq!(compact_field_cache(&mut world.region, loaded), Ok(()));

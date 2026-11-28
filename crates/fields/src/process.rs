@@ -1141,9 +1141,12 @@ fn wander(context: &mut SubmapContext<'_>, entry: Entry, wandering_field: FieldT
     }
 }
 
-/// The submap asked for is not loaded.
+/// Why a rule could not work on a submap.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub struct SubmapNotLoaded(pub SubmapPosition);
+pub enum SubmapError {
+    /// The submap at this position is not loaded.
+    NotLoaded(SubmapPosition),
+}
 
 /// Drops tiles without a displayed field from the submap's field cache, and
 /// duplicates, in one pass that keeps the first occurrence of each tile.
@@ -1154,10 +1157,10 @@ pub struct SubmapNotLoaded(pub SubmapPosition);
 pub fn compact_field_cache(
     store: &mut dyn SubmapStore,
     position: SubmapPosition,
-) -> Result<(), SubmapNotLoaded> {
+) -> Result<(), SubmapError> {
     let submap = store
         .fields_mut(position)
-        .ok_or(SubmapNotLoaded(position))?;
+        .ok_or(SubmapError::NotLoaded(position))?;
     let mut seen = HashSet::new();
     let cache = std::mem::take(&mut submap.field_cache);
     submap.field_cache = cache
