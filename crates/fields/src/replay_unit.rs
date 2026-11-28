@@ -31,7 +31,7 @@ impl<'name> ReplayUnit<'name> {
         Self {
             submap: tile.submap,
             tile: tile.local,
-            field_type: types.str_id(field_type),
+            field_type: types.string_id(field_type),
             turn,
         }
     }

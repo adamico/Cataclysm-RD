@@ -666,7 +666,7 @@ impl BubbleMap for StubBubbleMap {
         clippy::cast_possible_truncation,
         reason = "the Baseline rounds the distance to int"
     )]
-    fn rl_dist(&self, from: Tripoint, to: Tripoint) -> i32 {
+    fn distance(&self, from: Tripoint, to: Tripoint) -> i32 {
         let dx = (from.x - to.x).abs();
         let dy = (from.y - to.y).abs();
         let dz = (from.z - to.z).abs();

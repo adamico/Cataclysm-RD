@@ -224,7 +224,7 @@ pub struct FieldType {
     /// Body parts, with the environmental resistance each needs for immunity.
     pub immunity_body_part_env_resistance: Vec<(String, i32)>,
     /// Monster types immune to it.
-    pub immune_mtypes: Vec<String>,
+    pub immune_monster_types: Vec<String>,
 }
 
 impl FieldType {
@@ -253,7 +253,7 @@ impl FieldType {
         self.intensity_levels.iter().all(|level| level.transparent)
     }
     /// Whether it can be seen through at `level`, counted from 0.
-    pub fn get_transparent(&self, level: i32) -> bool {
+    pub fn transparent_at(&self, level: i32) -> bool {
         self.level(level).transparent
     }
     /// Its highest intensity.
@@ -403,14 +403,17 @@ fn parse_duration(duration: &DurationJson) -> Result<Turns, LoadError> {
 #[serde(untagged)]
 enum TranslationJson {
     Plain(String),
-    Object { str: Option<String> },
+    Object {
+        #[serde(rename = "str")]
+        text: Option<String>,
+    },
 }
 
 impl TranslationJson {
     fn text(&self) -> String {
         match self {
             TranslationJson::Plain(text) => text.clone(),
-            TranslationJson::Object { str } => str.clone().unwrap_or_default(),
+            TranslationJson::Object { text } => text.clone().unwrap_or_default(),
         }
     }
 }
@@ -513,7 +516,8 @@ struct FieldTypeJson {
     wandering_field: Option<String>,
     stacking_type: Option<String>,
     immunity_data: Option<ImmunityJson>,
-    immune_mtypes: Option<Vec<String>>,
+    #[serde(rename = "immune_mtypes")]
+    immune_monster_types: Option<Vec<String>>,
 }
 
 struct UnresolvedFieldType {
@@ -689,7 +693,7 @@ fn load_one(object: &FieldTypeJson) -> Result<UnresolvedFieldType, LoadError> {
             immunity_body_part_env_resistance: immunity
                 .body_part_env_resistance
                 .unwrap_or_default(),
-            immune_mtypes: object.immune_mtypes.clone().unwrap_or_default(),
+            immune_monster_types: object.immune_monster_types.clone().unwrap_or_default(),
         },
         wandering_field_id: object
             .wandering_field
@@ -807,7 +811,7 @@ impl FieldTypes {
         self.int_ids.get(name).map(FieldTypeId)
     }
     /// The string id of `id`.
-    pub fn str_id(&self, id: FieldTypeId) -> &str {
+    pub fn string_id(&self, id: FieldTypeId) -> &str {
         &self.get(id).id
     }
 }

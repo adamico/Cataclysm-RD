@@ -293,98 +293,98 @@ fn check_comments(metadata: &Metadata) -> Outcome {
 
 fn plain_comment_lines(text: &str) -> Vec<usize> {
     let chars: Vec<char> = text.chars().collect();
-    let at = |pos: usize| chars.get(pos).copied().unwrap_or('\0');
+    let at = |here: usize| chars.get(here).copied().unwrap_or('\0');
     let mut found = Vec::new();
-    let mut pos = 0;
+    let mut here = 0;
     let mut line = 1;
-    while pos < chars.len() {
-        let current = at(pos);
-        let next = at(pos + 1);
+    while here < chars.len() {
+        let current = at(here);
+        let next = at(here + 1);
         if current == '\n' {
             line += 1;
-            pos += 1;
+            here += 1;
         } else if current == '/' && next == '/' {
-            let is_doc = at(pos + 2) == '!' || (at(pos + 2) == '/' && at(pos + 3) != '/');
+            let is_doc = at(here + 2) == '!' || (at(here + 2) == '/' && at(here + 3) != '/');
             if !is_doc {
                 found.push(line);
             }
-            while pos < chars.len() && at(pos) != '\n' {
-                pos += 1;
+            while here < chars.len() && at(here) != '\n' {
+                here += 1;
             }
         } else if current == '/' && next == '*' {
-            let third = at(pos + 2);
-            let fourth = at(pos + 3);
+            let third = at(here + 2);
+            let fourth = at(here + 3);
             let is_doc = third == '!' || (third == '*' && fourth != '*' && fourth != '/');
             if !is_doc {
                 found.push(line);
             }
-            pos += 2;
+            here += 2;
             let mut depth = 1;
-            while pos < chars.len() && depth > 0 {
-                match (at(pos), at(pos + 1)) {
+            while here < chars.len() && depth > 0 {
+                match (at(here), at(here + 1)) {
                     ('/', '*') => {
                         depth += 1;
-                        pos += 2;
+                        here += 2;
                     }
                     ('*', '/') => {
                         depth -= 1;
-                        pos += 2;
+                        here += 2;
                     }
                     ('\n', _) => {
                         line += 1;
-                        pos += 1;
+                        here += 1;
                     }
-                    _ => pos += 1,
+                    _ => here += 1,
                 }
             }
         } else if current.is_alphabetic() || current == '_' {
-            let start = pos;
-            while at(pos).is_alphanumeric() || at(pos) == '_' {
-                pos += 1;
+            let start = here;
+            while at(here).is_alphanumeric() || at(here) == '_' {
+                here += 1;
             }
-            let word: String = chars.get(start..pos).unwrap_or_default().iter().collect();
-            if matches!(word.as_str(), "r" | "br" | "cr") && matches!(at(pos), '"' | '#') {
+            let word: String = chars.get(start..here).unwrap_or_default().iter().collect();
+            if matches!(word.as_str(), "r" | "br" | "cr") && matches!(at(here), '"' | '#') {
                 let mut hashes = 0;
-                while at(pos + hashes) == '#' {
+                while at(here + hashes) == '#' {
                     hashes += 1;
                 }
-                if at(pos + hashes) == '"' {
-                    pos += hashes + 1;
-                    while pos < chars.len() {
-                        if at(pos) == '\n' {
+                if at(here + hashes) == '"' {
+                    here += hashes + 1;
+                    while here < chars.len() {
+                        if at(here) == '\n' {
                             line += 1;
                         }
-                        if at(pos) == '"' && (1..=hashes).all(|offset| at(pos + offset) == '#') {
-                            pos += hashes + 1;
+                        if at(here) == '"' && (1..=hashes).all(|offset| at(here + offset) == '#') {
+                            here += hashes + 1;
                             break;
                         }
-                        pos += 1;
+                        here += 1;
                     }
                 }
             }
         } else if current == '"' {
-            pos += 1;
-            while pos < chars.len() && at(pos) != '"' {
-                if at(pos) == '\n' {
+            here += 1;
+            while here < chars.len() && at(here) != '"' {
+                if at(here) == '\n' {
                     line += 1;
                 }
-                pos += if at(pos) == '\\' { 2 } else { 1 };
+                here += if at(here) == '\\' { 2 } else { 1 };
             }
-            pos += 1;
+            here += 1;
         } else if current == '\'' {
             if next == '\\' {
-                pos += 2;
-                while pos < chars.len() && at(pos) != '\'' {
-                    pos += 1;
+                here += 2;
+                while here < chars.len() && at(here) != '\'' {
+                    here += 1;
                 }
-                pos += 1;
-            } else if at(pos + 2) == '\'' {
-                pos += 3;
+                here += 1;
+            } else if at(here + 2) == '\'' {
+                here += 3;
             } else {
-                pos += 1;
+                here += 1;
             }
         } else {
-            pos += 1;
+            here += 1;
         }
     }
     found
@@ -1083,10 +1083,10 @@ fn path_back(edges: &BTreeMap<String, BTreeSet<String>>, start: &str) -> Option<
         for next in edges.get(node).into_iter().flatten() {
             if next == start {
                 let mut chain = vec![node];
-                let mut cursor = node;
-                while let Some(&before) = parent.get(cursor) {
+                let mut here = node;
+                while let Some(&before) = parent.get(here) {
                     chain.push(before);
-                    cursor = before;
+                    here = before;
                 }
                 let mut path = vec![start.to_owned()];
                 path.extend(

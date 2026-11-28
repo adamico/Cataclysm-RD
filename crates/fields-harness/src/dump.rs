@@ -28,7 +28,7 @@ pub fn snapshot(world: &World<'_>, seed: u64, turn: i32) -> String {
                 z,
                 y,
                 x,
-                name: world.types.str_id(field_type),
+                name: world.types.string_id(field_type),
                 intensity,
                 age,
                 alive,

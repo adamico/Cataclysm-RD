@@ -88,7 +88,7 @@ pub trait BubbleMap {
     fn obstructed_by_vehicle_rotation(&self, from: Tripoint, to: Tripoint) -> bool;
     /// The distance between two tiles, square or round depending on the
     /// game's distance option.
-    fn rl_dist(&self, from: Tripoint, to: Tripoint) -> i32;
+    fn distance(&self, from: Tripoint, to: Tripoint) -> i32;
     /// The vehicle part on the tile, if any.
     fn vehicle_at(&self, point: Tripoint) -> Option<VehicleTile>;
 }
@@ -259,7 +259,7 @@ pub trait Combat {
     /// Whether the creature is the player.
     fn is_avatar(&self, creature: CreatureId) -> bool;
     /// Where the creature is, in absolute map squares.
-    fn pos(&self, creature: CreatureId) -> Tripoint;
+    fn position(&self, creature: CreatureId) -> Tripoint;
     /// Whether the character is in a vehicle.
     fn in_vehicle(&self, creature: CreatureId) -> bool;
     /// Whether the character has a trait or mutation.

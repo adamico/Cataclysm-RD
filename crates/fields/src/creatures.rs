@@ -212,7 +212,7 @@ fn character_shelter(context: &MapContext<'_>, character: CreatureId) -> Shelter
     if !context.combat.in_vehicle(character) {
         return Shelter::default();
     }
-    let part = context.map.vehicle_at(context.combat.pos(character));
+    let part = context.map.vehicle_at(context.combat.position(character));
     Shelter {
         in_vehicle: true,
         inside_vehicle: part.is_some_and(|part| part.is_inside),
@@ -222,7 +222,7 @@ fn character_shelter(context: &MapContext<'_>, character: CreatureId) -> Shelter
 
 fn content_effects(context: &mut MapContext<'_>, creature: CreatureId, shelter: Shelter) {
     let types = context.types;
-    let Some(here) = context.tile(context.combat.pos(creature)) else {
+    let Some(here) = context.tile(context.combat.position(creature)) else {
         return;
     };
     walk_live_entries(context, here, |context, field_type| {
@@ -303,7 +303,7 @@ fn message_type(name: &str) -> MessageType {
 }
 
 fn character_in_field(context: &mut MapContext<'_>, character: CreatureId, shelter: Shelter) {
-    let Some(here) = context.tile(context.combat.pos(character)) else {
+    let Some(here) = context.tile(context.combat.position(character)) else {
         return;
     };
     walk_live_entries(context, here, |context, field_type| {
@@ -832,7 +832,7 @@ fn monster_in_field(context: &mut MapContext<'_>, monster: CreatureId) {
     if context.combat.digging(monster) {
         return;
     }
-    let position = context.combat.pos(monster);
+    let position = context.combat.position(monster);
     if context.map.vehicle_at(position).is_some() {
         return;
     }

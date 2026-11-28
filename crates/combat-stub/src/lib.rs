@@ -33,7 +33,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Clone, Debug, Default)]
 pub struct StubCreature {
     /// Where it stands.
-    pub pos: Tripoint,
+    pub position: Tripoint,
     /// A monster, else a character.
     pub monster: bool,
     /// The player's own character.
@@ -179,8 +179,8 @@ impl Combat for RecordingCombat {
     fn is_avatar(&self, id: CreatureId) -> bool {
         self.creature(id).avatar
     }
-    fn pos(&self, id: CreatureId) -> Tripoint {
-        self.creature(id).pos
+    fn position(&self, id: CreatureId) -> Tripoint {
+        self.creature(id).position
     }
     fn in_vehicle(&self, id: CreatureId) -> bool {
         self.creature(id).in_vehicle

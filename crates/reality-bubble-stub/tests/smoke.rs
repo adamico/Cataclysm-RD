@@ -100,7 +100,7 @@ fn loads_bn_field_types_in_load_order() {
     let types = types();
     assert_eq!(types.types.len(), 62);
     assert_eq!(types.known.null, FieldTypeId(0));
-    assert_eq!(types.str_id(types.known.fire), "fd_fire");
+    assert_eq!(types.string_id(types.known.fire), "fd_fire");
     assert!(
         types.known.fire < types.known.smoke,
         "std::map order follows int ids"
@@ -111,7 +111,7 @@ fn loads_bn_field_types_in_load_order() {
     assert!(fire.has_fire);
     assert_eq!(fire.max_intensity(), 3);
     assert_eq!(
-        types.str_id(types.get(types.known.gas_vent).wandering_field),
+        types.string_id(types.get(types.known.gas_vent).wandering_field),
         "fd_toxic_gas"
     );
     // "repeat last entry" levels inherit the previous level.
@@ -308,7 +308,7 @@ fn player_in_fire_crosses_to_combat() {
     let avatar = combat.add(
         1,
         StubCreature {
-            pos: tile,
+            position: tile,
             avatar: true,
             ..Default::default()
         },
@@ -353,7 +353,7 @@ fn monster_in_toxic_gas_takes_one_hit() {
     let monster = combat.add(
         2,
         StubCreature {
-            pos: tile,
+            position: tile,
             monster: true,
             ..Default::default()
         },

@@ -70,7 +70,7 @@ impl MapContext<'_> {
         }
         if hit_player
             && let Some(player) = self.player
-            && point == self.combat.pos(player)
+            && point == self.combat.position(player)
         {
             creature_in_field(self, player);
         }
@@ -99,10 +99,10 @@ pub fn create_hot_air(context: &mut MapContext<'_>, point: Tripoint, intensity: 
     }
 }
 
-/// The three tiles next to `pos` that block wind blowing from `wind_direction`
+/// The three tiles next to `position` that block wind blowing from `wind_direction`
 /// (in degrees). A negative direction gives three default points.
-pub fn get_wind_blockers(wind_direction: i32, pos: Tripoint) -> (Tripoint, Tripoint, Tripoint) {
-    let neighbour = |(offset_x, offset_y): (i32, i32)| pos.offset(offset_x, offset_y);
+pub fn wind_blockers(wind_direction: i32, position: Tripoint) -> (Tripoint, Tripoint, Tripoint) {
+    let neighbour = |(offset_x, offset_y): (i32, i32)| position.offset(offset_x, offset_y);
     WIND_BLOCKERS
         .iter()
         .find(|(threshold, _)| wind_direction >= *threshold)
@@ -111,7 +111,7 @@ pub fn get_wind_blockers(wind_direction: i32, pos: Tripoint) -> (Tripoint, Tripo
         })
 }
 
-/// Lets an emitter put out its field at `pos`, with its chance scaled by
+/// Lets an emitter put out its field at `position`, with its chance scaled by
 /// `multiplier`. A chance over 100 emits more field instead.
 #[expect(
     clippy::cast_precision_loss,
@@ -119,7 +119,7 @@ pub fn get_wind_blockers(wind_direction: i32, pos: Tripoint) -> (Tripoint, Tripo
 )]
 pub fn emit_field(
     context: &mut MapContext<'_>,
-    pos: Tripoint,
+    position: Tripoint,
     emitter: Option<&Emit>,
     multiplier: f32,
 ) {
@@ -133,7 +133,13 @@ pub fn emit_field(
         } else {
             emitter.quantity
         };
-        propagate_field(context, pos, emitter.field, quantity, emitter.intensity);
+        propagate_field(
+            context,
+            position,
+            emitter.field,
+            quantity,
+            emitter.intensity,
+        );
     }
 }
 
@@ -218,7 +224,7 @@ pub fn propagate_field(
                 }
                 if !context.map.obstructed_by_vehicle_rotation(blast, neighbour) {
                     open.push(QueuedTile {
-                        distance: context.map.rl_dist(center, neighbour),
+                        distance: context.map.distance(center, neighbour),
                         point: neighbour,
                     });
                 }

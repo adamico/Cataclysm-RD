@@ -28,7 +28,7 @@ pub use content::{
 pub use creatures::creatures_in_fields;
 pub use field::{Field, FieldEntry};
 pub use map_context::MapContext;
-pub use map_rules::{Emit, create_hot_air, emit_field, get_wind_blockers, propagate_field};
+pub use map_rules::{Emit, create_hot_air, emit_field, propagate_field, wind_blockers};
 pub use process::{
     EIGHT_DIRECTIONS, SubmapContext, SubmapNotLoaded, compact_field_cache, process_fields_in_submap,
 };

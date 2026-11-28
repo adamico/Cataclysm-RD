@@ -62,7 +62,7 @@ pub fn stub_from_definition(definition: &Value, position: Tripoint) -> StubCreat
             .unwrap_or(false)
     };
     StubCreature {
-        pos: position,
+        position,
         monster: flag("monster"),
         flies: flag("flies"),
         digs: flag("digs"),
@@ -133,8 +133,8 @@ impl Combat for ReplayCombat<'_, '_> {
     fn is_avatar(&self, creature: CreatureId) -> bool {
         self.inner.is_avatar(creature)
     }
-    fn pos(&self, creature: CreatureId) -> Tripoint {
-        self.inner.pos(creature)
+    fn position(&self, creature: CreatureId) -> Tripoint {
+        self.inner.position(creature)
     }
     fn in_vehicle(&self, creature: CreatureId) -> bool {
         self.inner.in_vehicle(creature)
@@ -195,9 +195,10 @@ impl Combat for ReplayCombat<'_, '_> {
     }
     fn is_immune_field(&self, creature: CreatureId, field_type: FieldTypeId) -> bool {
         self.inner.creatures.get(&creature).is_some_and(|creature| {
-            creature
-                .tags
-                .contains(&format!("immune_field:{}", self.types.str_id(field_type)))
+            creature.tags.contains(&format!(
+                "immune_field:{}",
+                self.types.string_id(field_type)
+            ))
         })
     }
     fn is_immune_effect(&self, creature: CreatureId, effect: &str) -> bool {
@@ -327,7 +328,7 @@ impl Combat for ReplayCombat<'_, '_> {
             .origin
             .offset(coordinate(call.ret("x")), coordinate(call.ret("y")));
         if let Some(creature) = self.inner.creatures.get_mut(&creature) {
-            creature.pos = landed;
+            creature.position = landed;
         }
     }
     fn make_fungus(&mut self, creature: CreatureId) -> bool {

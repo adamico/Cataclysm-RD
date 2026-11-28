@@ -355,7 +355,7 @@ impl SubmapContext<'_> {
     }
 }
 
-/// One pass over the fields of the submap at `pos`, in the order the
+/// One pass over the fields of the submap at `position`, in the order the
 /// submap's field cache lists its tiles and, on each tile, in field type id
 /// order. Returns whether any fire was alive when processed.
 ///
@@ -369,18 +369,21 @@ impl SubmapContext<'_> {
 ///
 /// A submap the store unloads during the pass is left as it is, and an entry
 /// that is gone when a rule reads it reads as intensity 0 and age 0.
-pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosition) -> bool {
-    let Some(submap) = context.store.fields(pos) else {
+pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, position: SubmapPosition) -> bool {
+    let Some(submap) = context.store.fields(position) else {
         return false;
     };
     if submap.field_count == 0 {
         return false;
     }
-    let in_bubble = context.caches.is_properly_requested(pos);
+    let in_bubble = context.caches.is_properly_requested(position);
     let field_positions: Vec<LocalTile> = submap.field_cache.clone();
     let mut has_fire = false;
     for local in field_positions {
-        let here = SubmapTile { submap: pos, local };
+        let here = SubmapTile {
+            submap: position,
+            local,
+        };
         let Some(field) = context.store.field(here) else {
             continue;
         };
@@ -396,10 +399,10 @@ pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosi
                 .store
                 .field(here)
                 .and_then(|field| field.next_type(Some(field_type)));
-            context.set_bubble_dirty(in_bubble, dirty_transparency_cache, pos);
+            context.set_bubble_dirty(in_bubble, dirty_transparency_cache, position);
         }
     }
-    let _left_alone_when_unloaded = compact_field_cache(context.store, pos);
+    let _left_alone_when_unloaded = compact_field_cache(context.store, position);
     has_fire
 }
 
@@ -422,7 +425,7 @@ fn process_entry(
     if !start.is_alive() {
         *dirty_transparency_cache |= field_type.dirty_transparency_cache
             || !field_type.is_transparent()
-            || !field_type.get_transparent(start.intensity() - 1);
+            || !field_type.transparent_at(start.intensity() - 1);
         context.remove_entry(entry);
         return false;
     }
@@ -1147,12 +1150,14 @@ pub struct SubmapNotLoaded(pub SubmapPosition);
 ///
 /// # Errors
 ///
-/// When the submap at `pos` is not loaded: there is no cache to compact.
+/// When the submap at `position` is not loaded: there is no cache to compact.
 pub fn compact_field_cache(
     store: &mut dyn SubmapStore,
-    pos: SubmapPosition,
+    position: SubmapPosition,
 ) -> Result<(), SubmapNotLoaded> {
-    let submap = store.fields_mut(pos).ok_or(SubmapNotLoaded(pos))?;
+    let submap = store
+        .fields_mut(position)
+        .ok_or(SubmapNotLoaded(position))?;
     let mut seen = HashSet::new();
     let cache = std::mem::take(&mut submap.field_cache);
     submap.field_cache = cache
