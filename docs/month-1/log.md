@@ -87,3 +87,14 @@ Result: `fields::creatures_in_fields`, one pass of the fields over the **Creatur
 | harness and recorder | 0           | about 10 min     | about 60k        | `creatures_in_fields`, `CreatureUnit`, the turn on `MapContext`; the harness's creature keys and replay test; docs, checks, merge   |
 
 The person spent no time on this ticket. The agent wall clock runs from about 15:50 to 16:20 CET. The token figures are estimates: the agent can't read its own meter.
+
+## #26 Monsters' interface, ports and skeleton slice
+
+Result: the [monsters](../../crates/monsters/INTERFACE.md) context crate with its eight Ports, a stub Adapter for each in its own `monsters-*-stub` crate, `monsters-harness` wiring them, and the thread-pool seam in [thread-pool](../../crates/thread-pool/INTERFACE.md).
+
+| kind of work    | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                   |
+| --------------- | ----------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Monsters design | 0           | about 8 min      | about 100k       | reading ADR 0006 and 0007, the Monsters facts, the deep-module skill and Fields' Ports; deciding the Ports' signatures                 |
+| Monsters design | 0           | about 17 min     | about 150k       | test-first: thread-pool seam, Monsters' interface and Observables, the Ports, eight stubs, the harness's skeleton tests; checks, merge |
+
+The person has not yet read Monsters' interface page; their time for that goes here once they have. The agent wall clock runs from about 16:10 to 16:35 CET. The token figures are estimates: the agent can't read its own meter.

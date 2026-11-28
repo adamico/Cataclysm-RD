@@ -1,0 +1,26 @@
+[package]
+name = "monsters-harness"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "app"
+
+[dependencies]
+dice = { path = "../dice" }
+monsters = { path = "../monsters" }
+monsters-combat-stub = { path = "../monsters-combat-stub" }
+monsters-fields-stub = { path = "../monsters-fields-stub" }
+monsters-npc-society-stub = { path = "../monsters-npc-society-stub" }
+monsters-perception-stub = { path = "../monsters-perception-stub" }
+monsters-reality-bubble-stub = { path = "../monsters-reality-bubble-stub" }
+monsters-scripting-stub = { path = "../monsters-scripting-stub" }
+monsters-specials-stub = { path = "../monsters-specials-stub" }
+monsters-world-generation-stub = { path = "../monsters-world-generation-stub" }
+
+[dev-dependencies]
+thread-pool = { path = "../thread-pool" }
+
+[lints]
+workspace = true
