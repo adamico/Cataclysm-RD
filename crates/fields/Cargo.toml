@@ -12,7 +12,13 @@ content = { path = "../content" }
 dice = { path = "../dice" }
 serde = { version = "1", features = ["derive"] }
 
-
+# Rules replay can't check exactly (ADR 0004). Each `mutants` pattern must also
+# be in `exclude_re` in .cargo/mutants.toml, and nothing else may be there:
+# `cargo xtask check-oracle` checks both ways. COVERAGE.md reports the list.
+[[package.metadata.oracle.statistical-only]]
+rule = "Batch decay"
+reason = "An Approximation behind `BatchDecay` (off by default). The Reference build can't turn it off, so it has no equivalence check, and no replay case reaches it."
+mutants = ['crates/fields/src/batch\.rs:']
 
 [lints]
 workspace = true

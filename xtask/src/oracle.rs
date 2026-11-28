@@ -1,0 +1,380 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use cargo_metadata::{Metadata, Package};
+use serde_json::Value;
+
+use crate::ports::port_traits;
+use crate::workspace::{crate_dir, layer_name, members, parse, read, rust_files};
+
+const MUTANTS_CONFIG: &str = ".cargo/mutants.toml";
+const COVERAGE_FILE: &str = "COVERAGE.md";
+const CONTEXT_LAYER: &str = "context";
+const OUTSIDE_ANY_FUNCTION: &str = "(outside any function)";
+
+struct StatisticalOnly {
+    rule: String,
+    reason: String,
+    mutants: Vec<String>,
+}
+
+fn statistical_only(package: &Package) -> Vec<StatisticalOnly> {
+    let entries = package
+        .metadata
+        .pointer("/oracle/statistical-only")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let text = |entry: &Value, key: &str| {
+        entry
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    entries
+        .iter()
+        .map(|entry| StatisticalOnly {
+            rule: text(entry, "rule"),
+            reason: text(entry, "reason"),
+            mutants: entry
+                .get("mutants")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+        })
+        .collect()
+}
+
+fn contexts(metadata: &Metadata) -> Vec<&Package> {
+    members(metadata)
+        .into_iter()
+        .filter(|package| layer_name(package) == Some(CONTEXT_LAYER))
+        .collect()
+}
+
+fn gate_exclusions(workspace_root: &Path) -> Result<Vec<String>, String> {
+    let path = workspace_root.join(MUTANTS_CONFIG);
+    let Ok(text) = fs::read_to_string(&path) else {
+        return Ok(Vec::new());
+    };
+    let config: toml::Table = text
+        .parse()
+        .map_err(|error| format!("could not parse {}: {error}", path.display()))?;
+    Ok(config
+        .get("exclude_re")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
+        .map(str::to_owned)
+        .collect())
+}
+
+pub(crate) fn check_oracle(metadata: &Metadata) -> Result<(), String> {
+    let excluded: BTreeSet<String> = gate_exclusions(metadata.workspace_root.as_std_path())?
+        .into_iter()
+        .collect();
+    let mut listed = BTreeSet::new();
+    let mut problems = Vec::new();
+    for package in contexts(metadata) {
+        for entry in statistical_only(package) {
+            if entry.rule.is_empty() || entry.reason.is_empty() {
+                problems.push(format!(
+                    "{}: a statistical-only entry needs a `rule` and a `reason`",
+                    package.name
+                ));
+            }
+            for pattern in entry.mutants {
+                if !excluded.contains(&pattern) {
+                    problems.push(format!(
+                        "{}: statistical-only rule `{}` lists `{pattern}`, but {MUTANTS_CONFIG} doesn't exclude it",
+                        package.name, entry.rule
+                    ));
+                }
+                listed.insert(pattern);
+            }
+        }
+    }
+    for pattern in excluded.difference(&listed) {
+        problems.push(format!(
+            "`{pattern}` is excluded from the mutation gate in {MUTANTS_CONFIG}, but is on no context's statistical-only list"
+        ));
+    }
+    if problems.is_empty() {
+        println!(
+            "{} mutation gate exclusions, each on a statistical-only list",
+            excluded.len()
+        );
+        Ok(())
+    } else {
+        Err(format!(
+            "mutation gate exclusions and statistical-only lists disagree (ADR 0004):\n  {}",
+            problems.join("\n  ")
+        ))
+    }
+}
+
+#[derive(Default)]
+struct Tally {
+    caught: usize,
+    missed: usize,
+    timeout: usize,
+    unviable: usize,
+    survivors: Vec<String>,
+}
+
+struct Outcome {
+    package: String,
+    file: String,
+    function: String,
+    name: String,
+    summary: String,
+}
+
+fn outcomes(mutants_out: &Path) -> Result<Vec<Outcome>, String> {
+    let path = mutants_out.join("outcomes.json");
+    let json: Value = serde_json::from_str(&read(&path)?)
+        .map_err(|error| format!("could not parse {}: {error}", path.display()))?;
+    let text = |value: Option<&Value>| value.and_then(Value::as_str).unwrap_or_default().to_owned();
+    Ok(json
+        .get("outcomes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|outcome| {
+            let mutant = outcome.pointer("/scenario/Mutant")?;
+            let function = text(mutant.pointer("/function/function_name"));
+            Some(Outcome {
+                package: text(mutant.get("package")),
+                file: text(mutant.get("file")),
+                function: if function.is_empty() {
+                    OUTSIDE_ANY_FUNCTION.to_owned()
+                } else {
+                    function
+                },
+                name: text(mutant.get("name")),
+                summary: text(outcome.get("summary")),
+            })
+        })
+        .collect())
+}
+
+pub(crate) fn coverage(metadata: &Metadata, mutants_out: &Path) -> Result<(), String> {
+    let all = outcomes(mutants_out)?;
+    let root = metadata.workspace_root.as_std_path();
+    for package in contexts(metadata) {
+        let src = crate_dir(package).join("src");
+        let src_prefix = src
+            .strip_prefix(root)
+            .map_or_else(|_| src.clone(), Path::to_path_buf);
+        let mut rules: BTreeMap<(String, String), Tally> = BTreeMap::new();
+        for outcome in all
+            .iter()
+            .filter(|outcome| outcome.package == package.name.as_str())
+        {
+            let file = Path::new(&outcome.file)
+                .strip_prefix(&src_prefix)
+                .map_or_else(|_| outcome.file.clone(), |path| path.display().to_string());
+            let tally = rules.entry((file, outcome.function.clone())).or_default();
+            match outcome.summary.as_str() {
+                "CaughtMutant" => tally.caught += 1,
+                "MissedMutant" => {
+                    tally.missed += 1;
+                    tally.survivors.push(outcome.name.clone());
+                }
+                "Timeout" => {
+                    tally.timeout += 1;
+                    tally.survivors.push(outcome.name.clone());
+                }
+                _ => tally.unviable += 1,
+            }
+        }
+        let ports = stubbed_ports(metadata, package)?;
+        let page = render_coverage(package, &rules, &statistical_only(package), &ports);
+        let path = crate_dir(package).join(COVERAGE_FILE);
+        fs::write(&path, page)
+            .map_err(|error| format!("could not write {}: {error}", path.display()))?;
+        println!("wrote {}", path.display());
+    }
+    Ok(())
+}
+
+struct Port {
+    name: String,
+    rules: Vec<String>,
+    adapters: BTreeSet<String>,
+}
+
+fn stubbed_ports(metadata: &Metadata, context: &Package) -> Result<Vec<Port>, String> {
+    let mut ports: Vec<Port> = port_traits(context)?
+        .iter()
+        .map(|port| Port {
+            name: port.ident.to_string(),
+            rules: port
+                .items
+                .iter()
+                .filter_map(|member| match member {
+                    syn::TraitItem::Fn(method) => Some(method.sig.ident.to_string()),
+                    _ => None,
+                })
+                .collect(),
+            adapters: BTreeSet::new(),
+        })
+        .collect();
+    for package in members(metadata) {
+        let serves_context = package
+            .dependencies
+            .iter()
+            .any(|dependency| dependency.name == context.name.as_str());
+        if !serves_context {
+            continue;
+        }
+        let mut files = Vec::new();
+        rust_files(&crate_dir(package).join("src"), &mut files);
+        for file in files {
+            for implemented in implemented_traits(&parse(&file)?) {
+                for port in ports.iter_mut().filter(|port| port.name == implemented) {
+                    port.adapters.insert(package.name.to_string());
+                }
+            }
+        }
+    }
+    Ok(ports)
+}
+
+fn implemented_traits(file: &syn::File) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending: Vec<&syn::Item> = file.items.iter().collect();
+    while let Some(item) = pending.pop() {
+        match item {
+            syn::Item::Impl(block) => {
+                if let Some((_, path, _)) = &block.trait_
+                    && let Some(last) = path.segments.last()
+                {
+                    found.push(last.ident.to_string());
+                }
+            }
+            syn::Item::Mod(module) => {
+                if let Some((_, items)) = &module.content {
+                    pending.extend(items);
+                }
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+fn code(text: &str) -> String {
+    format!("`{text}`")
+}
+
+fn render_coverage(
+    package: &Package,
+    rules: &BTreeMap<(String, String), Tally>,
+    statistical: &[StatisticalOnly],
+    ports: &[Port],
+) -> String {
+    let sum = |field: fn(&Tally) -> usize| rules.values().map(field).sum::<usize>();
+    let (caught, missed, timeout, unviable) = (
+        sum(|tally| tally.caught),
+        sum(|tally| tally.missed),
+        sum(|tally| tally.timeout),
+        sum(|tally| tally.unviable),
+    );
+    let mut page = format!(
+        "# `{}` coverage\n\n\
+         Generated by `cargo xtask coverage` from a full `cargo mutants` run; do not edit.\n\
+         The mutation gate (ADR 0004) changes constants and comparisons in this context and\n\
+         requires some replay test to fail. A rule is **replayed** when every mutant made in it\n\
+         failed a replay test, and **not replayed** when one survived or timed out.\n\
+         **Statistical-only** rules are excluded from the gate by the list in this crate's\n\
+         `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the\n\
+         crates named implement them.\n\n\
+         Mutants: {} tested: {caught} caught, {missed} survived, {timeout} timed out, {unviable} unviable.\n",
+        package.name,
+        caught + missed + timeout + unviable,
+    );
+
+    page.push_str("\n## Replayed\n\n| file | rule | caught |\n| --- | --- | --- |\n");
+    for ((file, function), tally) in rules {
+        if tally.survivors.is_empty() && tally.caught > 0 {
+            let _ = writeln!(
+                page,
+                "| {} | {} | {} |",
+                code(file),
+                code(function),
+                tally.caught
+            );
+        }
+    }
+
+    page.push_str(
+        "\n## Not replayed\n\n| file | rule | survived | timed out | caught |\n| --- | --- | --- | --- | --- |\n",
+    );
+    let mut survivors = Vec::new();
+    for ((file, function), tally) in rules {
+        if !tally.survivors.is_empty() {
+            let _ = writeln!(
+                page,
+                "| {} | {} | {} | {} | {} |",
+                code(file),
+                code(function),
+                tally.missed,
+                tally.timeout,
+                tally.caught
+            );
+            survivors.extend(tally.survivors.iter());
+        }
+    }
+    if !survivors.is_empty() {
+        let _ = write!(
+            page,
+            "\n<details><summary>{} surviving or timed-out mutants</summary>\n\n",
+            survivors.len()
+        );
+        for survivor in survivors {
+            let _ = writeln!(page, "- {}", code(survivor));
+        }
+        page.push_str("\n</details>\n");
+    }
+
+    page.push_str("\n## Statistical-only\n\n");
+    if statistical.is_empty() {
+        page.push_str("None.\n");
+    }
+    for entry in statistical {
+        let patterns: Vec<String> = entry.mutants.iter().map(|pattern| code(pattern)).collect();
+        let _ = writeln!(
+            page,
+            "- **{}**: {} Excluded from the gate: {}",
+            entry.rule,
+            entry.reason,
+            patterns.join(", ")
+        );
+    }
+
+    page.push_str("\n## Stubbed\n\n| Port | rules | implemented by |\n| --- | --- | --- |\n");
+    for port in ports {
+        let rules: Vec<String> = port.rules.iter().map(|rule| code(rule)).collect();
+        let adapters: Vec<String> = port.adapters.iter().map(|adapter| code(adapter)).collect();
+        let _ = writeln!(
+            page,
+            "| {} | {} | {} |",
+            code(&port.name),
+            rules.join(", "),
+            if adapters.is_empty() {
+                "nothing yet".to_owned()
+            } else {
+                adapters.join(", ")
+            }
+        );
+    }
+    page
+}
