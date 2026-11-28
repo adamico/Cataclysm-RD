@@ -39,3 +39,40 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - name: Check the Engine's workspace
+        run: cargo run --quiet -- --workspace ../.. --repo ../..
+
+  rust:
+    name: Rust checks and replay tests
+    runs-on: ubuntu-latest
+    env:
+      # The Baseline (ADR 0001): Bright Nights v0.13.0.
+      BASELINE: e7b497637d452928ef1a9a77f175c5fd9c3fa75e
+      RD_CONTENT_DIR: ${{ github.workspace }}/bn-content/data
+    steps:
+      - uses: actions/checkout@v4
+      # rustup reads rust-toolchain.toml and installs the pinned toolchain.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-modules
+      - name: Cache BN Content at the Baseline
+        id: bn-content
+        uses: actions/cache@v4
+        with:
+          path: bn-content
+          key: bn-content-${{ env.BASELINE }}
+      - name: Fetch BN Content at the Baseline
+        if: steps.bn-content.outputs.cache-hit != 'true'
+        run: |
+          git init --quiet bn-content
+          cd bn-content
+          git remote add origin https://github.com/cataclysmbn/Cataclysm-BN.git
+          git sparse-checkout set --no-cone /data/
+          git fetch --quiet --depth 1 --filter=blob:none origin "$BASELINE"
+          git checkout --quiet FETCH_HEAD
+          rm -rf .git
+      # fmt, clippy, every test (the Fields replay tests and the soak check
+      # included) and the deep-module checks.
+      - run: cargo xtask check

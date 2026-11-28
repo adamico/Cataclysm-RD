@@ -9,7 +9,7 @@ use crate::error::Error;
 pub struct Crate {
     /// The package name.
     pub name: String,
-    /// `[package.metadata.layer] layer`, if declared.
+    /// `[package.metadata.layer] name`, if declared.
     pub layer: Option<String>,
     /// The directory holding the crate's `src/`.
     pub root: PathBuf,
@@ -50,7 +50,7 @@ impl Workspace {
                 layer: package
                     .metadata
                     .get("layer")
-                    .and_then(|layer| layer.get("layer")?.as_str())
+                    .and_then(|layer| layer.get("name")?.as_str())
                     .map(str::to_owned),
                 root: package
                     .manifest_path

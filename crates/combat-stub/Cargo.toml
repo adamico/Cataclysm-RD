@@ -1,0 +1,17 @@
+[package]
+name = "combat-stub"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.layer]
+name = "adapter"
+
+[dependencies]
+dice = { path = "../dice" }
+fields = { path = "../fields" }
+
+
+
+[lints]
+workspace = true

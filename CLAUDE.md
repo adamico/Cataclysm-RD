@@ -1,3 +1,7 @@
+## Rust workspace
+
+Crates are deep modules: read [crates/README.md](crates/README.md) before adding a crate, a dependency between crates, a test, or a `pub` item. Tests that read BN's Content find it at `$RD_CONTENT_DIR` (the Baseline's `data/`), else `~/.cache/cataclysm-rd/bn/data`.
+
 ## Agent skills
 
 ### Issue tracker
