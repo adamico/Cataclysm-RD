@@ -1,5 +1,5 @@
+use content::IntIds;
 use serde::Deserialize;
-use std::collections::HashMap;
 
 /// A duration of **Time**, in turns (one turn is one second).
 pub type Turns = i32;
@@ -338,7 +338,7 @@ pub struct KnownFieldTypes {
 pub struct FieldTypes {
     /// The types, in load order.
     pub types: Vec<FieldType>,
-    by_string_id: HashMap<String, FieldTypeId>,
+    int_ids: IntIds,
     /// The types rules name.
     pub known: KnownFieldTypes,
 }
@@ -356,6 +356,7 @@ impl std::error::Error for LoadError {}
 
 const FIELD_TYPE: &str = "field_type";
 const FIELD_TYPE_FILE: &str = "json/field_type.json";
+const NULL_FIELD_TYPE: &str = "fd_null";
 
 fn load_error<T>(message: impl Into<String>) -> Result<T, LoadError> {
     Err(LoadError(message.into()))
@@ -693,7 +694,7 @@ fn load_one(object: &FieldTypeJson) -> Result<UnresolvedFieldType, LoadError> {
         wandering_field_id: object
             .wandering_field
             .clone()
-            .unwrap_or_else(|| "fd_null".to_string()),
+            .unwrap_or_else(|| NULL_FIELD_TYPE.to_string()),
     })
 }
 
@@ -711,32 +712,23 @@ impl FieldTypes {
         Self::from_objects(&objects)
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "Content defines far fewer than 65536 field types"
-    )]
     fn from_objects(objects: &[FieldTypeJson]) -> Result<Self, LoadError> {
-        let mut unresolved: Vec<UnresolvedFieldType> = Vec::new();
-        let mut by_string_id: HashMap<String, FieldTypeId> = HashMap::new();
-        for object in objects {
-            let loaded = load_one(object)?;
-            if by_string_id.contains_key(&loaded.field_type.id) {
-                return load_error(format!("duplicate field type {}", loaded.field_type.id));
-            }
-            by_string_id.insert(
-                loaded.field_type.id.clone(),
-                FieldTypeId(unresolved.len() as u16),
-            );
-            unresolved.push(loaded);
-        }
-        if by_string_id.get("fd_null") != Some(&FieldTypeId(0)) {
-            return load_error("fd_null must be the first field type (int id 0)");
-        }
+        let unresolved = objects
+            .iter()
+            .map(load_one)
+            .collect::<Result<Vec<_>, _>>()?;
+        let int_ids = IntIds::assign(
+            unresolved
+                .iter()
+                .map(|loaded| loaded.field_type.id.as_str()),
+            NULL_FIELD_TYPE,
+        )
+        .map_err(|error| LoadError(format!("field types: {error}")))?;
         let resolve = |name: &str| -> Result<FieldTypeId, LoadError> {
-            by_string_id
-                .get(name)
-                .copied()
-                .ok_or(LoadError(format!("unknown field type {name}")))
+            int_ids
+                .resolve(name)
+                .map(FieldTypeId)
+                .map_err(|error| LoadError(format!("field types: {error}")))
         };
         let mut types = Vec::with_capacity(unresolved.len());
         for loaded in unresolved {
@@ -745,7 +737,7 @@ impl FieldTypes {
             types.push(field_type);
         }
         let known = KnownFieldTypes {
-            null: resolve("fd_null")?,
+            null: resolve(NULL_FIELD_TYPE)?,
             web: resolve("fd_web")?,
             acid: resolve("fd_acid")?,
             sap: resolve("fd_sap")?,
@@ -781,7 +773,7 @@ impl FieldTypes {
         };
         Ok(Self {
             types,
-            by_string_id,
+            int_ids,
             known,
         })
     }
@@ -812,7 +804,7 @@ impl FieldTypes {
     }
     /// The id of the field type named `name`, if loaded.
     pub fn id(&self, name: &str) -> Option<FieldTypeId> {
-        self.by_string_id.get(name).copied()
+        self.int_ids.get(name).map(FieldTypeId)
     }
     /// The string id of `id`.
     pub fn str_id(&self, id: FieldTypeId) -> &str {
