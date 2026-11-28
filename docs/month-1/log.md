@@ -132,3 +132,15 @@ Result: [bench/](../../bench/README.md): `bench/profile.sh`, the `turn_bench` ha
 | profiling    | 0           | about 12 min     | about 10k        | the full run: 5 seeds x 500 turns plus a re-run of seed 1 under perf (about 9 min), and a 150-turn visible-player comparison                        |
 
 The person spent no time yet: approving the save is theirs. The agent wall clock runs from about 15:13 to 16:15 CET. The token figures are estimates: the agent can't read its own meter.
+
+## #18 Repeat the speed comparison where the Benchmark save is field-dense
+
+Result: [fields-speed.md, the #18 section](fields-speed.md#repeat-on-the-benchmark-saves-busiest-field-spots-18). Fields are about 2 % of the Benchmark save's turn loop. On a 3×3-submap cut of the save's busiest field spots after 500 turns, the spike's Rust and BN are level (BN / Rust 0.87x to 1.21x over three runs, gate passed each time).
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                      |
+| -------------------- | ----------- | ---------------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| profiling            | 0           | about 6 min      | about 40k        | reading #16's census and turn_bench; `--field-map` in turn_bench; one 500-turn census run (about 70 s)    |
+| harness and recorder | 0           | about 4 min      | about 25k        | `census_layout.py` test-first (4 tests); cutting the layout                                               |
+| comparison           | 0           | about 10 min     | about 55k        | load averages in `run.sh`; three timed soak pairs (about 1.5 min each, builds included); write-up; checks |
+
+The person spent no time on this ticket. The agent wall clock runs from about 17:52 to 18:12 CET. The token figures are estimates, because the agent can't read its own meter.

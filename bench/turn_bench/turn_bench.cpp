@@ -10,11 +10,15 @@
 //       world format (save format V1) and copies the world folder to <out>.
 //
 //   turn_bench run --bn <bn-src> --user-dir <dir> --save <world-dir> --seed <s>
-//                  --turns <n> --out <result.json>
+//                  --turns <n> --out <result.json> [--field-map <tsv>]
 //       Copies <world-dir> into <user-dir>, seeds BN's engine, loads the save and
 //       passes <n> turns with the pause action. It writes the timings, the
 //       CLOCK_MONOTONIC window of the turn loop (for perf -k CLOCK_MONOTONIC) and
 //       a fingerprint of the end state, so two runs can be checked for equal work.
+//       --field-map also writes, at the end, every tile of each z-level of the
+//       Reality bubble that holds a field (issue #18): `x y z ter furn rad fields`
+//       in absolute map squares, fields as `id:intensity:age_turns` joined by `,`
+//       (`-` for none). bench/fields-speed/census_layout.py turns it into a layout.
 //
 // --user-dir is wiped at start.
 
@@ -105,7 +109,7 @@ const std::vector<std::string> OBSERVER_TRAITS = {
 };
 
 struct args_t {
-    std::string bn, user_dir, world, start, out, save;
+    std::string bn, user_dir, world, start, out, save, field_map;
     std::vector<std::string> traits = OBSERVER_TRAITS;
     unsigned seed = 0;
     int turns = 0;
@@ -139,6 +143,8 @@ args_t parse_args( const std::vector<std::string> &a )
                     r.traits.push_back( t );
                 }
             }
+        } else if( k == "--field-map" ) {
+            r.field_map = v;
         } else if( k == "--turns" ) {
             r.turns = std::stoi( v );
         } else {
@@ -365,6 +371,39 @@ std::string census()
            ",\"items_by_z\":" + json_counts( items_by_z, 50 ) + "}";
 }
 
+// Every tile of each bubble z-level that holds a field: what a field-dense soak
+// layout is cut from.
+void write_field_map( const std::string &path )
+{
+    map &here = get_map();
+    std::ofstream out( path );
+    out << "# x y z ter furn rad fields (absolute map squares; fields id:intensity:age_turns)\n";
+    for( int z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z ) {
+        bool any = false;
+        for( const tripoint_bub_ms &p : here.points_on_zlevel( z ) ) {
+            if( here.field_at( p ).field_count() > 0 ) {
+                any = true;
+                break;
+            }
+        }
+        if( !any ) {
+            continue;
+        }
+        for( const tripoint_bub_ms &p : here.points_on_zlevel( z ) ) {
+            std::string fields;
+            for( const auto &[type, entry] : here.field_at( p ) ) {
+                fields += ( fields.empty() ? "" : "," ) + type.id().str() + ":" +
+                          std::to_string( entry.get_field_intensity() ) + ":" +
+                          std::to_string( to_turns<int>( entry.get_field_age() ) );
+            }
+            const tripoint_abs_ms a = bub_to_abs( p );
+            out << a.x() << ' ' << a.y() << ' ' << a.z() << ' ' << here.ter( p ).id().str() << ' '
+                << here.furn( p ).id().str() << ' ' << here.get_radiation( p ) << ' '
+                << ( fields.empty() ? "-" : fields ) << '\n';
+        }
+    }
+}
+
 int run( const args_t &a )
 {
     const double t_start = monotonic_seconds();
@@ -427,6 +466,9 @@ int run( const args_t &a )
     std::fputs( buf, stdout );
     std::ofstream( a.out + ".census.json" ) << "{\"start\":" << census_start << ",\"end\":" << census()
                                             << "}\n";
+    if( !a.field_map.empty() ) {
+        write_field_map( a.field_map );
+    }
     return turns_done == a.turns ? 0 : 3;
 }
 

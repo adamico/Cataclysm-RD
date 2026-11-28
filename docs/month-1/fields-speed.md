@@ -55,3 +55,57 @@ What the timing build adds to the spike's code (nothing else changes):
 - [`recorder-timing.patch`](../../bench/fields-speed/recorder-timing.patch), on the recorder's driver: a `--time <tsv>` flag (refused together with `--record`) that writes `seed turn ns` per turn, around the per-turn submap loop. It also forces the settings above off.
 - [`soak-timing.patch`](../../bench/fields-speed/soak-timing.patch), on the soak binary: the same `--time <tsv>` flag, timing the call that runs one turn.
 - [`fields_speed.py`](../../bench/fields-speed/fields_speed.py) (tests: `python3 -m unittest discover -s bench/fields-speed`): pairs the two timings by seed, refuses mismatched seed sets or turn counts, and prints the gated table.
+
+## Repeat on the Benchmark save's busiest field spots (#18)
+
+Issue #18 (spec #15, story 14). The same timed soak pair, on a layout cut from the [Benchmark save](../../bench/README.md) instead of the spike's busy layout.
+
+### Fields hardly matter in the Benchmark save
+
+**In the Benchmark save, Fields take about 2 % of the turn loop's cycles** (#16: 5 seeds of 500 turns, see [`bench/README.md`](../../bench/README.md)). Perception takes 65 %, the Reality bubble 14 %, Monsters 3 %. A port that made Fields free would make the save's turns about 2 % faster. So the result below says how the spike's Fields compares on the save's own field mix. It doesn't move the overall speed of the port much either way.
+
+### Result
+
+**The soak comparison passed in all three runs (0 of 24 comparisons differ), so the numbers count. On this layout the two sides are level: BN / Rust time per turn was 1.21x, 0.98x and 0.87x (median over 10 seeds) in three runs that did byte-identical work. Both take about 6 to 8 µs per turn, and at that size the run-to-run noise is bigger than any gap between them.** On the spike's busy layout, BN was clearly faster (0.69x).
+
+| run | BN µs/turn (median over seeds) | Rust µs/turn | BN / Rust, median (min to max) | soak gate            | load average (1 min) before BN, before Rust |
+| --- | ------------------------------ | ------------ | ------------------------------ | -------------------- | ------------------------------------------- |
+| 1   | 7.71                           | 6.26         | 1.21 (0.81 to 1.74)            | pass, 0 of 24 differ | 6.98, 6.40                                  |
+| 2   | 6.14                           | 6.38         | 0.98 (0.83 to 1.04)            | pass, 0 of 24 differ | 5.87, 6.25                                  |
+| 3   | 6.46                           | 7.27         | 0.87 (0.69 to 0.94)            | pass, 0 of 24 differ | 4.97, 4.78                                  |
+
+The machine has 24 hardware threads, so a load of 5 to 7 left it mostly idle. Every dump of runs 2 and 3, on both sides, is byte-identical to the same dump in run 1, so the swings are timing noise, not different work. Per-seed tables, timings and load averages are in [`bench/fields-speed/results/benchmark-lab-500/`](../../bench/fields-speed/results/benchmark-lab-500/).
+
+The gate has little to work with here. Of its 24 comparisons, the 12 on blood have no spread between seeds at all: blood stays put for the whole 100 turns, so those rows only check that both sides leave it alone. The 12 on acid do have spread, as the acid decays from 31 tiles to about 18.
+
+### The layout
+
+[`bench/fields-speed/layouts/benchmark-lab-500.layout`](../../bench/fields-speed/layouts/benchmark-lab-500.layout) is cut from the save as follows:
+
+1. **Run the save for 500 turns** with `turn_bench run --seed 1 --turns 500 --field-map <tsv>` (seed 1, the pinned environment of `bench/profile.sh`, without perf). The new `--field-map` flag writes, at the end, every tile of each Reality bubble z-level that holds a field: terrain, furniture, radiation and each field's intensity and age. Four z-levels of the lab held fields (z −10, −9, −4, −2). The run's census is in the results folder.
+2. **Pick the busiest window.** [`census_layout.py`](../../bench/fields-speed/census_layout.py) takes the 3×3 window of submaps, on one z-level, that holds the most field entries. A 3×3 window is the size of the spike's busy layout, and it keeps the submaps' real neighbours, so fields that cross a submap edge still find the right tiles. The winner was absolute submaps (202,325,−2) to (204,327,−2): 50 of the bubble's 229 field entries at turn 500, 31 acid and 19 blood. The census of #16's own seed-1 run had electricity too (27 entries). This run had none, because runs of one seed don't repeat (see #16).
+3. **Write it in the spike's layout format.** Terrain (the commonest, `t_strconc_floor`, is the default), furniture, radiation (none was set) and the fields at region tile coordinates. Items and creatures are left out, as the soak stubs require. The lab's walls, glass, doors, counters and lockers are all kept.
+
+### What this layout leaves out
+
+- **What keeps the save's fields coming.** In the save, the blood and acid come from fights between monsters, turrets and lab bots. With no creatures, the layout only lets the fields that are already there age and decay. So the timed work is the field processing of a field-dense lab corner, not the rate at which the save makes new fields.
+- **Most of what the save's 2 % covers.** The 2 % counts every cycle in BN's field source files, and that covers more than the processing of one corner. The rough sizes: 2 % of about 340 M cycles per turn is about 7 M cycles, roughly 1.5 to 2 ms per turn. This layout's processing takes about 6 µs. The rest is probably the processing of the other submaps with fields, the walk over every submap in the bubble, and the effects of fields on the save's hundreds of creatures. That breakdown hasn't been measured: #16's profile groups time by file, not by function.
+- **Fixed cost per turn.** At about 6 µs per turn, the fixed cost of each side's turn (the Rust stub re-sorts its submap order every turn; BN walks nine submaps) may be a large part of what's timed. This wasn't measured on its own.
+
+The caveats of the first comparison all still hold: the stubbed neighbours, the different RNG engines, the recorder's draw hook, no core pinning on a hybrid CPU, and builds at `-O2` against `opt-level = 3`. One thing changed: the whole of `run.sh` ran under `nice -n 19 ionice -c3`, the timed passes included, because the machine is shared. `run.sh` now writes the load average before and after each timed pass.
+
+### Reproduce
+
+```bash
+C=~/.cache/cataclysm-rd
+bench/turn_bench/build.sh $C/bn $C/bn-build $C/scratch/turn_bench
+setarch -R env -i HOME=$HOME PATH=/usr/bin:/bin MALLOC_PERTURB_=165 \
+    $C/scratch/turn_bench/turn_bench run --bn $C/bn --user-dir $C/scratch/ud \
+    --save bench/saves/benchmark_lab --seed 1 --turns 500 \
+    --out $C/scratch/census/result.json --field-map $C/scratch/census/field-map.tsv
+python3 -I bench/fields-speed/census_layout.py $C/scratch/census/field-map.tsv my.layout   # --region W H
+nice -n 19 ionice -c3 bench/fields-speed/run.sh $C/spike $C/bn $C/bn-build $C/scratch/fs-run1 \
+    "$PWD/bench/fields-speed/layouts/benchmark-lab-500.layout" 100
+```
+
+The `--out` folder must exist. Because runs of one seed don't repeat, a fresh census run gives a different cut, so the committed layout is the one that was timed. The tests of the cut: `python3 -m unittest discover -s bench/fields-speed`.

@@ -8,7 +8,8 @@
 # to the copy. Builds run niced; the timed runs do not, and run one at a time.
 # Both timed runs also write a dump every turn (outside the timed window), and
 # the spike's own compare_soak.py, read from the untouched checkout, gates the
-# speed number.
+# speed number. The load average is written to <work-dir>/loadavg.txt before and
+# after each timed run, since the machine may be shared (#18).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 SPIKE=$(realpath "$1"); BN=$(realpath "$2"); BUILD=$(realpath "$3"); WORK=$(realpath -m "$4")
@@ -38,15 +39,21 @@ $LOW "$REC" run --bn "$BN" --user-dir "$WORK/.userdir" --layout "$LAYOUT" \
     --seeds 1 --turns 1 --out-dir "$WORK/defs" --record > "$WORK/defs.log"
 DEFS=$WORK/defs/seed-1.case.jsonl
 
+loadavg() { echo "$1 $(cut -d' ' -f1-3 /proc/loadavg)" >> "$WORK/loadavg.txt"; }
+
 echo "[fields-speed] timed BN run: seeds $SEEDS, $TURNS turns"
+loadavg "bn-before"
 "$REC" run --bn "$BN" --user-dir "$WORK/.userdir" --layout "$LAYOUT" \
     --seeds "$SEEDS" --turns "$TURNS" --out-dir "$WORK/bn" --dump-every \
     --time "$WORK/bn-timings.tsv" > "$WORK/bn.log"
+loadavg "bn-after"
 rm -rf "$WORK/.userdir"
 
 echo "[fields-speed] timed Rust run"
+loadavg "rust-before"
 "$CARGO_TARGET_DIR/release/soak" "$LAYOUT" "$DEFS" "$SEEDS_FILE" "$TURNS" "$WORK/rust" \
     --dump-every --time "$WORK/rust-timings.tsv" > "$WORK/rust.log"
+loadavg "rust-after"
 
 echo "[fields-speed] soak comparison (gate)"
 set +e
