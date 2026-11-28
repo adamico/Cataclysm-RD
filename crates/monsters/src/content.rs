@@ -22,3 +22,11 @@ pub struct ItemGroupId(pub String);
 /// An item type, by its **Content** id, such as the gun a monster fires.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ItemTypeId(pub String);
+
+/// A kind of scent, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ScentTypeId(pub String);
+
+/// A damage type, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DamageTypeId(pub String);

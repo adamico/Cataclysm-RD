@@ -25,7 +25,10 @@ mod replay_unit;
 mod rules;
 mod store;
 
-pub use content::{EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId};
+pub use content::{
+    DamageTypeId, EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId,
+    ScentTypeId,
+};
 pub use creature::{CharacterId, Creature};
 pub use horde::Horde;
 pub use monster::{Attitude, Effect, Facing, Monster};

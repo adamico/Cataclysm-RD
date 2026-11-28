@@ -26,7 +26,9 @@
 
 use dice::Dice;
 
-use crate::content::{FactionId, ItemGroupId, ItemTypeId, MonsterTypeId};
+use crate::content::{
+    DamageTypeId, FactionId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId,
+};
 use crate::creature::{CharacterId, Creature};
 use crate::monster::Effect;
 use crate::position::{SubmapPosition, Tile, Turns};
@@ -153,35 +155,29 @@ pub trait Items {
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
 }
 
-/// How far a monster sees, by day and by night, in tiles.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub struct Vision {
-    /// By daylight.
-    pub day: i32,
-    /// In the dark.
-    pub night: i32,
+/// The scent on a tile: how strong it is, and what kind.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Scent {
+    /// How strong it is: more than 0.
+    pub strength: i32,
+    /// What kind it is.
+    pub kind: ScentTypeId,
 }
-
-/// A kind of scent, by its **Content** id.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ScentTypeId(pub String);
 
 /// What a monster can sense. Planning asks it from many monsters at once, so
 /// it only reads.
 pub trait Perception: Sync {
-    /// Whether the monster on `viewer`, with `vision`, sees `target`.
-    fn sees(&self, viewer: Tile, vision: Vision, target: Creature) -> bool;
-    /// How strong the scent on `tile` is: 0 for none.
-    fn scent(&self, tile: Tile) -> i32;
-    /// What kind of scent is on `tile`.
-    fn scent_type(&self, tile: Tile) -> Option<ScentTypeId>;
+    /// Whether there is a line of sight from `viewer` to `target` within
+    /// `range` tiles, and `target` isn't hidden. How far a monster sees is
+    /// Monsters' own rule.
+    fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool;
+    /// Whether the player sees `tile`.
+    fn player_sees(&self, tile: Tile) -> bool;
+    /// The scent on `tile`, if any.
+    fn scent(&self, tile: Tile) -> Option<Scent>;
     /// The light level on `tile`.
     fn light(&self, tile: Tile) -> f32;
 }
-
-/// A damage type, by its **Content** id.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DamageTypeId(pub String);
 
 /// **Harm** of one damage type.
 #[derive(Clone, Debug, PartialEq)]

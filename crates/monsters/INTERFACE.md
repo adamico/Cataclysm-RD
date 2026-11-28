@@ -7,12 +7,14 @@ Lists every `pub` item at the module where it is defined. Modules marked
 ```text
 crate monsters
   mod content (private)
+    struct DamageTypeId
     struct EffectId
     struct FactionId
     struct ItemGroupId
     struct ItemTypeId
     struct MonsterGroupId
     struct MonsterTypeId
+    struct ScentTypeId
   mod creature (private)
     struct CharacterId
     enum Creature
@@ -41,7 +43,6 @@ crate monsters
     trait Combat
     struct Corpse
     enum CorpseMark
-    struct DamageTypeId
     struct DeathEffectId
     struct DefenceId
     struct EmitId
@@ -56,12 +57,11 @@ crate monsters
     trait NpcSociety
     trait Perception
     trait RealityBubble
-    struct ScentTypeId
+    struct Scent
     trait Scripting
     struct SpecialAttackId
     struct TrapOutcome
     trait Vehicles
-    struct Vision
     trait WorldGeneration
   mod position (private)
     struct SubmapPosition
@@ -125,9 +125,9 @@ pub trait Items {
 }
 
 pub trait Perception: Sync {
-    fn sees(&self, viewer: Tile, vision: Vision, target: Creature) -> bool;
-    fn scent(&self, tile: Tile) -> i32;
-    fn scent_type(&self, tile: Tile) -> Option<ScentTypeId>;
+    fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool;
+    fn player_sees(&self, tile: Tile) -> bool;
+    fn scent(&self, tile: Tile) -> Option<Scent>;
     fn light(&self, tile: Tile) -> f32;
 }
 

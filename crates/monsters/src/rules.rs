@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use dice::Dice;
 
 use crate::horde::Horde;
-use crate::monster::Monster;
+use crate::monster::{Monster, Vision};
 use crate::observables::Sound;
 use crate::ports::{Neighbours, Perception, RealityBubble, WorldGeneration};
 use crate::position::{SubmapPosition, Tile, Turns};
@@ -46,6 +46,14 @@ pub(crate) fn chooses_to_step(
     _neighbours: &Neighbours<'_>,
 ) -> bool {
     false
+}
+
+#[expect(
+    dead_code,
+    reason = "how far a monster sees: blinded or underwater, day and night vision blended by light, clairvoyance; ported in month 2"
+)]
+pub(crate) fn sight_range(_monster: &Monster, _vision: Vision, _light: f32) -> i32 {
+    0
 }
 
 #[expect(

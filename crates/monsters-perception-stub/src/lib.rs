@@ -1,9 +1,9 @@
 //! Perception stub: an **Adapter** for Monsters' Perception **Port**.
 //!
-//! [`StubPerception`] senses nothing: no monster sees anyone, no tile has a
-//! scent, and every tile is dark.
+//! [`StubPerception`] senses nothing: no monster sees anyone, the player
+//! sees no tile, no tile has a scent, and every tile is dark.
 
-use monsters::ports::{Perception, ScentTypeId, Vision};
+use monsters::ports::{Perception, Scent};
 use monsters::{Creature, Tile};
 
 /// Perception, faked: nothing is sensed.
@@ -11,15 +11,15 @@ use monsters::{Creature, Tile};
 pub struct StubPerception;
 
 impl Perception for StubPerception {
-    fn sees(&self, _viewer: Tile, _vision: Vision, _target: Creature) -> bool {
+    fn sees(&self, _viewer: Tile, _range: i32, _target: Creature) -> bool {
         false
     }
 
-    fn scent(&self, _tile: Tile) -> i32 {
-        0
+    fn player_sees(&self, _tile: Tile) -> bool {
+        false
     }
 
-    fn scent_type(&self, _tile: Tile) -> Option<ScentTypeId> {
+    fn scent(&self, _tile: Tile) -> Option<Scent> {
         None
     }
 

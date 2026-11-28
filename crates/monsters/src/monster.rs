@@ -43,6 +43,12 @@ pub struct Effect {
     pub duration: Turns,
 }
 
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Vision {
+    pub(crate) day: i32,
+    pub(crate) night: i32,
+}
+
 /// One monster in the Reality bubble.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Monster {

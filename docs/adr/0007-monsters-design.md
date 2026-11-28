@@ -73,7 +73,7 @@ Monsters declares eleven Ports in its own language ([ADR 0006](0006-consumer-own
 - **Vehicles**: whether a vehicle part is on a tile, its move cost, and bashing it.
 - **Characters**: which character is the player, and every character in the Reality bubble with its tile.
 - **Items**: leaving a corpse and dropping a death's item groups. Monsters decides the corpse (whether there is one, its damage from overkill, burns, and the marks a pacified zombie or a monster out of ammunition leaves) and Items makes the item. Rolling the bionics inside a corpse and a death's item groups are Items rules, so both calls take the dice.
-- **Perception**: whether a monster sees a creature, scent on a tile, light level. Sounds reach Monsters through its interface instead.
+- **Perception**: line of sight from a tile to a creature within a range, whether the player sees a tile, the scent on a tile (its strength and kind), and the light level. How far a monster sees (its day and night vision blended by light, being blinded or underwater, clairvoyance) is a Monsters rule, so Perception gets a range, not the monster. Sounds reach Monsters through its interface instead.
 - **Combat**: a melee attack on a creature, a ranged attack for the gun actor, and **Harm** received.
 - **NPC society**: attitude between a monster faction and an NPC or the player's faction, aggro triggers, pets, bonding, riding and leashing.
 - **Fields**: the fields on a monster's tile acting on it, and emitting a field.
