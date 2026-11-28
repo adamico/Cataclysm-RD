@@ -64,3 +64,15 @@ Result: the recorder on main in [tools/fields-recorder](../../tools/fields-recor
 | harness and recorder | 0           | about 15 min     | about 120k       | `Dice::begin_unit`, `fields::ReplayUnit`, the keyed case reader and `ReplayDice`, the reversed-order and mismatch tests, docs, checks, merge                             |
 
 The person spent no time on this ticket. The agent wall clock runs from about 15:33 to 16:05 CET, with the re-recording inside it. The token figures are estimates: the agent can't read its own meter.
+
+## #21 Run the creature cases through Fields' Creature-facing port
+
+Result: `fields::creatures_in_fields`, one pass of the fields over the **Creatures** in an area, is Fields' entry point for creatures, and the per-creature rules are private. All 17 creature layouts (the spec counted 7) are re-recorded from the Reference build with replay units on the creature's tile (`fields::CreatureUnit`), and their replay tests drive the pass. Draws and dumps equal the previous cases'.
+
+| kind of work         | human hours | agent wall clock | tokens (approx.) | what                                                                                                                                |
+| -------------------- | ----------- | ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 12 min     | about 90k        | reading the notes, BN's creature loops and the recorder; creature unit sites in the recorder and `build.sh` (gdb), rebuild          |
+| harness and recorder | 0           | about 6 min      | about 10k        | re-recording the 17 creature layouts (4.8 min); checking their draws and dumps, and three area layouts, against the committed cases |
+| harness and recorder | 0           | about 10 min     | about 60k        | `creatures_in_fields`, `CreatureUnit`, the turn on `MapContext`; the harness's creature keys and replay test; docs, checks, merge   |
+
+The person spent no time on this ticket. The agent wall clock runs from about 15:50 to 16:20 CET. The token figures are estimates: the agent can't read its own meter.
