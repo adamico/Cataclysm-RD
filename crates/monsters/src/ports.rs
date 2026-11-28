@@ -9,7 +9,8 @@
 //!   costs, doors, bashing), traps, and the tiles a submap offers to spawn on.
 //!   Whether a monster takes a step is its own judgement, in Monsters' rules.
 //! - [`Vehicles`]: the vehicle parts on a tile, to step over or bash.
-//! - [`Characters`]: every character in the Reality bubble, and its tile.
+//! - [`Characters`]: which character is the player, and every character in
+//!   the Reality bubble with its tile.
 //! - [`Items`]: what a death leaves behind, its corpse and its death drops.
 //! - [`Perception`]: what a monster senses. Sounds reach Monsters through its
 //!   interface instead.
@@ -25,7 +26,8 @@
 
 use dice::Dice;
 
-use crate::content::{CharacterId, Creature, FactionId, MonsterTypeId};
+use crate::content::{FactionId, MonsterTypeId};
+use crate::creature::{CharacterId, Creature};
 use crate::monster::Effect;
 use crate::position::{SubmapPosition, Tile};
 
@@ -106,6 +108,8 @@ pub trait Vehicles {
 
 /// The characters, the player and NPCs, as far as monsters find them.
 pub trait Characters {
+    /// The player's character.
+    fn player(&self) -> CharacterId;
     /// Every character in the Reality bubble, and the tile it stands on.
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
 }
@@ -210,8 +214,6 @@ pub trait Combat {
 
 /// What NPC society says about characters and the monsters they keep.
 pub trait NpcSociety {
-    /// The player's character.
-    fn player(&self) -> CharacterId;
     /// The monster faction a character counts as.
     fn faction_of(&self, character: CharacterId) -> FactionId;
     /// The monster on `attacker` attacked `character`, who may turn on it.

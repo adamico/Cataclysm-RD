@@ -59,6 +59,16 @@ fn the_characters_in_the_bubble_come_from_the_characters_port() {
 }
 
 #[test]
+fn the_player_is_named_by_the_characters_port() {
+    let mut stubs = StubbedNeighbours::default();
+    stubs.characters.player = CharacterId(7);
+
+    let neighbours = stubs.neighbours();
+
+    assert_eq!(neighbours.characters.player(), CharacterId(7));
+}
+
+#[test]
 fn a_sprung_trap_is_recorded_and_does_nothing_to_the_monster() {
     let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));

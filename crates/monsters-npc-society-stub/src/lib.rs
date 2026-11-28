@@ -29,8 +29,6 @@ pub enum NpcSocietyCall {
 /// NPC society, faked: one faction for every character, every change recorded.
 #[derive(Clone, Debug, Default)]
 pub struct StubNpcSociety {
-    /// The player's character.
-    pub player: CharacterId,
     /// The monster faction every character counts as.
     pub faction: FactionId,
     /// Every call that would have changed something, in order.
@@ -38,10 +36,6 @@ pub struct StubNpcSociety {
 }
 
 impl NpcSociety for StubNpcSociety {
-    fn player(&self) -> CharacterId {
-        self.player
-    }
-
     fn faction_of(&self, _character: CharacterId) -> FactionId {
         self.faction.clone()
     }

@@ -7,12 +7,13 @@ Lists every `pub` item at the module where it is defined. Modules marked
 ```text
 crate monsters
   mod content (private)
-    struct CharacterId
-    enum Creature
     struct EffectId
     struct FactionId
     struct MonsterGroupId
     struct MonsterTypeId
+  mod creature (private)
+    struct CharacterId
+    enum Creature
   mod horde (private)
     struct Horde
       fn group
@@ -112,6 +113,7 @@ pub trait Vehicles {
 }
 
 pub trait Characters {
+    fn player(&self) -> CharacterId;
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
 }
 
@@ -153,7 +155,6 @@ pub trait Combat {
 }
 
 pub trait NpcSociety {
-    fn player(&self) -> CharacterId;
     fn faction_of(&self, character: CharacterId) -> FactionId;
     fn attacked_by_monster(&mut self, character: CharacterId, attacker: Tile);
     fn make_pet(&mut self, monster: Tile, owner: CharacterId);

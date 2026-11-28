@@ -14,6 +14,7 @@
 //! A turn starts every unit and calls the per-turn script hook, and changes nothing else.
 
 mod content;
+mod creature;
 mod horde;
 mod monster;
 mod observables;
@@ -24,7 +25,8 @@ mod replay_unit;
 mod rules;
 mod store;
 
-pub use content::{CharacterId, Creature, EffectId, FactionId, MonsterGroupId, MonsterTypeId};
+pub use content::{EffectId, FactionId, MonsterGroupId, MonsterTypeId};
+pub use creature::{CharacterId, Creature};
 pub use horde::Horde;
 pub use monster::{Attitude, Effect, Facing, Monster};
 pub use observables::{
