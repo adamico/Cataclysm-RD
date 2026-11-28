@@ -14,6 +14,10 @@ _Avoid_: Speed, FPS, latency, processing time
 A fixed saved game, with a fixed seed and a scripted time-passing action, against which every **Turn throughput** measurement is taken.
 _Avoid_: Test save, fixture
 
+**Stage**:
+A scope of work that ends in a result the person can see and a recorded go or no-go on the next **Stage**. It is sized by its work, and budgeted in the person's hours and in tokens, never in calendar time.
+_Avoid_: Month, sprint, phase, milestone
+
 ### What is being optimized
 
 **Simulation**:

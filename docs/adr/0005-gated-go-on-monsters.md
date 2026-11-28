@@ -1,5 +1,7 @@
 # Gated go: calibrate on Monsters before committing
 
+Superseded by [ADR 0009](0009-gate-by-stage.md): Rusted Dawn is gated by Stage, not by 60-hour month.
+
 Rusted Dawn goes ahead, one 60-hour month at a time. The Engine's AI-assisted estimate (≈ 9.5 person-months, about 22 months at 60 h a month) is calibrated on Fields alone, an easy context, and sits 35x below its pessimistic bound. So the port commits to two months, not 22. Month 1 is profiling, the Benchmark save, a first Turn throughput comparison (the spike's Rust Fields against BN's Fields on a field-dense lab), the harness, and the Monsters design. Month 2 rewrites **Monsters**, a hard context, behind the oracle. Its measurements are the gate.
 
 Decided in [Go or no-go?](https://github.com/adamico/Cataclysm-RD/issues/12). The figures are in [estimate.md](../estimate.md).

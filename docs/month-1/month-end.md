@@ -1,6 +1,6 @@
 # Month 1: month-end note
 
-The go or no-go on month 2 ([ADR 0005](../adr/0005-gated-go-on-monsters.md)), for [spec #15](https://github.com/adamico/Cataclysm-RD/issues/15). Sources: the [month log](log.md), [fields-speed.md](fields-speed.md), [bench/README.md](../../bench/README.md) and [ADR 0007](../adr/0007-monsters-design.md). Every ticket ran on the integration branch `month-1` on 2026-11-28. Nothing is on `main` yet, and nothing is pushed.
+The go or no-go on month 2 ([ADR 0005](../adr/0005-gated-go-on-monsters.md)), for [spec #15](https://github.com/adamico/Cataclysm-RD/issues/15). Sources: the [month log](log.md), [fields-speed.md](fields-speed.md), [bench/README.md](../../bench/README.md) and [ADR 0007](../adr/0007-monsters-design.md). Every ticket ran on the integration branch `month-1` on 2026-11-28. When the note was written nothing was on `main` or pushed. Since then `month-1` has been merged into `main` and pushed. [ADR 0009](../adr/0009-gate-by-stage.md) later replaced months with **Stages**, so this month is Stage 1.
 
 ## Hours and tokens against the budget
 
@@ -50,7 +50,7 @@ Settled on 2026-11-28, all as recommended.
 - **The calibration may be too weak to trust.** Month 2's gate measures the person's rates, but this month measured almost none of them. The person's review of the Monsters interface against BN changed 19 things in it, so the design had gone through with too little challenge; more may surface. If its decisions are wrong, the cost shows up during month 2's rewrite and makes the gate's figures look worse than the work.
 - **The speed premise is still unproven.** Straight-translated Rust was slower or level, on a context worth 2 % of a lab's turn. The 65 % is Perception, which isn't scheduled. The save's throughput was measured on a loaded machine, and its runs don't repeat. Monsters is 3 %, so month 2 won't settle the speed question either.
 - **Repeatable recording.** #16 suspects address-ordered containers or uninitialised reads behind the save's divergence. ADR 0007 already finds target choice in hash and heap-address order. Recording Monsters cases may hit the same nondeterminism.
-- **CI has never run on GitHub,** because nothing is pushed. The `rust`, `mutants` and attribution jobs have only run locally.
+- **The full mutation gate hasn't finished on GitHub.** CI now runs on every push to `main`, and every job except the full mutation gate passes there. The first push ran the full gate, which was cancelled after 30 minutes. It now runs only nightly and by hand, and hasn't completed on GitHub yet.
 - **Token cost is mostly estimated.** ADR 0005 has a trigger on token cost against the subscription tier, and month 2 needs measured counts to apply it.
 
 ## Go or no-go
