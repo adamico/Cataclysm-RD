@@ -48,6 +48,9 @@ impl Dice for SharedDice<'_> {
     fn foreign(&mut self, name: &str) -> Option<ForeignCall> {
         self.0.borrow_mut().foreign(name)
     }
+    fn begin_unit(&mut self, unit: &dyn std::fmt::Display) {
+        self.0.borrow_mut().begin_unit(unit);
+    }
 }
 
 /// The stub Creature a creature case's recorded definition describes, at `position`.

@@ -111,6 +111,8 @@ crate fields
       fn pop
       fn push
       fn top
+  mod replay_unit (private)
+    struct ReplayUnit
   mod storage (private)
     struct LocalTile
       fn new

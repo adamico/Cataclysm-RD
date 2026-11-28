@@ -34,6 +34,13 @@ pub trait Dice {
     fn foreign(&mut self, _name: &str) -> Option<ForeignCall> {
         None
     }
+
+    /// The caller starts one replay unit (ADR 0004): the smallest piece of
+    /// its work with a fixed draw sequence. Every draw and call until the next
+    /// `begin_unit` belongs to `unit`, whose text is its key. A replay source
+    /// serves each unit's recorded draws by key, whatever order the units run
+    /// in; live sources ignore it.
+    fn begin_unit(&mut self, _unit: &dyn std::fmt::Display) {}
 }
 
 /// A recorded call out of Fields (`call` / `ret` marks of a `bn-draws/1` case).
@@ -302,5 +309,8 @@ impl Dice for LoggingDice<'_> {
         self.log
             .push(format!("foreign({name})={}", result.is_some()));
         result
+    }
+    fn begin_unit(&mut self, unit: &dyn std::fmt::Display) {
+        self.inner.begin_unit(unit);
     }
 }

@@ -1,12 +1,17 @@
-//! Recorded cases in the `bn-draws/1` format: draws, calls out of Fields, the
-//! definitions BN loaded, and tile states per turn.
+//! Recorded cases in the `bn-draws/2` format: draws and calls out of Fields
+//! filed by turn and replay unit, the definitions BN loaded, and tile states
+//! per turn.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use dice::ForeignCall;
 use serde_json::{Map, Value};
 
 use crate::error::HarnessError;
+
+/// The case format this harness replays: draws keyed by replay unit.
+pub const CASE_FORMAT: &str = "bn-draws/2";
 
 /// One top-level draw (`d == 0`) of a recorded case.
 #[derive(Clone, Debug)]
@@ -23,7 +28,7 @@ pub struct Draw {
     pub src: String,
 }
 
-/// What the replay walks through, in file order.
+/// What the replay walks through within one replay unit, in file order.
 #[derive(Clone, Debug)]
 pub enum Event {
     /// A top-level draw.
@@ -34,10 +39,39 @@ pub enum Event {
     Call(String, Vec<(String, f64)>, Vec<(String, String)>),
     /// The end of a call out of Fields: its name, numeric results and list of records.
     Ret(String, Vec<(String, f64)>, Vec<Vec<(String, f64)>>),
-    /// The harness starts this turn.
-    Turn(i32),
-    /// The harness ends this turn.
-    EndTurn(i32),
+}
+
+/// One replay unit of a turn, as BN ran it: its key, which occurrence of the
+/// key it is within the turn (from 0), and its draws and calls.
+#[derive(Clone, Debug)]
+pub struct RecordedUnit {
+    /// The unit's key: the text of a [`fields::ReplayUnit`].
+    pub key: String,
+    /// Which occurrence of `key` in the turn this is, from 0.
+    pub visit: u32,
+    /// Its draws and calls out of Fields, in BN's order.
+    pub events: Vec<Event>,
+}
+
+/// One harness turn of a case.
+#[derive(Clone, Debug, Default)]
+pub struct RecordedTurn {
+    /// The harness turn, from 1.
+    pub turn: i32,
+    /// Draws and calls made outside any replay unit (all of a creature
+    /// case's), in BN's order.
+    pub outside: Vec<Event>,
+    /// The replay units BN ran, in BN's order.
+    pub units: Vec<RecordedUnit>,
+}
+
+impl RecordedTurn {
+    fn events_mut(&mut self, unit: Option<usize>) -> Option<&mut Vec<Event>> {
+        match unit {
+            None => Some(&mut self.outside),
+            Some(index) => self.units.get_mut(index).map(|unit| &mut unit.events),
+        }
+    }
 }
 
 /// A terrain or furniture definition as BN loaded it.
@@ -89,7 +123,7 @@ pub struct TileState {
     pub items: usize,
 }
 
-/// A recorded case of the `bn-draws/1` format.
+/// A recorded case of the `bn-draws/2` format.
 #[derive(Clone, Debug, Default)]
 pub struct Case {
     /// The case's name (its layout).
@@ -98,8 +132,8 @@ pub struct Case {
     pub seed: u64,
     /// The number of turns recorded.
     pub turns: i32,
-    /// Draws, calls out of Fields and turn marks, in file order.
-    pub events: Vec<Event>,
+    /// Draws and calls out of Fields, by turn and replay unit.
+    pub recorded_turns: Vec<RecordedTurn>,
     /// BN's terrain definitions.
     pub terrain_definitions: Vec<Definition>,
     /// BN's furniture definitions.
@@ -114,6 +148,12 @@ pub struct Case {
     pub creature_definition: Option<Value>,
     /// Creature cases: (hp, moves, dead) after turn `t` (0 = placed).
     pub creature: Vec<(i32, i32, bool)>,
+}
+
+#[derive(Default)]
+struct Filing {
+    turn: Option<usize>,
+    unit_index_by_file_number: HashMap<u64, usize>,
 }
 
 type Object = Map<String, Value>;
@@ -156,7 +196,7 @@ fn numeric_fields(object: &Object) -> Result<Vec<(String, f64)>, HarnessError> {
     object
         .iter()
         .filter(|(key, value)| {
-            !matches!(key.as_str(), "k" | "before" | "label" | "fn")
+            !matches!(key.as_str(), "k" | "before" | "label" | "fn" | "u")
                 && (value.is_number() || value.is_boolean())
         })
         .map(|(key, value)| Ok((key.clone(), number(value)?)))
@@ -190,6 +230,34 @@ fn array<'value>(object: &'value Object, key: &str) -> Result<&'value Vec<Value>
         .ok_or_else(|| HarnessError::Parse(format!("no array {key}")))
 }
 
+fn unit_key(object: &Object) -> Result<String, HarnessError> {
+    let coordinates = |key: &str| -> Result<Vec<i32>, HarnessError> {
+        array(object, key)?
+            .iter()
+            .map(|value| {
+                value
+                    .as_i64()
+                    .and_then(|value| i32::try_from(value).ok())
+                    .ok_or_else(|| HarnessError::Parse(format!("bad {key} coordinate {value}")))
+            })
+            .collect()
+    };
+    let (submap, tile) = (coordinates("submap")?, coordinates("tile")?);
+    let (&[x, y, z], &[tile_x, tile_y]) = (submap.as_slice(), tile.as_slice()) else {
+        return Err(HarnessError::Parse(format!(
+            "unit needs a submap (x,y,z) and a tile (x,y): {object:?}"
+        )));
+    };
+    let field_type = text(object, "field");
+    Ok(fields::ReplayUnit {
+        submap: fields::SubmapPosition { x, y, z },
+        tile: fields::LocalTile::new(tile_x, tile_y),
+        field_type: &field_type,
+        turn: integer(object, "turn")?,
+    }
+    .to_string())
+}
+
 fn definition(object: &Object) -> Result<Definition, HarnessError> {
     Ok(Definition {
         id: text(object, "id"),
@@ -215,9 +283,12 @@ impl Case {
     ///
     /// # Errors
     ///
-    /// When a line is not JSON or a mark lacks what its kind needs.
+    /// When the case is not of [`CASE_FORMAT`], a line is not JSON, a mark
+    /// lacks what its kind needs, or a draw or call lies outside a turn or
+    /// names a unit the case never opened.
     pub fn parse(source: &str) -> Result<Case, HarnessError> {
         let mut case = Case::default();
+        let mut filing = Filing::default();
         for line in source.lines() {
             let value: Value = serde_json::from_str(line)
                 .map_err(|error| HarnessError::Parse(format!("bad case line {line:?}: {error}")))?;
@@ -225,13 +296,9 @@ impl Case {
                 .as_object()
                 .ok_or_else(|| HarnessError::Parse(format!("not an object: {line}")))?;
             match object.get("k").and_then(Value::as_str) {
-                Some("header") => {
-                    case.name = text(object, "case");
-                    case.seed = integer(object, "seed")?;
-                    case.turns = integer(object, "turns")?;
-                }
+                Some("header") => case.parse_header(object)?,
                 Some("draw") if integer::<i64>(object, "d")? == 0 => {
-                    case.events.push(Event::Draw(Draw {
+                    let draw = Event::Draw(Draw {
                         index: integer(object, "i")?,
                         func: text(object, "fn"),
                         args: array(object, "args")?
@@ -240,12 +307,14 @@ impl Case {
                             .collect::<Result<_, _>>()?,
                         result: number(object.get("r").unwrap_or(&Value::Null))?,
                         src: text(object, "src"),
-                    }));
+                    });
+                    case.file(&filing, object, draw)?;
                 }
+                Some("unit") => case.open_unit(&mut filing, object)?,
                 Some("bypass") => {
                     case.bypass_steps += integer::<i64>(object, "steps")?.max(0).unsigned_abs();
                 }
-                Some("mark") => case.parse_mark(&value, object)?,
+                Some("mark") => case.parse_mark(&mut filing, &value, object)?,
                 Some(_) => {}
                 None => return Err(HarnessError::Parse(format!("no kind: {line}"))),
             }
@@ -257,20 +326,93 @@ impl Case {
         Ok(case)
     }
 
-    fn parse_mark(&mut self, value: &Value, object: &Object) -> Result<(), HarnessError> {
+    fn parse_header(&mut self, object: &Object) -> Result<(), HarnessError> {
+        let format = text(object, "format");
+        if format != CASE_FORMAT {
+            return Err(HarnessError::Parse(format!(
+                "case format {format:?}: replay needs {CASE_FORMAT} (draws keyed by replay \
+                 unit); record the case again with the recorder in tools/fields-recorder"
+            )));
+        }
+        self.name = text(object, "case");
+        self.seed = integer(object, "seed")?;
+        self.turns = integer(object, "turns")?;
+        Ok(())
+    }
+
+    fn open_unit(&mut self, filing: &mut Filing, object: &Object) -> Result<(), HarnessError> {
+        let turn = filing
+            .turn
+            .and_then(|turn| self.recorded_turns.get_mut(turn))
+            .ok_or_else(|| HarnessError::Parse(format!("unit outside a turn: {object:?}")))?;
+        filing
+            .unit_index_by_file_number
+            .insert(integer(object, "u")?, turn.units.len());
+        turn.units.push(RecordedUnit {
+            key: unit_key(object)?,
+            visit: integer(object, "visit")?,
+            events: vec![],
+        });
+        Ok(())
+    }
+
+    fn file(&mut self, filing: &Filing, object: &Object, event: Event) -> Result<(), HarnessError> {
+        let unit = if object.contains_key("u") {
+            let ordinal: u64 = integer(object, "u")?;
+            Some(
+                *filing
+                    .unit_index_by_file_number
+                    .get(&ordinal)
+                    .ok_or_else(|| {
+                        HarnessError::Parse(format!(
+                            "unit {ordinal} not opened this turn: {object:?}"
+                        ))
+                    })?,
+            )
+        } else {
+            None
+        };
+        filing
+            .turn
+            .and_then(|turn| self.recorded_turns.get_mut(turn))
+            .and_then(|turn| turn.events_mut(unit))
+            .ok_or_else(|| HarnessError::Parse(format!("outside a turn: {object:?}")))?
+            .push(event);
+        Ok(())
+    }
+
+    fn parse_mark(
+        &mut self,
+        filing: &mut Filing,
+        value: &Value,
+        object: &Object,
+    ) -> Result<(), HarnessError> {
         match object.get("label").and_then(Value::as_str).unwrap_or("") {
-            "turn" => self.events.push(Event::Turn(integer(object, "turn")?)),
-            "end_turn" => self.events.push(Event::EndTurn(integer(object, "turn")?)),
-            "call" => self.events.push(Event::Call(
-                text(object, "fn"),
-                numeric_fields(object)?,
-                string_fields(object),
-            )),
-            "ret" => self.events.push(Event::Ret(
-                text(object, "fn"),
-                numeric_fields(object)?,
-                list_field(object)?,
-            )),
+            "turn" => {
+                filing.turn = Some(self.recorded_turns.len());
+                filing.unit_index_by_file_number.clear();
+                self.recorded_turns.push(RecordedTurn {
+                    turn: integer(object, "turn")?,
+                    ..RecordedTurn::default()
+                });
+            }
+            "end_turn" => filing.turn = None,
+            "call" => {
+                let call = Event::Call(
+                    text(object, "fn"),
+                    numeric_fields(object)?,
+                    string_fields(object),
+                );
+                self.file(filing, object, call)?;
+            }
+            "ret" => {
+                let ret = Event::Ret(
+                    text(object, "fn"),
+                    numeric_fields(object)?,
+                    list_field(object)?,
+                );
+                self.file(filing, object, ret)?;
+            }
             "ter_def" => self.terrain_definitions.push(definition(object)?),
             "furn_def" => self.furniture_definitions.push(definition(object)?),
             "item_def" => self.item_definitions.push(ItemDefinition {
@@ -326,10 +468,17 @@ impl Case {
 
     /// Draw call sites (`src`) in this case, for coverage.
     pub fn draw_sites(&self) -> impl Iterator<Item = &str> {
-        self.events.iter().filter_map(|event| match event {
-            Event::Draw(draw) => Some(draw.src.as_str()),
-            _ => None,
-        })
+        self.recorded_turns
+            .iter()
+            .flat_map(|turn| {
+                turn.outside
+                    .iter()
+                    .chain(turn.units.iter().flat_map(|unit| &unit.events))
+            })
+            .filter_map(|event| match event {
+                Event::Draw(draw) => Some(draw.src.as_str()),
+                _ => None,
+            })
     }
 }
 

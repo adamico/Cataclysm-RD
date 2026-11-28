@@ -29,7 +29,7 @@ mod replay {
     use fields_harness::dump::{snapshot, split_snapshots};
     use fields_harness::layout::Layout;
     use fields_harness::replay::ReplayDice;
-    use fields_harness::world::World;
+    use fields_harness::world::{SubmapOrder, World};
     use reality_bubble_stub::StubBubbleMap;
 
     const COMBAT_MADE_FIELDS: [&str; 2] = ["\"t\":\"fd_blood", "\"t\":\"fd_gibs"];
@@ -151,7 +151,15 @@ mod replay {
         );
     }
 
-    fn replay_area(types: &FieldTypes, layout: &Layout, case: &Case, snapshots: &[String]) {
+    /// Replays an area case with the submaps in `order`; returns how many
+    /// units ran out of BN's order.
+    fn replay_area(
+        types: &FieldTypes,
+        layout: &Layout,
+        case: &Case,
+        snapshots: &[String],
+        order: SubmapOrder,
+    ) -> u64 {
         let mut world = World::new(
             types,
             layout,
@@ -159,6 +167,7 @@ mod replay {
             &case.furniture_definitions,
             &case.item_definitions,
         );
+        world.order = order;
         let mut dice = ReplayDice::new(case);
         let check = |world: &World<'_>, turn: i32| {
             let mine = snapshot(world, case.seed, turn);
@@ -183,9 +192,19 @@ mod replay {
             check(&world, turn);
         }
         assert!(dice.finished(), "case has events after the last turn");
+        dice.units_out_of_order()
     }
 
     fn replay_seed(types: &FieldTypes, layout: &Layout, case_path: &Path) -> Result<(), String> {
+        replay_seed_in_order(types, layout, case_path, SubmapOrder::Recorded).map(|_| ())
+    }
+
+    fn replay_seed_in_order(
+        types: &FieldTypes,
+        layout: &Layout,
+        case_path: &Path,
+        order: SubmapOrder,
+    ) -> Result<u64, String> {
         let case = Case::load(case_path).unwrap();
         let dump_path = case_path
             .to_string_lossy()
@@ -203,8 +222,9 @@ mod replay {
         let run = catch_unwind(AssertUnwindSafe(|| {
             if case.is_creature_case() {
                 replay_creature(types, layout, &case, &snapshots);
+                0
             } else {
-                replay_area(types, layout, &case, &snapshots);
+                replay_area(types, layout, &case, &snapshots, order)
             }
         }));
         run.map_err(|payload| {
@@ -222,6 +242,12 @@ mod replay {
     }
 
     fn replay_rule(name: &str) {
+        replay_rule_in_order(name, SubmapOrder::Recorded);
+    }
+
+    /// Replays every seed of a layout; returns how many units ran out of BN's
+    /// order over all seeds.
+    fn replay_rule_in_order(name: &str, order: SubmapOrder) -> u64 {
         let types = types();
         let cases_dir = fields_harness::harness_dir().join("cases");
         let layout =
@@ -235,16 +261,34 @@ mod replay {
             .collect();
         cases.sort();
         assert_ne!(cases.len(), 0, "no recorded cases for {name}");
-        let failures: Vec<String> = cases
+        let runs: Vec<Result<u64, String>> = cases
             .iter()
-            .filter_map(|case| replay_seed(types, &layout, case).err())
+            .map(|case| replay_seed_in_order(types, &layout, case, order))
             .collect();
+        let failures: Vec<&String> = runs.iter().filter_map(|run| run.as_ref().err()).collect();
         assert!(
             failures.is_empty(),
             "{name}: {}/{} seeds fail\n{}",
             failures.len(),
             cases.len(),
-            failures.join("\n\n")
+            failures
+                .iter()
+                .map(|failure| failure.as_str())
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        );
+        runs.into_iter().map(Result::unwrap).sum()
+    }
+
+    /// ADR 0004: order between replay units is free. Processing the submaps
+    /// backwards runs the units in another order than BN did, and the replay
+    /// still matches BN draw for draw, dump for dump.
+    #[test]
+    fn units_replay_in_another_order_than_bns() {
+        let out_of_order = replay_rule_in_order("independent_units", SubmapOrder::Reversed);
+        assert!(
+            out_of_order > 0,
+            "the reversed run kept BN's unit order: the test proves nothing"
         );
     }
 
@@ -284,6 +328,7 @@ mod replay {
         wandering,
         upgrade,
         decay,
+        independent_units,
         creature_fire,
         creature_fire3,
         creature_fire1_veggy,

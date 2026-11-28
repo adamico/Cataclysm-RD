@@ -16,6 +16,7 @@ mod map_rules;
 pub mod ports;
 mod process;
 pub mod quirks;
+mod replay_unit;
 mod storage;
 
 pub use batch::{BatchDecay, batch_turns_field, compute_field_decay};
@@ -29,6 +30,7 @@ pub use map_rules::{
     Emit, MapContext, create_hot_air, emit_field, get_wind_blockers, propagate_field,
 };
 pub use process::{EIGHT_DIRECTIONS, SubmapContext, compact_field_cache, process_fields_in_submap};
+pub use replay_unit::ReplayUnit;
 pub use storage::{
     LocalTile, OVERMAP_DEPTH, OVERMAP_HEIGHT, SUBMAP_HEIGHT, SUBMAP_WIDTH, SubmapFields,
     SubmapPosition, SubmapTile, Tripoint,

@@ -56,6 +56,17 @@ pub fn map_data_from_definitions(
     StubMapData { terrain, furniture }
 }
 
+/// The order a harness turn processes the region's submaps in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SubmapOrder {
+    /// The recorder's order: z, then rows, then columns.
+    #[default]
+    Recorded,
+    /// The recorder's order backwards. Replay units are keyed (ADR 0004), so
+    /// a case whose submaps don't reach into each other replays either way.
+    Reversed,
+}
+
 /// A region with its stubs, built from a layout.
 pub struct World<'types> {
     /// The field types.
@@ -74,6 +85,8 @@ pub struct World<'types> {
     pub turn: i32,
     /// Turns processed so far.
     pub done: i32,
+    /// The order [`World::run_turn`] processes submaps in.
+    pub order: SubmapOrder,
 }
 
 fn grid_cell<T: Copy>(grid: &[[T; 12]; 12], x: i32, y: i32) -> T {
@@ -122,6 +135,7 @@ impl<'types> World<'types> {
             caches: StubCaches::default(),
             turn: layout.time,
             done: 0,
+            order: SubmapOrder::Recorded,
         };
         for cell in &layout.terrains {
             let tile = world.at(cell.x, cell.y, cell.z);
@@ -167,11 +181,15 @@ impl<'types> World<'types> {
         world
     }
 
-    /// One harness turn: every submap in (z, y, x) order, skipping those with
-    /// no fields, then the next turn.
+    /// One harness turn: every submap in [`World::order`], skipping those
+    /// with no fields, then the next turn.
     pub fn run_turn(&mut self, dice: &mut dyn dice::Dice) {
         self.items.now = self.turn;
-        for submap in self.region.row_major() {
+        let mut submaps = self.region.row_major();
+        if self.order == SubmapOrder::Reversed {
+            submaps.reverse();
+        }
+        for submap in submaps {
             let mut context = SubmapContext {
                 types: self.types,
                 store: &mut self.region,

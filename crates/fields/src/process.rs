@@ -3,6 +3,7 @@ use crate::field::{Field, FieldEntry};
 use crate::ports::{
     BubbleCaches, FireData, FurnitureId, Items, MapData, MapFlag, SubmapStore, TerrainId, Time,
 };
+use crate::replay_unit::ReplayUnit;
 use crate::storage::{
     LocalTile, OVERMAP_DEPTH, OVERMAP_HEIGHT, SUBMAP_HEIGHT, SUBMAP_WIDTH, SubmapPosition,
     SubmapTile,
@@ -334,6 +335,12 @@ pub fn process_fields_in_submap(context: &mut SubmapContext<'_>, pos: SubmapPosi
 
         let mut next = context.field(here).next_type(None);
         while let Some(ty) = next {
+            context.dice.begin_unit(&ReplayUnit {
+                submap: pos,
+                tile: local,
+                field_type: types.str_id(ty),
+                turn: context.time.turn,
+            });
             let cur_entry = context.entry(here, ty).clone();
 
             if !cur_entry.is_alive() {

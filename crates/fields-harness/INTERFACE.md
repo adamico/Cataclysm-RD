@@ -16,6 +16,8 @@ crate fields_harness
     struct Draw
     enum Event
     struct ItemDefinition
+    struct RecordedTurn
+    struct RecordedUnit
     struct TileState
     fn foreign_call
   fn content_dir
@@ -44,8 +46,10 @@ crate fields_harness
       fn finished
       fn new
       fn skip_foreign_draws
+      fn units_out_of_order
   fn soak_dice
   mod world
+    enum SubmapOrder
     struct World
       fn at
       fn new
