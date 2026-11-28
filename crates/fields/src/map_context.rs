@@ -1,6 +1,6 @@
 use crate::content::{FieldTypeId, FieldTypes, Turns};
 use crate::field::FieldEntry;
-use crate::ports::{BubbleCaches, BubbleMap, Combat, CreatureId, SubmapStore};
+use crate::ports::{BubbleCaches, BubbleMap, Combat, CreatureId, SubmapStore, loaded_tile};
 use crate::storage::{SubmapTile, Tripoint};
 use dice::Dice;
 
@@ -30,8 +30,7 @@ pub struct MapContext<'a> {
 impl MapContext<'_> {
     pub(crate) fn tile(&self, point: Tripoint) -> Option<SubmapTile> {
         let (submap, local) = point.split();
-        self.store.fields(submap)?;
-        Some(SubmapTile { submap, local })
+        loaded_tile(self.store, submap, local)
     }
 
     /// The intensity of the field of `field_type` at `point`: 0 when there is
@@ -68,13 +67,7 @@ impl MapContext<'_> {
         let Some(submap) = self.store.fields_mut(tile.submap) else {
             return false;
         };
-        if submap
-            .get_mut(tile.local)
-            .add(types, field_type, intensity, age)
-        {
-            submap.field_count += 1;
-            submap.field_cache.push(tile.local);
-        }
+        submap.add_entry(types, tile.local, field_type, intensity, age);
         self.caches.field_added(point, field_type);
         true
     }
@@ -87,10 +80,9 @@ impl MapContext<'_> {
         let Some(submap) = self.store.fields_mut(tile.submap) else {
             return false;
         };
-        if !submap.get_mut(tile.local).remove(types, field_type) {
+        if !submap.remove_entry(types, tile.local, field_type) {
             return false;
         }
-        submap.field_count -= 1;
         self.caches.field_removed(point, field_type);
         true
     }

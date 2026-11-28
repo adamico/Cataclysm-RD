@@ -395,3 +395,12 @@ impl Time {
         (to / frequency) - (from / frequency) > 0
     }
 }
+
+pub(crate) fn loaded_tile(
+    store: &dyn SubmapStore,
+    submap: SubmapPosition,
+    local: LocalTile,
+) -> Option<SubmapTile> {
+    store.fields(submap)?;
+    Some(SubmapTile { submap, local })
+}

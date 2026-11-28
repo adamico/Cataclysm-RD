@@ -116,12 +116,7 @@ impl MapContext<'_> {
     }
     fn begin_creature_unit(&mut self, tile: SubmapTile, field_type: FieldTypeId) {
         self.dice.begin_unit(&CreatureUnit {
-            entry: ReplayUnit {
-                submap: tile.submap,
-                tile: tile.local,
-                field_type: self.types.str_id(field_type),
-                turn: self.turn,
-            },
+            entry: ReplayUnit::of_entry(self.types, tile, field_type, self.turn),
         });
     }
 

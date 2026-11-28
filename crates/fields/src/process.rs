@@ -4,6 +4,7 @@ use crate::content::{
 use crate::field::{Field, FieldEntry};
 use crate::ports::{
     BubbleCaches, FireData, FurnitureId, Items, MapData, MapFlag, SubmapStore, TerrainId, Time,
+    loaded_tile,
 };
 use crate::replay_unit::ReplayUnit;
 use crate::storage::{
@@ -12,6 +13,12 @@ use crate::storage::{
 };
 use dice::{Dice, random_entry, random_entry_removed};
 use std::collections::HashSet;
+
+const FLAMMABLE_FLAGS: [MapFlag; 3] = [
+    MapFlag::Flammable,
+    MapFlag::FlammableAsh,
+    MapFlag::FlammableHard,
+];
 
 /// The eight neighbours of a tile, as `(dx, dy)`, in the order spreading rules
 /// walk them: row by row from the north-west.
@@ -187,16 +194,14 @@ impl SubmapContext<'_> {
             || self.map_data.furniture_has_flag(ground.furniture, flag)
     }
     fn flammable_terrain(&self, terrain: TerrainId) -> bool {
-        let map_data = self.map_data;
-        map_data.terrain_has_flag(terrain, MapFlag::Flammable)
-            || map_data.terrain_has_flag(terrain, MapFlag::FlammableAsh)
-            || map_data.terrain_has_flag(terrain, MapFlag::FlammableHard)
+        FLAMMABLE_FLAGS
+            .into_iter()
+            .any(|flag| self.map_data.terrain_has_flag(terrain, flag))
     }
     fn flammable_furniture(&self, furniture: FurnitureId) -> bool {
-        let map_data = self.map_data;
-        map_data.furniture_has_flag(furniture, MapFlag::Flammable)
-            || map_data.furniture_has_flag(furniture, MapFlag::FlammableAsh)
-            || map_data.furniture_has_flag(furniture, MapFlag::FlammableHard)
+        FLAMMABLE_FLAGS
+            .into_iter()
+            .any(|flag| self.map_data.furniture_has_flag(furniture, flag))
     }
     fn flammable_ground(&self, ground: GroundReadOnce) -> bool {
         self.flammable_terrain(ground.terrain) || self.flammable_furniture(ground.furniture)
@@ -251,26 +256,33 @@ impl SubmapContext<'_> {
                 local: LocalTile::new(x, y),
             });
         }
-        let neighbour = base.offset(step_x, step_y, 0);
-        self.store.fields(neighbour)?;
-        Some(SubmapTile {
-            submap: neighbour,
-            local: LocalTile::new(
+        loaded_tile(
+            self.store,
+            base.offset(step_x, step_y, 0),
+            LocalTile::new(
                 (x + SUBMAP_WIDTH) % SUBMAP_WIDTH,
                 (y + SUBMAP_HEIGHT) % SUBMAP_HEIGHT,
             ),
-        })
+        )
     }
     fn neighbour_of(&self, entry: Entry, delta: (i32, i32)) -> Option<SubmapTile> {
         self.neighbor_tile(entry.here.submap, entry.here.local, delta)
     }
+    fn directions_to_same_type(&self, entry: Entry) -> Vec<(i32, i32)> {
+        EIGHT_DIRECTIONS
+            .into_iter()
+            .filter(|direction| {
+                self.neighbour_of(entry, *direction)
+                    .is_some_and(|target| self.has(target, entry.field_type))
+            })
+            .collect()
+    }
     fn level_above_or_below(&self, entry: Entry, levels: i32) -> Option<SubmapTile> {
-        let submap = entry.here.submap.offset(0, 0, levels);
-        self.store.fields(submap)?;
-        Some(SubmapTile {
-            submap,
-            local: entry.here.local,
-        })
+        loaded_tile(
+            self.store,
+            entry.here.submap.offset(0, 0, levels),
+            entry.here.local,
+        )
     }
 
     fn insert_entry_keeping_uniform(
@@ -281,16 +293,8 @@ impl SubmapContext<'_> {
         age: Turns,
     ) -> bool {
         let types = self.types;
-        let submap = self.submap_mut(tile.submap);
-        if !submap
-            .get_mut(tile.local)
-            .add(types, field_type, intensity, age)
-        {
-            return false;
-        }
-        submap.field_count += 1;
-        submap.field_cache.push(tile.local);
-        true
+        self.submap_mut(tile.submap)
+            .add_entry(types, tile.local, field_type, intensity, age)
     }
     fn insert_entry(
         &mut self,
@@ -318,11 +322,8 @@ impl SubmapContext<'_> {
     }
     fn remove_entry(&mut self, entry: Entry) {
         let types = self.types;
-        let submap = self.submap_mut(entry.here.submap);
-        submap.field_count -= 1;
-        submap
-            .get_mut(entry.here.local)
-            .remove(types, entry.field_type);
+        self.submap_mut(entry.here.submap)
+            .remove_entry(types, entry.here.local, entry.field_type);
     }
 
     fn gas_can_spread_to(&self, gas: Entry, target: SubmapTile) -> bool {
@@ -413,12 +414,12 @@ fn process_entry(
 ) -> bool {
     let types = context.types;
     let field_type = types.get(entry.field_type);
-    context.dice.begin_unit(&ReplayUnit {
-        submap: entry.here.submap,
-        tile: entry.here.local,
-        field_type: types.str_id(entry.field_type),
-        turn: context.time.turn,
-    });
+    context.dice.begin_unit(&ReplayUnit::of_entry(
+        types,
+        entry.here,
+        entry.field_type,
+        context.time.turn,
+    ));
     let start = context.entry(entry).clone();
     if !start.is_alive() {
         *dirty_transparency_cache |= field_type.dirty_transparency_cache
@@ -699,14 +700,7 @@ fn grow_fire(context: &mut SubmapContext<'_>, fire: Entry) {
     let maximum_intensity = if context.age(fire) < -500 * MINUTES {
         3
     } else {
-        let adjacent_fires = EIGHT_DIRECTIONS
-            .into_iter()
-            .filter(|direction| {
-                context
-                    .neighbour_of(fire, *direction)
-                    .is_some_and(|target| context.has(target, fire.field_type))
-            })
-            .count();
+        let adjacent_fires = context.directions_to_same_type(fire).len();
         let by_neighbours = 1 + i32::from(adjacent_fires >= 3) + i32::from(adjacent_fires >= 7);
         if by_neighbours < 2 && context.age(fire) < -50 * MINUTES {
             2
@@ -746,16 +740,18 @@ fn spread_fire(context: &mut SubmapContext<'_>, fire: Entry, in_pit: bool) {
         }
         let has_flammable_items = context.any_flammable_item(target);
         let power = intensity + i32::from(context.dice.one_in(5));
-        let target_has = |flag: MapFlag| {
-            map_data.terrain_has_flag(target_ground.terrain, flag)
-                || map_data.furniture_has_flag(target_ground.furniture, flag)
-        };
         let can_ignite = context.dice.rng(1, 100) < spread_chance
             && (context.flammable_ground(target_ground) || near_web)
             && ((power >= 3 && context.age(fire) < 0 && context.dice.one_in(20))
-                || (power >= 2 && target_has(MapFlag::Flammable) && context.dice.one_in(2))
-                || (power >= 2 && target_has(MapFlag::FlammableAsh) && context.dice.one_in(2))
-                || (power >= 3 && target_has(MapFlag::FlammableHard) && context.dice.one_in(5))
+                || (power >= 2
+                    && context.ground_has_flag(target_ground, MapFlag::Flammable)
+                    && context.dice.one_in(2))
+                || (power >= 2
+                    && context.ground_has_flag(target_ground, MapFlag::FlammableAsh)
+                    && context.dice.one_in(2))
+                || (power >= 3
+                    && context.ground_has_flag(target_ground, MapFlag::FlammableHard)
+                    && context.dice.one_in(5))
                 || near_web
                 || (has_flammable_items && context.dice.one_in(5)));
         if !can_ignite {
@@ -1046,14 +1042,7 @@ fn push_items(context: &mut SubmapContext<'_>, pusher: Entry) {
             continue;
         }
         context.items.set_age_zero(here, index);
-        let pushing_directions: Vec<(i32, i32)> = EIGHT_DIRECTIONS
-            .into_iter()
-            .filter(|direction| {
-                context
-                    .neighbour_of(pusher, *direction)
-                    .is_some_and(|target| context.has(target, pusher.field_type))
-            })
-            .collect();
+        let pushing_directions = context.directions_to_same_type(pusher);
         if !pushing_directions.is_empty() {
             let direction = random_entry(context.dice, &pushing_directions);
             if let Some(target) = context.neighbour_of(pusher, direction) {

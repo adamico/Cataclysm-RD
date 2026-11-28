@@ -1,7 +1,7 @@
 use std::fmt;
 
-use crate::content::Turns;
-use crate::storage::{LocalTile, SubmapPosition};
+use crate::content::{FieldTypeId, FieldTypes, Turns};
+use crate::storage::{LocalTile, SubmapPosition, SubmapTile};
 
 /// Fields' replay unit (ADR 0004): one field entry on one tile in one turn.
 /// A pass over a submap starts one for every entry it visits, before the
@@ -19,6 +19,22 @@ pub struct ReplayUnit<'name> {
     pub field_type: &'name str,
     /// The turn, counted from the start of the game.
     pub turn: Turns,
+}
+
+impl<'name> ReplayUnit<'name> {
+    pub(crate) fn of_entry(
+        types: &'name FieldTypes,
+        tile: SubmapTile,
+        field_type: FieldTypeId,
+        turn: Turns,
+    ) -> Self {
+        Self {
+            submap: tile.submap,
+            tile: tile.local,
+            field_type: types.str_id(field_type),
+            turn,
+        }
+    }
 }
 
 impl fmt::Display for ReplayUnit<'_> {

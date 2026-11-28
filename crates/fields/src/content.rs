@@ -716,7 +716,7 @@ impl FieldTypes {
         reason = "Content defines far fewer than 65536 field types"
     )]
     fn from_objects(objects: &[FieldTypeJson]) -> Result<Self, LoadError> {
-        let mut pending: Vec<UnresolvedFieldType> = Vec::new();
+        let mut unresolved: Vec<UnresolvedFieldType> = Vec::new();
         let mut by_string_id: HashMap<String, FieldTypeId> = HashMap::new();
         for object in objects {
             let loaded = load_one(object)?;
@@ -725,9 +725,9 @@ impl FieldTypes {
             }
             by_string_id.insert(
                 loaded.field_type.id.clone(),
-                FieldTypeId(pending.len() as u16),
+                FieldTypeId(unresolved.len() as u16),
             );
-            pending.push(loaded);
+            unresolved.push(loaded);
         }
         if by_string_id.get("fd_null") != Some(&FieldTypeId(0)) {
             return load_error("fd_null must be the first field type (int id 0)");
@@ -738,8 +738,8 @@ impl FieldTypes {
                 .copied()
                 .ok_or(LoadError(format!("unknown field type {name}")))
         };
-        let mut types = Vec::with_capacity(pending.len());
-        for loaded in pending {
+        let mut types = Vec::with_capacity(unresolved.len());
+        for loaded in unresolved {
             let mut field_type = loaded.field_type;
             field_type.wandering_field = resolve(&loaded.wandering_field_id)?;
             types.push(field_type);

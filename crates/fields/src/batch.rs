@@ -91,7 +91,6 @@ fn decay_entry(
     entry.set_intensity(types, intensity - drops);
     entry.set_age(remaining_age);
     if !entry.is_alive() {
-        submap.field_count -= 1;
-        submap.get_mut(local).remove(types, field_type);
+        submap.remove_entry(types, local, field_type);
     }
 }
