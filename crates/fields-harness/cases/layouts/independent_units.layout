@@ -1,0 +1,12 @@
+# keyed replay (issue 20): units on four submaps, far enough from every edge
+# that five turns of spread can't carry one submap's fields into another, so
+# processing the submaps in any order gives BN's result.
+region 2 2
+ter all t_dirt
+item 6 6 paper
+item 6 6 log
+field 6 6 fd_fire 2 1
+field 18 6 fd_smoke 3 1
+field 19 7 fd_blood 1 1
+field 6 18 fd_toxic_gas 3 5
+field 18 18 fd_tear_gas 2 1
