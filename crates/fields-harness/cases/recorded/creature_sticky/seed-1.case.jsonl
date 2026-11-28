@@ -3,17 +3,22 @@
 {"k":"mark","before":0,"label":"creature","turn":0,"hp":80,"moves":0,"dead":false}
 {"k":"seed","before":0,"seed":1}
 {"k":"mark","before":0,"label":"turn","turn":1}
-{"k":"mark","before":0,"label":"call","fn":"Creature::add_effect","eff":"webbed","dur":1,"intensity":2,"pc":"0x3f71cfa","src":"src/map/map_field.cpp:608 (map::monster_in_field)"}
-{"k":"mark","before":0,"label":"ret","fn":"Creature::add_effect"}
-{"k":"draw","i":0,"d":0,"fn":"one_in","args":[0],"r":true,"pc":"0x3f718c1","src":"src/map/map_field.cpp:564 (map::creature_in_field)"}
-{"k":"draw","i":1,"d":0,"fn":"rng","args":[2,2],"r":2,"pc":"0x3f718e1","src":"src/map/field_type.h:89 (field_effect::get_duration)"}
-{"k":"mark","before":2,"label":"call","fn":"Creature::add_effect","eff":"sap","dur":2,"intensity":1,"pc":"0x3f719a6","src":"src/map/map_field.cpp:577 (map::creature_in_field)"}
-{"k":"mark","before":2,"label":"call","fn":"Creature::add_effect","eff":"sap","dur":2,"intensity":1,"pc":"0x381ff69","src":"src/creature.cpp:1430 (Creature::add_effect)"}
-{"k":"mark","before":2,"label":"ret","fn":"Creature::add_effect"}
-{"k":"mark","before":2,"label":"ret","fn":"Creature::add_effect"}
+{"k":"unit","before":0,"u":0,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_web","turn":3600,"visit":0}
+{"k":"mark","before":0,"label":"call","fn":"Creature::add_effect","eff":"webbed","dur":1,"intensity":2,"pc":"0x3f71d1a","u":0,"src":"src/map/map_field.cpp:608 (map::monster_in_field)"}
+{"k":"mark","before":0,"label":"ret","fn":"Creature::add_effect","u":0}
+{"k":"unit","before":0,"u":1,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_sap","turn":3600,"visit":0}
+{"k":"unit","before":0,"u":2,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_sludge","turn":3600,"visit":0}
+{"k":"unit","before":0,"u":3,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_sap","turn":3600,"visit":1}
+{"k":"draw","i":0,"d":0,"fn":"one_in","args":[0],"r":true,"pc":"0x3f718e1","u":3,"src":"src/map/map_field.cpp:564 (map::creature_in_field)"}
+{"k":"draw","i":1,"d":0,"fn":"rng","args":[2,2],"r":2,"pc":"0x3f71901","u":3,"src":"src/map/field_type.h:89 (field_effect::get_duration)"}
+{"k":"mark","before":2,"label":"call","fn":"Creature::add_effect","eff":"sap","dur":2,"intensity":1,"pc":"0x3f719c6","u":3,"src":"src/map/map_field.cpp:577 (map::creature_in_field)"}
+{"k":"mark","before":2,"label":"call","fn":"Creature::add_effect","eff":"sap","dur":2,"intensity":1,"pc":"0x381ff89","u":3,"src":"src/creature.cpp:1430 (Creature::add_effect)"}
+{"k":"mark","before":2,"label":"ret","fn":"Creature::add_effect","u":3}
+{"k":"mark","before":2,"label":"ret","fn":"Creature::add_effect","u":3}
 {"k":"mark","before":2,"label":"end_turn","turn":1}
 {"k":"mark","before":2,"label":"creature","turn":1,"hp":80,"moves":-610,"dead":false}
 {"k":"mark","before":2,"label":"turn","turn":2}
+{"k":"unit","before":2,"u":4,"creature":true,"submap":[200,200,0],"tile":[6,6],"field":"fd_sap","turn":3601,"visit":0}
 {"k":"mark","before":2,"label":"end_turn","turn":2}
 {"k":"mark","before":2,"label":"creature","turn":2,"hp":80,"moves":-615,"dead":false}
 {"k":"mark","before":2,"label":"turn","turn":3}

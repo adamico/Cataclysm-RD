@@ -4,7 +4,7 @@
 //! unit (ADR 0004): when the code under test starts a unit
 //! ([`Dice::begin_unit`]), the draws that follow are served from that unit's
 //! recorded draws, whatever order the units run in. Draws made outside any
-//! unit (all of a creature case's) are served in BN's order. Every call the
+//! unit are served in BN's order. Every call the
 //! Rust code makes must be the unit's next recorded draw with the same helper
 //! and the same arguments (exact `f64` equality); the recorded result is
 //! returned. Any difference in helper, arguments or count panics with the
