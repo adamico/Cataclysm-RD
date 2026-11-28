@@ -2,6 +2,10 @@
 
 Crates are deep modules: read [crates/README.md](crates/README.md) before adding a crate, a dependency between crates, a test, or a `pub` item. Tests that read BN's Content find it at `$RD_CONTENT_DIR` (the Baseline's `data/`), else `~/.cache/cataclysm-rd/bn/data`.
 
+## Agent roles
+
+A change to a context's rules goes through three sessions: translator, test-writer, reviewer. Read [docs/agents/roles.md](docs/agents/roles.md) before running or playing any of them.
+
 ## Agent skills
 
 ### Issue tracker

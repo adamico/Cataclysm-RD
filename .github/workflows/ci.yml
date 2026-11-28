@@ -33,6 +33,9 @@ jobs:
         working-directory: tools/rd-checks
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The agent-role check reads every commit of the pull request.
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -41,6 +44,9 @@ jobs:
       - run: cargo test
       - name: Check the Engine's workspace
         run: cargo run --quiet -- --workspace ../.. --repo ../..
+      - name: Check each agent role kept to its files
+        if: github.event_name == 'pull_request'
+        run: cargo run --quiet -- --workspace ../.. --repo ../.. --roles "${{ github.event.pull_request.base.sha }}..HEAD"
 
   rust:
     name: Rust checks and replay tests
