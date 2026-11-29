@@ -7,9 +7,7 @@ use crate::horde::Horde;
 use crate::monster::{Attitude, Monster, Vision};
 use crate::monster_type::{MonsterType, Size, SpecialAttack};
 use crate::observables::Sound;
-use crate::ports::{
-    HandWrittenSpecials, Light, MapFlag, Neighbours, Perception, RealityBubble, WorldGeneration,
-};
+use crate::ports::{HandWrittenSpecials, Light, MapFlag, Neighbours, Perception, RealityBubble};
 use crate::position::{SubmapPosition, Tile, Turns};
 
 const TURNS_PER_TICK: i32 = 1;
@@ -493,21 +491,7 @@ pub(crate) fn creature_on_trap(
 ) {
 }
 
-pub(crate) fn move_horde(
-    _horde: &mut Horde,
-    _world_generation: &dyn WorldGeneration,
-    _dice: &mut dyn Dice,
-) {
-}
-
 pub(crate) fn hear_sound(_monsters: &mut [Monster], _sound: &Sound, _dice: &mut dyn Dice) {}
-
-pub(crate) fn signal_hordes(
-    _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
-    _sound: &Sound,
-    _dice: &mut dyn Dice,
-) {
-}
 
 pub(crate) fn spawn_into_submap(
     _in_bubble: &mut Vec<Monster>,
