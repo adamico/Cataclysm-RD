@@ -309,9 +309,6 @@ mod replay {
     /// more than 6 with some cut makes the part hit bleed, and its grab
     /// and sting are hand-written specials.
     #[test]
-    #[ignore = "#39: Monsters reads MF_PARALYZE as the flag `PARALYZE`; BN's Content names it \
-                `PARALYZEVENOM` (monstergenerator.cpp:92), so the thorny zombie's cutting hit \
-                gives no paralyzepoison for 600 (every seed, first hit: monster.cpp:2584)"]
     fn thorny_zombie_attacks_player() {
         replay_layout("thorny_zombie_attacks_player", Arrival::Recorded);
     }
@@ -325,21 +322,10 @@ mod replay {
     }
 
     /// A giant wolf spider next to the player: a bite that cuts or stabs
-    /// poisons the player (VENOM). Seed 1: its plan's proximity roll
-    /// succeeds and it bites at once.
+    /// poisons the player (VENOM).
     #[test]
     fn spider_bites_player() {
-        replay_seeds("spider_bites_player", Arrival::Recorded, &[1]);
-    }
-
-    /// Seeds 2 and 3 of `spider_bites_player`: the spider's first plan
-    /// fails its proximity roll.
-    #[test]
-    #[ignore = "#39: after a failed proximity roll (x_in_y(25,100) false, monmove.cpp:555), \
-                BN's spider plans its next act with anger 33 (seed 2) or 34 (seed 3), Rust's \
-                with 4 less (unit `turn 3600 tile (2167,2166,0) act iteration 1`)"]
-    fn spider_bites_player_after_a_failed_roll() {
-        replay_seeds("spider_bites_player", Arrival::Recorded, &[2, 3]);
+        replay_layout("spider_bites_player", Arrival::Recorded);
     }
 
     /// A rabbit and a cat, scared of sound, hear a loud bang (the cat with

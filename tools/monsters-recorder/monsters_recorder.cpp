@@ -1213,6 +1213,9 @@ void one_turn( const layout &L, bool record )
     calendar::turn += 1_turns;
 }
 
+// The seed the player of every case is made from.
+constexpr unsigned PLAYER_SEED = 1;
+
 int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, const std::string &out_dir,
               bool record, const std::string &case_name, const std::string &layout_path )
 {
@@ -1224,6 +1227,11 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
             throw std::runtime_error( "seed 0 is ignored by rng_set_engine_seed; use >0" );
         }
         calendar::turn = calendar::turn_zero + time_duration::from_turns( L.clock );
+        // Every seed starts with the same fresh player, made from the same
+        // draws, not the one the last seed's monsters hurt.
+        rng_set_engine_seed( PLAYER_SEED );
+        g->u = avatar();
+        g->u.create( character_type::NOW );
         action_time_scale::set_calendar_turns_this_tick( 1 );
         get_options().get_option( "WANDER_SPAWNS" ).setValue( L.wander_spawns ? "true" : "false" );
         rng_set_engine_seed( seed );
