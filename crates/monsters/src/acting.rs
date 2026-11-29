@@ -74,6 +74,10 @@ pub(crate) fn apply_plan(monster: &mut Monster, plan: &Plan, neighbours: &Neighb
     monster.anger = plan.anger;
     monster.morale = plan.morale;
     monster.friendly = plan.friendly;
+    if let Some(wander) = plan.wander {
+        monster.wander_to = wander.to;
+        monster.wander_force = wander.force;
+    }
     if plan.character_aggro {
         monster.aggro_character = true;
     }

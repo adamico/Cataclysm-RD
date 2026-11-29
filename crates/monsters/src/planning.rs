@@ -17,6 +17,11 @@ use crate::sight::{Seen, Senses};
 
 const PRIORITIZE_TARGETS: &str = "PRIORITIZE_TARGETS";
 const GROUP_MORALE: &str = "GROUP_MORALE";
+const SWARMS: &str = "SWARMS";
+const SWARM_SPREAD_RATING: f32 = 5.0;
+const SWARM_SPREAD_LEAST: i32 = 1;
+const SWARM_SPREAD_MOST: i32 = 3;
+const SWARM_WANDER_FORCE: i32 = 2;
 const ELECTRONIC: &str = "ELECTRONIC";
 const PET_WONT_FOLLOW: &str = "PET_WONT_FOLLOW";
 const FLIES: &str = "FLIES";
@@ -89,6 +94,13 @@ pub(crate) struct Plan {
     pub(crate) morale: i32,
     pub(crate) friendly: i32,
     pub(crate) character_aggro: bool,
+    pub(crate) wander: Option<Wander>,
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Wander {
+    pub(crate) to: Tile,
+    pub(crate) force: i32,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -293,6 +305,7 @@ struct Choice {
     anger: i32,
     morale: i32,
     character_aggro: bool,
+    wander: Option<Wander>,
 }
 
 struct Moods {
@@ -368,10 +381,17 @@ fn sense_hostile_monsters(
     }
 }
 
+#[derive(Copy, Clone, Debug)]
+struct Grouping {
+    group_morale: bool,
+    swarms: bool,
+}
+
 fn rally_with_the_group(
     planning: &Planning<'_>,
     me: &Monster,
     smart: bool,
+    grouping: Grouping,
     choice: &mut Choice,
     dice: &mut dyn Dice,
 ) {
@@ -394,9 +414,38 @@ fn rally_with_the_group(
         }
         let rating =
             planning.rate_target(me, Target::Monster(other), choice.best, smart, Some(tiles));
-        if rating <= GROUP_MORALE_RATING {
+        if grouping.group_morale && rating <= GROUP_MORALE_RATING {
             choice.morale += GROUP_MORALE_MOST - whole_rating(rating);
         }
+        if grouping.swarms {
+            swarm_about(me, monster, Target::Monster(other), rating, choice, dice);
+        }
+    }
+}
+
+fn swarm_about(
+    me: &Monster,
+    member: &Monster,
+    target: Target,
+    rating: f32,
+    choice: &mut Choice,
+    dice: &mut dyn Dice,
+) {
+    if rating < SWARM_SPREAD_RATING {
+        let x = me.tile.x * dice.rng(SWARM_SPREAD_LEAST, SWARM_SPREAD_MOST) - member.tile.x;
+        let y = me.tile.y * dice.rng(SWARM_SPREAD_LEAST, SWARM_SPREAD_MOST) - member.tile.y;
+        choice.wander = Some(Wander {
+            to: Tile {
+                x,
+                y,
+                z: me.wander_to.z,
+            },
+            force: SWARM_WANDER_FORCE,
+        });
+        choice.target = None;
+    } else if rating < not_seen() && rating > choice.best && me.wander_force <= 0 {
+        choice.target = Some(target);
+        choice.best = rating;
     }
 }
 
@@ -411,6 +460,7 @@ pub(crate) fn compute_plan(planning: &Planning<'_>, index: usize, dice: &mut dyn
         morale: me.morale,
         friendly: me.friendly,
         character_aggro: false,
+        wander: None,
     };
     let smart = me.has_flag(PRIORITIZE_TARGETS);
     let max_sight_range = me.facts.max_sight_range();
@@ -426,6 +476,7 @@ pub(crate) fn compute_plan(planning: &Planning<'_>, index: usize, dice: &mut dyn
         anger: me.anger,
         morale: me.morale,
         character_aggro: false,
+        wander: None,
     };
     let docile = me.friendly != 0 && me.has_effect(DOCILE);
     let waiting = me.has_effect(AI_WAITING);
@@ -449,8 +500,12 @@ pub(crate) fn compute_plan(planning: &Planning<'_>, index: usize, dice: &mut dyn
     if me.friendly == 0 {
         sense_hostile_monsters(planning, me, smart, &moods, &mut choice, dice);
     }
-    if group_morale {
-        rally_with_the_group(planning, me, smart, &mut choice, dice);
+    let grouping = Grouping {
+        group_morale,
+        swarms: me.has_flag(SWARMS) && choice.target.is_none(),
+    };
+    if grouping.group_morale || grouping.swarms {
+        rally_with_the_group(planning, me, smart, grouping, &mut choice, dice);
     }
     if docile {
         choice.target = None;
@@ -459,6 +514,7 @@ pub(crate) fn compute_plan(planning: &Planning<'_>, index: usize, dice: &mut dyn
     plan.anger = choice.anger;
     plan.morale = choice.morale;
     plan.character_aggro = choice.character_aggro;
+    plan.wander = choice.wander;
     plan
 }
 
