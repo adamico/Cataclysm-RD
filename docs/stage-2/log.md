@@ -88,6 +88,6 @@ Removing the unused `MonsterType::id` was decided alongside the third.
 | Monsters harness     | 0            | about 52 min     | 698,417          | test-writer, four sessions: the recorder change and re-recording, the replay harness and gate, re-gate, docs |
 | review               | 0            | about 12 min     | 152,724          | reviewer, two sessions, each ending in an escalation                                                         |
 | conducting           | 0            | about 15 min     | 211,825          | the mutation gate config, ADR 0007, briefs, notes and this entry                                             |
-| harness              | 0            |                  |                  | merging into the integration branch and re-running the checks                                                |
+| harness              | 0            | about 2 min      | 60,146           | merging into the integration branch and re-running the checks                                                |
 
 The relay ran from 14:50 to 18:00 CET on 2026-11-29, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the five decisions; its timestamps are on the issue's comments and aren't measured here.
