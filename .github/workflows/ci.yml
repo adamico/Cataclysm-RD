@@ -57,7 +57,11 @@ jobs:
         run: cargo run --quiet -- --workspace ../.. --repo ../..
       - name: Check each agent role kept to its files
         if: github.event_name == 'pull_request'
-        run: cargo run --quiet -- --workspace ../.. --repo ../.. --roles "${{ github.event.pull_request.base.sha }}..HEAD"
+        # The checkout is detached, so the pull request's branch is passed by name: a relay branch fails a commit without a trailer.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.head_ref }}
+        run: cargo run --quiet -- --workspace ../.. --repo ../.. --roles "$BASE..HEAD" --branch "$BRANCH"
 
   rust:
     name: Rust checks and replay tests
