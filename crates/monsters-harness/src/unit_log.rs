@@ -52,4 +52,8 @@ impl Dice for UnitLog<'_> {
         self.units.push(unit.to_string());
         self.inner.begin_unit(unit);
     }
+
+    fn arbitrary_order(&mut self, what: &str, subject: &str, own: Vec<String>) -> Vec<String> {
+        self.inner.arbitrary_order(what, subject, own)
+    }
 }

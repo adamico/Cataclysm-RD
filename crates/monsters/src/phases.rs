@@ -1,46 +1,106 @@
 use dice::Dice;
 use thread_pool::ThreadPool;
 
+use crate::creature::CharacterId;
 use crate::monster::Monster;
-use crate::ports::Neighbours;
+use crate::observables::Sound;
+use crate::ports::{Characters, Neighbours};
 use crate::position::{Tile, Turns};
 use crate::replay_unit::{Phase, ReplayUnit};
-use crate::rules::{PlanTask, act, lifecycle, plan};
+use crate::rules::{PlanTask, Surroundings, act, lifecycle, plan};
 
 pub(crate) fn take_turn<Pool: ThreadPool>(
     monsters: &mut [Monster],
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
     pool: &Pool,
+    sounds: &mut Vec<Sound>,
     dice: &mut dyn Dice,
 ) {
     let start_tiles: Vec<Tile> = monsters.iter().map(|monster| monster.tile).collect();
-    let unit = |tile: Tile, phase: Phase| ReplayUnit {
+    let unit = |tile: Tile, phase: Phase, iteration: u32| ReplayUnit {
         turn,
         tile,
         phase,
-        iteration: 0,
+        iteration,
     };
 
     for (monster, &tile) in monsters.iter_mut().zip(&start_tiles) {
-        dice.begin_unit(&unit(tile, Phase::Lifecycle));
+        dice.begin_unit(&unit(tile, Phase::Lifecycle, 0));
         lifecycle(monster, neighbours, dice);
     }
 
-    let snapshot: Vec<PlanTask> = start_tiles
+    let player = player_of(neighbours.characters);
+    let acting: Vec<bool> = monsters.iter().map(|monster| monster.moves > 0).collect();
+    let snapshot: Vec<PlanTask> = monsters
         .iter()
-        .map(|&start_tile| PlanTask { start_tile })
+        .zip(&start_tiles)
+        .zip(&acting)
+        .filter(|(_, acts)| **acts)
+        .map(|((monster, &start_tile), _)| PlanTask::of(monster, start_tile, player))
         .collect();
     let perception = neighbours.perception;
     let light = neighbours.light;
-    let plans = pool.run_all(&snapshot, dice, &|task: &PlanTask, dice: &mut dyn Dice| {
-        dice.begin_unit(&unit(task.start_tile, Phase::Plan));
-        plan(task, perception, light, dice)
-    });
+    let mut plans = pool
+        .run_all(&snapshot, dice, &|task: &PlanTask, dice: &mut dyn Dice| {
+            dice.begin_unit(&unit(task.start_tile, Phase::Plan, 0));
+            plan(task, perception, light, dice)
+        })
+        .into_iter();
 
-    for ((monster, &tile), monster_plan) in monsters.iter_mut().zip(&start_tiles).zip(plans) {
+    for index in 0..monsters.len() {
+        let (Some(&start_tile), Some(true)) = (start_tiles.get(index), acting.get(index).copied())
+        else {
+            continue;
+        };
+        let mut snapshot_plan = plans.next();
+        let mut occupied = tiles_of_others(monsters, index);
+        occupied.extend(
+            neighbours
+                .characters
+                .characters()
+                .into_iter()
+                .map(|(_, tile)| tile),
+        );
+        let Some(monster) = monsters.get_mut(index) else {
+            continue;
+        };
         neighbours.scripting.monster_does_turn(monster.tile);
-        dice.begin_unit(&unit(tile, Phase::Act));
-        act(monster, monster_plan, neighbours, dice);
+        let mut surroundings = Surroundings {
+            occupied: &occupied,
+            player,
+            sounds,
+        };
+        let mut iteration = 0;
+        while monster.moves > 0 {
+            dice.begin_unit(&unit(start_tile, Phase::Act, iteration));
+            let monster_plan = snapshot_plan.take().unwrap_or_else(|| {
+                plan(
+                    &PlanTask::of(monster, start_tile, player),
+                    neighbours.perception,
+                    neighbours.light,
+                    dice,
+                )
+            });
+            act(monster, monster_plan, neighbours, &mut surroundings, dice);
+            iteration += 1;
+        }
     }
+}
+
+fn player_of(characters: &dyn Characters) -> Option<(CharacterId, Tile)> {
+    let player = characters.player();
+    characters
+        .characters()
+        .into_iter()
+        .find(|(character, _)| *character == player)
+}
+
+fn tiles_of_others(monsters: &[Monster], index: usize) -> Vec<Tile> {
+    monsters
+        .iter()
+        .enumerate()
+        .filter(|(other, _)| *other != index)
+        .map(|(_, monster)| monster.tile)
+        .collect()
 }

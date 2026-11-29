@@ -1,5 +1,9 @@
-use crate::content::{EffectId, MonsterTypeId};
+use dice::Dice;
+
+use crate::content::{EffectId, MonsterTypeId, SpecialAttackId};
+use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
+use crate::replay_unit::PlacedUnit;
 
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -49,6 +53,12 @@ pub(crate) struct Vision {
     pub(crate) night: i32,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SpecialCooldown {
+    pub(crate) attack: SpecialAttackId,
+    pub(crate) turns_left: i32,
+}
+
 /// One monster in the Reality bubble.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Monster {
@@ -60,11 +70,17 @@ pub struct Monster {
     pub(crate) friendly: i32,
     pub(crate) anger: i32,
     pub(crate) morale: i32,
+    pub(crate) facts: MonsterType,
+    pub(crate) moves: i32,
+    pub(crate) goal: Tile,
+    pub(crate) cooldowns: Vec<SpecialCooldown>,
 }
 
 impl Monster {
     /// A wild monster of `monster_type` on `tile`, facing right, with no
-    /// effects, and the `anger` and `morale` its type starts it with.
+    /// effects, and the `anger` and `morale` given. Monsters knows none of
+    /// its type's facts: it has no speed, so it never acts. A monster that
+    /// acts comes from [`Monster::of_type`].
     pub fn new(
         monster_type: MonsterTypeId,
         tile: Tile,
@@ -81,6 +97,68 @@ impl Monster {
             friendly: 0,
             anger,
             morale,
+            facts: MonsterType::default(),
+            moves: 0,
+            goal: tile,
+            cooldowns: Vec::new(),
+        }
+    }
+
+    /// A wild monster of `monster_type` placed on `tile`, as BN makes one:
+    /// with its type's hit points, anger and morale, a turn's worth of moves
+    /// at its type's speed, wandering where it stands, and each special
+    /// attack ready after a random part of its cooldown, drawn in the order
+    /// of the attacks' names.
+    ///
+    /// Placing is a replay unit of its own (ADR 0007): this starts the unit
+    /// `placed tile (x,y,z)` of `tile` before it draws.
+    pub fn of_type(monster_type: &MonsterType, tile: Tile, dice: &mut dyn Dice) -> Self {
+        dice.begin_unit(&PlacedUnit { tile });
+        Self::placed(monster_type, tile, dice)
+    }
+
+    pub(crate) fn placed(monster_type: &MonsterType, tile: Tile, dice: &mut dyn Dice) -> Self {
+        let cooldowns = monster_type
+            .special_attacks
+            .iter()
+            .map(|attack| SpecialCooldown {
+                attack: attack.id.clone(),
+                turns_left: dice.rng(0, attack.cooldown),
+            })
+            .collect();
+        Self {
+            kind: monster_type.id.clone(),
+            tile,
+            facing: Facing::default(),
+            hit_points: monster_type.hit_points,
+            effects: Vec::new(),
+            friendly: 0,
+            anger: monster_type.aggression,
+            morale: monster_type.morale,
+            facts: monster_type.clone(),
+            moves: monster_type.speed,
+            goal: tile,
+            cooldowns,
+        }
+    }
+
+    pub(crate) fn is_wandering(&self) -> bool {
+        self.goal == self.tile
+    }
+
+    pub(crate) fn has_effect(&self, effect: &str) -> bool {
+        self.effects.iter().any(|on| on.effect.0 == effect)
+    }
+
+    pub(crate) fn has_flag(&self, flag: &str) -> bool {
+        self.facts.has_flag(flag)
+    }
+
+    pub(crate) fn move_to(&mut self, tile: Tile) {
+        let wandering = self.is_wandering();
+        self.tile = tile;
+        if wandering {
+            self.goal = tile;
         }
     }
 }

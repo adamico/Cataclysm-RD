@@ -10,14 +10,16 @@
 //! [`thread_pool::ThreadPool`]. Monsters reaches its neighbours only through
 //! the traits in [`ports`] (ADR 0006).
 //!
-//! This is the skeleton: the phases of a turn run, and no rule is ported yet.
-//! A turn starts every unit and calls the per-turn script hook, and changes
-//! nothing else. Attitude reads as hostile until its rule is ported.
+//! A monster's facts come from its [`MonsterType`], loaded from **Content**
+//! into [`MonsterTypes`]. Ported so far: a lone monster with nothing to
+//! chase, wandering where it stands. Attitude reads as hostile until its rule
+//! is ported.
 
 mod content;
 mod creature;
 mod horde;
 mod monster;
+mod monster_type;
 mod observables;
 mod phases;
 pub mod ports;
@@ -33,6 +35,7 @@ pub use content::{
 pub use creature::{CharacterId, Creature};
 pub use horde::Horde;
 pub use monster::{Attitude, Effect, Facing, Monster};
+pub use monster_type::{LoadError, MonsterType, MonsterTypes};
 pub use observables::{
     Death, EffectIntensity, HordeObservable, MonsterMessage, MonsterObservable, Observables, Sound,
 };

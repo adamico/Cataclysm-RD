@@ -87,7 +87,7 @@ jobs:
       - run: cargo xtask check
 
   mutants:
-    name: Mutation gate on Fields
+    name: Mutation gate on the contexts
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     env:

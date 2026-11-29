@@ -41,6 +41,16 @@ pub trait Dice {
     /// serves each unit's recorded draws by key, whatever order the units run
     /// in; live sources ignore it.
     fn begin_unit(&mut self, _unit: &dyn std::fmt::Display) {}
+
+    /// An **Arbitrary order** the caller's rule walks (ADR 0007): the order
+    /// of the things `what` names (such as `"species"`) that belong to
+    /// `subject` (such as a monster type's id). `own` is the order Rust's
+    /// own store yields them in. A replay source returns the order the
+    /// recorded case holds for (`what`, `subject`); live sources return
+    /// `own`, fixed, not shuffled.
+    fn arbitrary_order(&mut self, _what: &str, _subject: &str, own: Vec<String>) -> Vec<String> {
+        own
+    }
 }
 
 /// A recorded call out of Fields (`call` / `ret` marks of a `bn-draws/1` case).
@@ -312,5 +322,13 @@ impl Dice for LoggingDice<'_> {
     }
     fn begin_unit(&mut self, unit: &dyn std::fmt::Display) {
         self.inner.begin_unit(unit);
+    }
+    fn arbitrary_order(&mut self, what: &str, subject: &str, own: Vec<String>) -> Vec<String> {
+        let result = self.inner.arbitrary_order(what, subject, own);
+        self.log.push(format!(
+            "arbitrary_order({what},{subject})=[{}]",
+            result.join(",")
+        ));
+        result
     }
 }

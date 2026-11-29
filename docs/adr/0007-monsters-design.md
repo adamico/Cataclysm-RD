@@ -52,6 +52,8 @@ The monster unit's key is (turn, identity, phase, sub-key):
 | `act`       | pre-loop, or move-loop iteration k from 0      | pre-loop: Lua's turn-start hooks (`game.cpp:6589`). Iteration 0 applies the plan; k ≥ 1 plans again from live state. Then decide, act, triggers, fields                         |
 | `death`     | (cleanup point, position where it died, index) | `die()` run by `cleanup_dead`, before acting (a death left from last turn) or after it; the index counts deaths at that position, a dead monster keeping its tile until cleanup |
 
+A monster placed into the Reality bubble draws its special attacks' starting cooldowns, one `rng(0, cooldown)` each (`monster.cpp:387`), and which of them are ready decides the special-attack pick of its first acts. A recorded case places its layout's monsters before its first turn, so the recorder files those draws under a `placed` unit keyed by the monster's tile, and replay serves them to the rule that places a monster, as it serves any other unit ([#38](https://github.com/adamico/Cataclysm-RD/issues/38)). A monster placed by spawning draws them inside the spawning unit.
+
 A death from an attack happens inside the attacker's `act` unit (`monster.cpp:2541`), and so do the target's dodge and block and anything the death spawns. A monster run by a scripted or controlled AI plans from live state on every iteration (`monmove.cpp:1854`), so it has no `plan` unit.
 
 A Horde's unit is (turn, `move` or `signal` with the sound's index, overmap, overmap-local submap position, index at that position). The index is counted on a snapshot of the overmap's groups taken when its pass starts, and counts every group at the position: non-hordes, nemesis hordes and empty groups too. Overmap-local positions repeat across overmaps, so the overmap is part of the key.
@@ -63,6 +65,7 @@ Hordes move in the Baseline's order, since the order decides which draws go to w
 Where a rule's outcome depends on an **Arbitrary order**, the recorder records the order and replay serves it to the rule through the dice source, tagged with the unit that consumes it, as it serves draws. In play the dice source returns the order Rust's own store yields, fixed, not shuffled. A wrong recorded order shows as a failing replay, not a silent pass.
 
 - **Candidate targets.** A monster's plan walks the factions hostile to it in libstdc++ hash order (`game.cpp:6234-6244`, `monmove.cpp:763-778`); a plan again from live state walks the live faction map in hash order, and each faction's monsters in heap-address order (`creature_tracker.h:23-33`, `monmove.cpp:781-793`). The order decides more than ties: a monster that does not prioritise targets rates any candidate no closer than its best so far as unreachable (`monmove.cpp:414`), so the order decides the target, how many draws the tie-break makes, and how much anger and morale nearby hostiles add (`monmove.cpp:753`), which attitude shows. The recorder rebuilds the plan pass's faction table from the same insertions, and reads the live faction map when it wraps `monster::plan` at link time.
+- **A monster type's species.** A type keeps its species in a `std::set` ordered by interned string id (`mtype.h`, `string_id.h`), which follows the order strings were first interned, not their text. That order decides which footstep sound a monster's step picks (`mtype.cpp:261`), and anything else that walks the species. The recorder records each type's species order, and replay serves it through the dice source; in play it is the order Rust's own store yields ([#38](https://github.com/adamico/Cataclysm-RD/issues/38)).
 - **Monsters joining a Horde.** Monsters that left the Reality bubble join Hordes in hash order (`overmap.cpp:3932-4001`, `overmap.h:504`). It draws nothing, but it orders each Horde's monsters, and so decides which monster spawns where.
 
 ## Statistical-only rules
@@ -138,6 +141,7 @@ A replay test drives one turn over an area, as Fields' tests drive one pass.
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | planning draws on worker-thread engines                                            | the Reference build runs single-threaded                             |
 | target candidates in hash or heap-address order                                    | an Arbitrary order, recorded                                         |
+| a monster type's species in interned-id order                                      | an Arbitrary order, recorded                                         |
 | monsters joining a Horde in hash order                                             | an Arbitrary order, recorded                                         |
 | snippet pick (a local Mersenne Twister)                                            | the `SnippetPick` Quirk, from a recorded seed                        |
 | Lua `math.random` in a Horde behaviour hook                                        | no Content registers one; the Scripting stub runs no script          |
@@ -159,7 +163,7 @@ A replay test drives one turn over an area, as Fields' tests drive one pass.
 
 ## Consequences
 
-- The recorder for Monsters runs the Reference build single-threaded with level of detail off, tags each draw and each Arbitrary order with the keys above, and asserts that the budget never cuts, no Horde is stranded, and cases spawn only into the main map.
+- The recorder for Monsters runs the Reference build single-threaded with level of detail off, tags each draw and each Arbitrary order with the keys above (a layout's placement draws under `placed` units, and each monster type's species order), and asserts that the budget never cuts, no Horde is stranded, and cases spawn only into the main map.
 - The dice source serves Arbitrary orders as well as draws ([ADR 0004](0004-replay-recorded-draws.md)): recorded in tests, Rust's own in play.
 - Stage 2's replay tests drive one turn over an area and compare Observables. Target choice and death message text are checked exactly, like every other rule.
 - Level-of-detail tiers, the action budget, activity skip and catch-up are not in the gate. Each becomes an option, flagged as an Approximation, when it is ported.

@@ -3,10 +3,30 @@
 //! of a turn: which replay units start, in which order, and which hooks run.
 
 use dice::{BaselineDice, SplitMix64};
-use monsters::{Horde, Monster, MonsterGroupId, MonsterTypeId, Monsters, SubmapPosition, Tile};
+use monsters::{
+    Horde, Monster, MonsterGroupId, MonsterTypeId, MonsterTypes, Monsters, SubmapPosition, Tile,
+};
 use monsters_harness::{StubbedNeighbours, UnitLog};
 use monsters_scripting_stub::ScriptingCall;
 use thread_pool::SingleThread;
+
+/// A monster type with the speed to act every turn and no special attack,
+/// so that placing one draws nothing.
+const WALKER: &str = r#"[ { "type": "MONSTER", "id": "walker", "hp": 80, "speed": 100 } ]"#;
+
+#[cfg(test)]
+mod helpers {
+    use super::{BaselineDice, Monster, MonsterTypeId, MonsterTypes, SplitMix64, Tile, WALKER};
+
+    pub(super) fn walker_at(x: i32, y: i32) -> Monster {
+        let types = MonsterTypes::load_json(&[WALKER]).unwrap();
+        let walker = types.get(&MonsterTypeId("walker".to_owned())).unwrap();
+        let mut no_draws = BaselineDice::new(SplitMix64(1));
+        Monster::of_type(walker, Tile { x, y, z: 0 }, &mut no_draws)
+    }
+}
+
+use helpers::walker_at;
 
 fn zombie_at(x: i32, y: i32) -> Monster {
     Monster::new(
@@ -21,8 +41,8 @@ fn zombie_at(x: i32, y: i32) -> Monster {
 #[test]
 fn a_turn_runs_every_lifecycle_then_every_plan_then_each_act_in_arrival_order() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(30, 4));
-    monsters.arrive(zombie_at(2, 7));
+    monsters.arrive(walker_at(30, 4));
+    monsters.arrive(walker_at(2, 7));
     let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));
     let mut dice = UnitLog::new(&mut engine);
@@ -36,8 +56,12 @@ fn a_turn_runs_every_lifecycle_then_every_plan_then_each_act_in_arrival_order() 
             "turn 600 tile (2,7,0) lifecycle iteration 0",
             "turn 600 tile (30,4,0) plan iteration 0",
             "turn 600 tile (2,7,0) plan iteration 0",
+            // Each monster's move loop runs to its end before the next's: a
+            // walker that has spent its moves passes once more and stops.
             "turn 600 tile (30,4,0) act iteration 0",
+            "turn 600 tile (30,4,0) act iteration 1",
             "turn 600 tile (2,7,0) act iteration 0",
+            "turn 600 tile (2,7,0) act iteration 1",
         ]
     );
 }
@@ -45,20 +69,26 @@ fn a_turn_runs_every_lifecycle_then_every_plan_then_each_act_in_arrival_order() 
 #[test]
 fn each_monster_starts_its_scripted_turn_in_arrival_order() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(30, 4));
-    monsters.arrive(zombie_at(2, 7));
+    monsters.arrive(walker_at(30, 4));
+    monsters.arrive(walker_at(2, 7));
     let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));
 
     monsters.take_turn(600, &mut stubs.neighbours(), &SingleThread, &mut engine);
 
+    let turns_started: Vec<&ScriptingCall> = stubs
+        .scripting
+        .calls
+        .iter()
+        .filter(|call| matches!(call, ScriptingCall::MonsterDoesTurn { .. }))
+        .collect();
     assert_eq!(
-        stubs.scripting.calls,
+        turns_started,
         vec![
-            ScriptingCall::MonsterDoesTurn {
+            &ScriptingCall::MonsterDoesTurn {
                 monster: Tile { x: 30, y: 4, z: 0 }
             },
-            ScriptingCall::MonsterDoesTurn {
+            &ScriptingCall::MonsterDoesTurn {
                 monster: Tile { x: 2, y: 7, z: 0 }
             },
         ]

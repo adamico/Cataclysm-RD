@@ -32,6 +32,13 @@ crate monsters
     enum Facing
     struct Monster
       fn new
+      fn of_type
+  mod monster_type (private)
+    struct LoadError
+    struct MonsterType
+    struct MonsterTypes
+      fn get
+      fn load_json
   mod observables (private)
     struct Death
     struct EffectIntensity

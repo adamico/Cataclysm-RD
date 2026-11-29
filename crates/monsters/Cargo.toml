@@ -8,7 +8,9 @@ publish = false
 name = "context"
 
 [dependencies]
+content = { path = "../content" }
 dice = { path = "../dice" }
+serde = { version = "1", features = ["derive"] }
 thread-pool = { path = "../thread-pool" }
 
 [lints]
