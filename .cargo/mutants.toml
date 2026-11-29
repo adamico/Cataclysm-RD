@@ -1,9 +1,11 @@
-# cargo-mutants configuration: the mutation gate on Fields (ADR 0004).
-# Every mutant in Fields must make some replay test fail. Tests run from
-# fields-harness only, filtered to `replay::` (the soak test is a milestone
-# check, not the gate; the filter also leaves Fields' own tests out).
-examine_globs = ["crates/fields/src/**/*.rs"]
-test_package = ["fields-harness"]
+# cargo-mutants configuration: the mutation gate on the contexts (ADR 0004),
+# Fields and Monsters. Every mutant in a context must make some replay test
+# fail. Tests run from the contexts' harnesses only, filtered to `replay::`
+# (the soak tests are a milestone check, not the gate; the filter also leaves
+# the contexts' own tests out). A test-writer gating one context passes
+# `--package <context> --test-package <context>-harness`.
+examine_globs = ["crates/fields/src/**/*.rs", "crates/monsters/src/**/*.rs"]
+test_package = ["fields-harness", "monsters-harness"]
 additional_cargo_test_args = ["--", "replay::"]
 # Only rules on a context's statistical-only or approximation list, in its Cargo.toml under
 # [package.metadata.oracle]; `cargo xtask check-oracle` fails otherwise.
