@@ -1,0 +1,12 @@
+# Two zombies side by side, 50 tiles from the player, with shallow water
+# along one side: neither stumbles onto the other, and neither steps into
+# the water, since they don't breathe and can't swim.
+ter all t_dirt
+ter 49 -1 t_water_sh
+ter 50 -1 t_water_sh
+ter 51 -1 t_water_sh
+ter 52 -1 t_water_sh
+ter 49 0 t_water_sh
+monster 50 0 mon_zombie
+monster 51 0 mon_zombie
+turns 30

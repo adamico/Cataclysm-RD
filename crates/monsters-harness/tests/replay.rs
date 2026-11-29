@@ -1,0 +1,298 @@
+//! Replay tests of Monsters (ADR 0004, ADR 0007): each replays every seed
+//! of a recorded layout in `cases/recorded` through Monsters' public
+//! interface. The layout's monsters are placed with `Monster::of_type`,
+//! which draws their starting cooldowns from the case's `placed` units, and
+//! arrive in BN's order; then each recorded turn is one `Monsters::take_turn`
+//! with every Port answered from the case. Per turn the test checks:
+//! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`;
+//! 2. the Observables against the dump's snapshot: every monster's tile,
+//!    facing, type, hit points, shown effects and attitude, the sounds they
+//!    made, the deaths and the Hordes.
+
+#[cfg(test)]
+mod replay {
+    use std::fmt;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use std::path::{Path, PathBuf};
+    use std::sync::OnceLock;
+
+    use dice::{Dice, ForeignCall};
+    use monsters::{Monster, MonsterTypes, Monsters};
+    use monsters_harness::{
+        Case, CaseNeighbours, RECORDED_MONSTER_CONTENT, ReplayDice, Snapshot, harness_dir,
+        monster_types,
+    };
+    use thread_pool::SingleThread;
+
+    fn types() -> &'static MonsterTypes {
+        static TYPES: OnceLock<MonsterTypes> = OnceLock::new();
+        TYPES.get_or_init(|| monster_types(&RECORDED_MONSTER_CONTENT).unwrap())
+    }
+
+    /// The order the layout's monsters arrive in.
+    #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+    enum Arrival {
+        /// BN's: the order the case placed them in.
+        Recorded,
+        /// The other way round, so every turn runs their units in another order.
+        Reversed,
+    }
+
+    /// A dice source that wraps the replay of a case.
+    trait Replaying<'case>: Dice {
+        fn replay(&mut self) -> &mut ReplayDice<'case>;
+    }
+
+    impl<'case> Replaying<'case> for ReplayDice<'case> {
+        fn replay(&mut self) -> &mut ReplayDice<'case> {
+            self
+        }
+    }
+
+    /// Replays `case`, checking each snapshot; returns how many units ran
+    /// out of BN's order.
+    fn drive<'case, Replay: Replaying<'case>>(
+        case: &'case Case,
+        snapshots: &[Snapshot],
+        arrival: Arrival,
+        dice: &mut Replay,
+    ) -> u64 {
+        assert!(!case.placed.is_empty(), "the case places no monster");
+        assert_eq!(
+            snapshots.len(),
+            usize::try_from(case.turns).unwrap() + 1,
+            "one snapshot per turn, and one before"
+        );
+        let mut placed: Vec<_> = case.placed.iter().collect();
+        if arrival == Arrival::Reversed {
+            placed.reverse();
+        }
+        let mut monsters = Monsters::default();
+        for placing in placed {
+            let monster_type = types()
+                .get(&placing.monster_type)
+                .unwrap_or_else(|| panic!("no Content for {:?}", placing.monster_type));
+            monsters.arrive(Monster::of_type(monster_type, placing.tile, dice));
+        }
+        dice.replay().end_placing();
+        let mut neighbours = CaseNeighbours::of(case);
+        neighbours.begin_turn(case.start_turn);
+        let check = |monsters: &Monsters, neighbours: &mut CaseNeighbours, number: usize| {
+            let rust = Snapshot::of(
+                &monsters.observables(&neighbours.neighbours()),
+                i32::try_from(number).unwrap(),
+            );
+            assert_eq!(
+                rust, snapshots[number],
+                "Observables differ after turn {number} (left: Rust, right: BN)"
+            );
+        };
+        check(&monsters, &mut neighbours, 0);
+        for number in 1..=usize::try_from(case.turns).unwrap() {
+            let turn = case.start_turn + i32::try_from(number).unwrap() - 1;
+            neighbours.begin_turn(turn);
+            monsters.take_turn(turn, &mut neighbours.neighbours(), &SingleThread, dice);
+            dice.replay().end_turn(turn);
+            neighbours.end_turn();
+            check(&monsters, &mut neighbours, number);
+        }
+        dice.replay().finish();
+        dice.replay().units_out_of_order()
+    }
+
+    fn failure_text(payload: &(dyn std::any::Any + Send)) -> String {
+        payload
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| {
+                payload
+                    .downcast_ref::<&str>()
+                    .map(|text| (*text).to_owned())
+            })
+            .unwrap_or_default()
+    }
+
+    fn cases_of(layout: &str) -> Vec<PathBuf> {
+        let dir = harness_dir().join("cases/recorded").join(layout);
+        let mut cases: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("no recorded cases for {layout}: {error}"))
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.to_string_lossy().ends_with(".case.jsonl"))
+            .collect();
+        cases.sort();
+        assert_ne!(cases.len(), 0, "no recorded cases for {layout}");
+        cases
+    }
+
+    fn load(case_path: &Path) -> (Case, Vec<Snapshot>) {
+        let case = Case::load(case_path).unwrap();
+        let dump = case_path
+            .to_string_lossy()
+            .replace(".case.jsonl", ".dump.jsonl");
+        let snapshots = Snapshot::load_all(Path::new(&dump)).unwrap();
+        (case, snapshots)
+    }
+
+    /// Replays every seed of `layout`; returns how many units ran out of
+    /// BN's order over all seeds.
+    fn replay_layout(layout: &str, arrival: Arrival) -> u64 {
+        let cases = cases_of(layout);
+        let runs: Vec<Result<u64, String>> = cases
+            .iter()
+            .map(|case_path| {
+                let (case, snapshots) = load(case_path);
+                catch_unwind(AssertUnwindSafe(|| {
+                    let mut dice = ReplayDice::new(&case);
+                    drive(&case, &snapshots, arrival, &mut dice)
+                }))
+                .map_err(|payload| {
+                    format!(
+                        "{}: {}",
+                        case_path.file_name().unwrap().to_string_lossy(),
+                        failure_text(payload.as_ref())
+                    )
+                })
+            })
+            .collect();
+        let failures: Vec<&String> = runs.iter().filter_map(|run| run.as_ref().err()).collect();
+        assert!(
+            failures.is_empty(),
+            "{layout}: {}/{} seeds fail\n{}",
+            failures.len(),
+            cases.len(),
+            failures
+                .iter()
+                .map(|failure| failure.as_str())
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        );
+        runs.into_iter().map(Result::unwrap).sum()
+    }
+
+    /// A lone zombie with nothing to chase, over ten turns: it stands,
+    /// tries its grab, stumbles about now and then, and its footsteps sound.
+    #[test]
+    fn idle_zombie() {
+        replay_layout("idle_zombie", Arrival::Recorded);
+    }
+
+    /// Three lone zombies, far from the player and from each other.
+    #[test]
+    fn idle_zombies() {
+        replay_layout("idle_zombies", Arrival::Recorded);
+    }
+
+    /// Monsters of other kinds and sizes: their footsteps' volume, a type
+    /// whose volume is in litres and which acts twice a turn, a monster
+    /// that would rather flee, species in BN's order.
+    #[test]
+    fn idle_monster_kinds() {
+        replay_layout("idle_monster_kinds", Arrival::Recorded);
+    }
+
+    /// A zombie walled into a cell: it plans to look at the player, the
+    /// walls block its sight, and its stumbles into the walls are turned down.
+    #[test]
+    fn zombie_walled_in() {
+        replay_layout("zombie_walled_in", Arrival::Recorded);
+    }
+
+    /// Two zombies side by side by shallow water: a stumble onto the other
+    /// zombie or into the water is turned down.
+    #[test]
+    fn zombies_by_water() {
+        replay_layout("zombies_by_water", Arrival::Recorded);
+    }
+
+    /// ADR 0004: order between replay units is free. With the monsters
+    /// arriving the other way round, every turn begins their units in
+    /// another order than BN ran them, and the replay still matches BN draw
+    /// for draw, snapshot for snapshot.
+    #[test]
+    fn units_replay_in_another_order_than_bns() {
+        let out_of_order = replay_layout("idle_zombies", Arrival::Reversed);
+        assert!(
+            out_of_order > 0,
+            "the reversed run kept BN's unit order: the test proves nothing"
+        );
+    }
+
+    /// Asks the replay for `one_in(chance + 1)` the first time Monsters
+    /// asks for `one_in(chance)`: a translation that got the chance wrong.
+    struct Miscalling<'case> {
+        replay: ReplayDice<'case>,
+        chance: i32,
+        done: bool,
+    }
+
+    impl<'case> Replaying<'case> for Miscalling<'case> {
+        fn replay(&mut self) -> &mut ReplayDice<'case> {
+            &mut self.replay
+        }
+    }
+
+    impl Dice for Miscalling<'_> {
+        fn rng(&mut self, low: i32, high: i32) -> i32 {
+            self.replay.rng(low, high)
+        }
+        fn rng_float(&mut self, low: f64, high: f64) -> f64 {
+            self.replay.rng_float(low, high)
+        }
+        fn one_in(&mut self, chance: i32) -> bool {
+            if chance == self.chance && !self.done {
+                self.done = true;
+                return self.replay.one_in(chance + 1);
+            }
+            self.replay.one_in(chance)
+        }
+        fn x_in_y(&mut self, x: f64, y: f64) -> bool {
+            self.replay.x_in_y(x, y)
+        }
+        fn dice(&mut self, number: i32, sides: i32) -> i32 {
+            self.replay.dice(number, sides)
+        }
+        fn roll_remainder(&mut self, value: f64) -> i32 {
+            self.replay.roll_remainder(value)
+        }
+        fn foreign(&mut self, name: &str) -> Option<ForeignCall> {
+            self.replay.foreign(name)
+        }
+        fn begin_unit(&mut self, unit: &dyn fmt::Display) {
+            self.replay.begin_unit(unit);
+        }
+        fn arbitrary_order(&mut self, what: &str, subject: &str, own: Vec<String>) -> Vec<String> {
+            self.replay.arbitrary_order(what, subject, own)
+        }
+    }
+
+    /// A wrong draw fails the replay, and the failure names the unit's key,
+    /// the draw's index and BN's call site: the zombie of `idle_zombie` seed 1
+    /// stumbles with `one_in(10)` (monmove.cpp:2790) as the second draw of
+    /// its first act.
+    #[test]
+    fn a_wrong_draw_names_the_unit_the_draw_and_bns_call_site() {
+        let (case, snapshots) =
+            load(&harness_dir().join("cases/recorded/idle_zombie/seed-1.case.jsonl"));
+        let failure = catch_unwind(AssertUnwindSafe(|| {
+            let mut dice = Miscalling {
+                replay: ReplayDice::new(&case),
+                chance: 10,
+                done: false,
+            };
+            drive(&case, &snapshots, Arrival::Recorded, &mut dice);
+        }))
+        .expect_err("a wrong draw replays");
+        let message = failure_text(failure.as_ref());
+        for part in [
+            "unit `turn 3600 tile (2216,2166,0) act iteration 0`",
+            "draw 1 of the unit (case draw i=4)",
+            "Rust called one_in(11), BN called one_in(10)",
+            "src/monmove.cpp:2790 (monster::stumble)",
+        ] {
+            assert!(
+                message.contains(part),
+                "the failure doesn't name {part:?}:\n{message}"
+            );
+        }
+    }
+}

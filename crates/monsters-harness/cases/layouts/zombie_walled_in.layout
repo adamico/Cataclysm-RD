@@ -1,0 +1,28 @@
+# Two zombies walled into cells one tile wider than themselves, 20 and
+# 40 tiles from the player: close enough to see, or just as far as a
+# zombie sees, but the walls block the line of sight, and most of their
+# stumbles run into a wall.
+ter all t_dirt
+ter 19 -1 t_wall
+ter 19 1 t_wall
+ter 20 -1 t_wall
+ter 20 1 t_wall
+ter 21 -1 t_wall
+ter 21 1 t_wall
+ter 22 -1 t_wall
+ter 22 1 t_wall
+ter 19 0 t_wall
+ter 22 0 t_wall
+ter -42 -1 t_wall
+ter -42 1 t_wall
+ter -41 -1 t_wall
+ter -41 1 t_wall
+ter -40 -1 t_wall
+ter -40 1 t_wall
+ter -39 -1 t_wall
+ter -39 1 t_wall
+ter -42 0 t_wall
+ter -39 0 t_wall
+monster 20 0 mon_zombie
+monster -40 0 mon_zombie
+turns 30

@@ -6,6 +6,59 @@ Lists every `pub` item at the module where it is defined. Modules marked
 
 ```text
 crate monsters_harness
+  mod answers (private)
+    struct CaseFields
+    struct CaseLight
+    struct CaseNeighbours
+      fn begin_turn
+      fn end_turn
+      fn neighbours
+      fn of
+    struct CasePerception
+    struct CaseRealityBubble
+      fn of
+    struct CaseSpecials
+  mod case (private)
+    struct Area
+    struct Case
+      fn calls_in_turn
+      fn load
+      fn parse
+      fn player_at
+    struct CaseError
+    struct Definition
+    struct Draw
+    enum Event
+    struct Placed
+    struct RecordedCall
+      fn draws_inside
+      fn input_tile
+    struct RecordedTile
+    struct RecordedTrap
+    struct RecordedTurn
+    struct RecordedUnit
+  mod content (private)
+    fn content_dir
+    fn harness_dir
+    fn monster_types
+  mod dump (private)
+    struct HeardSound
+    struct SeenDeath
+    struct SeenHorde
+    struct SeenMonster
+    struct Snapshot
+      fn load_all
+      fn of
+      fn parse_all
+  mod replay (private)
+    struct ReplayDice
+      fn end_placing
+      fn end_turn
+      fn finish
+      fn new
+      fn units_out_of_order
+    fn answered_with_the_dice
+    fn foreign_call
   mod stubs (private)
     struct StubbedNeighbours
       fn neighbours
