@@ -36,7 +36,12 @@ const CONTENT: &str = r#"[
     { "type": "MONSTER", "id": "troll", "hp": 80, "speed": 70, "regenerates": 5 },
     { "type": "MONSTER", "id": "slug", "hp": 80, "speed": 70, "regenerates": 10,
       "regeneration_modifiers": [ { "effect": "dazed", "base_mod": -0.45 },
-                                  { "effect": "slowed", "base_mod": 1.0 } ] }
+                                  { "effect": "slowed", "base_mod": 1.0 } ] },
+    { "type": "SPECIES", "id": "MAMMAL", "fear_triggers": [ "FRIEND_DIED" ] },
+    { "type": "MONSTER", "id": "dog", "hp": 30, "speed": 50, "aggression": -10,
+      "morale": 15, "default_faction": "dog", "species": [ "MAMMAL" ],
+      "anger_triggers": [ "FRIEND_DIED" ] },
+    { "type": "MONSTER", "id": "wolf", "copy-from": "dog", "default_faction": "wolf" }
 ]"#;
 
 #[cfg(test)]
@@ -45,7 +50,7 @@ mod helpers {
         CONTENT, Dice, Monster, MonsterTypeId, MonsterTypes, Monsters, Neighbours, SingleThread,
         StubCharacters, StubCombat, StubFields, StubItems, StubLight, StubNpcSociety,
         StubPathfinding, StubPerception, StubRealityBubble, StubScripting, StubSpecials, TILE,
-        TURN,
+        TURN, Tile,
     };
 
     /// Dice that answer every `rng` with its low bound and every `one_in`
@@ -190,6 +195,36 @@ mod helpers {
         (dice, hit_points)
     }
 
+    pub(super) fn mood_draws_of_a_dog_beside(dying: &str) -> usize {
+        let types = types();
+        let mut dice = Asked::default();
+        let mut monsters = Monsters::default();
+        let beside = Tile {
+            x: TILE.x + 1,
+            ..TILE
+        };
+        monsters.arrive(Monster::of_type_with(
+            types.get(&id(dying)).unwrap(),
+            TILE,
+            0,
+            &[],
+            &mut dice,
+        ));
+        monsters.arrive(Monster::of_type_with(
+            types.get(&id("dog")).unwrap(),
+            beside,
+            30,
+            &[],
+            &mut dice,
+        ));
+        let mut stubs = Stubs::default();
+        dice.one_in.clear();
+
+        monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+        dice.one_in.iter().filter(|chance| **chance == 10).count()
+    }
+
     pub(super) fn shown_effects(monsters: &Monsters, stubs: &mut Stubs) -> Vec<(String, i32)> {
         monsters.observables(&stubs.neighbours()).monsters[0]
             .effects
@@ -201,7 +236,8 @@ mod helpers {
 
 use helpers::{
     Asked, Stubs, first_draws_in_a_turn_of_a_bleeding_burning_zombie,
-    hit_points_of_a_dazed_slowed_slug_after_a_turn, id, shown_effects, types,
+    hit_points_of_a_dazed_slowed_slug_after_a_turn, id, mood_draws_of_a_dog_beside, shown_effects,
+    types,
 };
 
 fn effect(name: &str, duration: i32, intensity: i32) -> Effect {
@@ -254,6 +290,18 @@ fn a_monster_set_on_fire_at_few_hit_points_burns_to_death_and_dies_at_the_next_c
             .scripting
             .calls
             .contains(&ScriptingCall::MonsterDied { monster: TILE })
+    );
+}
+
+#[test]
+fn a_monster_that_sees_one_of_its_faction_die_grows_angry_and_afraid_and_calms_down_by_chance() {
+    let after_a_stranger_died = mood_draws_of_a_dog_beside("wolf");
+    let after_a_friend_died = mood_draws_of_a_dog_beside("dog");
+
+    assert_eq!(
+        after_a_friend_died - after_a_stranger_died,
+        2,
+        "anger and morale both left their type's, so each draws its way back"
     );
 }
 

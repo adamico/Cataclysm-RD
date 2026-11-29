@@ -4,7 +4,9 @@ use std::sync::Arc;
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
-use crate::content::{DeathEffectId, EffectId, ItemGroupId, MonsterTypeId, SpecialAttackId};
+use crate::content::{
+    DeathEffectId, EffectId, FactionId, ItemGroupId, MonsterTypeId, SpecialAttackId,
+};
 use crate::effect_type::{EffectTypeJson, EffectTypes};
 
 const MONSTER: &str = "MONSTER";
@@ -61,6 +63,7 @@ pub struct MonsterType {
     pub(crate) regenerates_in_dark: bool,
     pub(crate) regeneration_modifiers: Vec<(EffectId, RegenerationModifier)>,
     pub(crate) triggers: Triggers,
+    pub(crate) faction: FactionId,
     pub(crate) death_drops: Vec<ItemGroupId>,
     pub(crate) weapon_drops: Option<ItemGroupId>,
     pub(crate) death_effects: Vec<DeathEffectId>,
@@ -278,6 +281,9 @@ struct SpeciesJson {
     id: String,
     footsteps: Option<Vec<String>>,
     flags: Option<OneOrMany>,
+    anger_triggers: Option<OneOrMany>,
+    fear_triggers: Option<OneOrMany>,
+    placate_triggers: Option<OneOrMany>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -373,6 +379,7 @@ struct MonsterJson {
     anger_triggers: Option<OneOrMany>,
     fear_triggers: Option<OneOrMany>,
     placate_triggers: Option<OneOrMany>,
+    default_faction: Option<String>,
     death_drops: Option<DropsJson>,
     monster_weapon: Option<DropsJson>,
     death_function: Option<OneOrMany>,
@@ -402,6 +409,7 @@ struct Resolved {
     regenerates_in_dark: bool,
     regeneration_modifiers: BTreeMap<String, RegenerationModifier>,
     triggers: Triggers,
+    faction: String,
     death_drops: Vec<ItemGroupId>,
     weapon_drops: Option<ItemGroupId>,
     death_effects: Vec<String>,
@@ -428,6 +436,7 @@ impl Default for Resolved {
             regenerates_in_dark: false,
             regeneration_modifiers: BTreeMap::new(),
             triggers: Triggers::default(),
+            faction: String::new(),
             death_drops: Vec::new(),
             weapon_drops: None,
             death_effects: Vec::new(),
@@ -579,6 +588,9 @@ impl<'json> Catalogue<'json> {
         if let Some(fire_armour) = object.armor_fire {
             resolved.fire_armour = fire_armour;
         }
+        if let Some(faction) = &object.default_faction {
+            resolved.faction.clone_from(faction);
+        }
         if let Some(regenerates) = object.regenerates {
             resolved.regenerates = regenerates;
         }
@@ -705,6 +717,7 @@ impl<'json> Catalogue<'json> {
 
     fn finish(&self, id: &str, resolved: &Resolved) -> MonsterType {
         let mut flags = resolved.flags.clone();
+        let mut triggers = resolved.triggers.clone();
         let mut species_facts = Vec::new();
         for species in resolved
             .species
@@ -716,6 +729,13 @@ impl<'json> Catalogue<'json> {
                 footsteps: species.footsteps.clone().unwrap_or_default(),
             });
             flags.extend(species.flags.iter().flat_map(OneOrMany::names));
+            for (species_triggers, into) in [
+                (&species.anger_triggers, &mut triggers.anger),
+                (&species.fear_triggers, &mut triggers.fear),
+                (&species.placate_triggers, &mut triggers.placate),
+            ] {
+                into.extend(species_triggers.iter().flat_map(OneOrMany::names));
+            }
         }
         MonsterType {
             id: MonsterTypeId(id.to_owned()),
@@ -739,7 +759,8 @@ impl<'json> Catalogue<'json> {
                 .iter()
                 .map(|(effect, modifier)| (EffectId(effect.clone()), *modifier))
                 .collect(),
-            triggers: resolved.triggers.clone(),
+            triggers,
+            faction: FactionId(resolved.faction.clone()),
             death_drops: resolved.death_drops.clone(),
             weapon_drops: resolved.weapon_drops.clone(),
             death_effects: resolved

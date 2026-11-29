@@ -138,7 +138,7 @@ fn rates_as_target(viewer: Tile, target: Tile, best: i32) -> bool {
     distance > 0 && distance < best
 }
 
-fn distance(from: Tile, to: Tile) -> i32 {
+pub(crate) fn distance(from: Tile, to: Tile) -> i32 {
     (from.x - to.x)
         .abs()
         .max((from.y - to.y).abs())
