@@ -70,7 +70,9 @@ impl Monster {
     /// monster is immune to, or one another of its effects blocks, is not
     /// added; one it already has lasts longer instead. A new effect takes
     /// hold at once, which may draw and may harm it (a burning monster
-    /// burns). A monster left at 0 hit points or fewer is dead and dies at
+    /// burns), but leaves the effect as added: a fire that cannot burn the
+    /// monster still shows at its intensity until its next turn puts it
+    /// out. A monster left at 0 hit points or fewer is dead and dies at
     /// the next cleanup of a turn (ADR 0007).
     ///
     /// The draws belong to the placing unit `placed tile (x,y,z)` of `tile`,
@@ -124,17 +126,10 @@ impl Monster {
             intensity,
             duration,
         };
-        if kind.max_duration > 0 && added.duration > kind.max_duration {
-            set_duration(&mut added, kind, kind.max_duration);
-        }
-        if kind.intensity_duration_factor != 0 {
-            let intensity = added.duration / kind.intensity_duration_factor + 1;
-            set_intensity(&mut added, kind, intensity);
-        }
+        set_duration(&mut added, kind, duration);
         added.intensity = bounded_intensity(added.intensity, kind);
-        self.effects.push(added);
-        let index = self.effects.len() - 1;
-        self.process_one_effect(index, None, dice);
+        self.effects.push(added.clone());
+        self.process_one_effect(&mut added, None, dice);
     }
 
     pub(crate) fn shows(&self, effect: &Effect) -> bool {
@@ -179,33 +174,23 @@ impl Monster {
 
     fn process_one_effect(
         &mut self,
-        index: usize,
+        on: &mut Effect,
         turn: Option<Turns>,
         dice: &mut dyn Dice,
     ) -> i32 {
         let types = Arc::clone(&self.facts.effect_types);
-        let Some(on) = self.effects.get(index).cloned() else {
-            return 0;
-        };
         let Some(kind) = types.get(&on.effect) else {
             return 0;
         };
         let reduced = kind.resisted_by.iter().any(|by| self.has_effect(&by.0));
         let speed = match turn {
             None => 0,
-            Some(_) => modifier(
-                &on,
-                kind,
-                |mods| mods.speed,
-                |mods| mods.speed,
-                reduced,
-                dice,
-            ),
+            Some(_) => modifier(on, kind, |mods| mods.speed, only_least, reduced, dice),
         };
         let hurt = match turn {
-            None => amount(&on, kind, |mods| mods.hurt_amount, reduced),
+            None => amount(on, kind, |mods| mods.hurt_amount, reduced),
             Some(_) => modifier(
-                &on,
+                on,
                 kind,
                 |mods| mods.hurt_least,
                 |mods| mods.hurt_most,
@@ -213,7 +198,7 @@ impl Monster {
                 dice,
             ),
         };
-        if hurt > 0 && turn.is_none_or(|turn| hurts_now(&on, kind, turn, reduced, dice)) {
+        if hurt > 0 && turn.is_none_or(|turn| hurts_now(on, kind, turn, reduced, dice)) {
             self.apply_damage(hurt);
         }
         let effect = on.effect.0.as_str();
@@ -221,14 +206,14 @@ impl Monster {
             return speed;
         }
         if effect == ON_FIRE {
-            self.burn(index, kind, dice);
+            self.burn(on, kind, dice);
         } else if effect == BLEEDING && dice.one_in(BLEEDING_CHANCE_TOP / on.intensity.max(1)) {
             self.apply_damage(BLEEDING_HARM);
         }
         speed
     }
 
-    fn burn(&mut self, index: usize, kind: &EffectType, dice: &mut dyn Dice) {
+    fn burn(&mut self, on: &mut Effect, kind: &EffectType, dice: &mut dyn Dice) {
         let facts = &self.facts;
         let mut burnt = if facts.made_of(VEGETABLE) {
             dice.rng(VEGETABLE_BURN_LEAST, VEGETABLE_BURN_MOST)
@@ -240,7 +225,7 @@ impl Monster {
         burnt -= facts.fire_armour;
         if burnt > 0 {
             self.apply_damage(burnt);
-        } else if let Some(on) = self.effects.get_mut(index) {
+        } else {
             set_duration(on, kind, 0);
         }
     }
@@ -281,7 +266,13 @@ pub(crate) fn process_effects(
 ) -> i32 {
     let mut speed = 0;
     for index in effects_in_arbitrary_order(monster, dice) {
-        speed += monster.process_one_effect(index, Some(turn), dice);
+        let Some(mut on) = monster.effects.get(index).cloned() else {
+            continue;
+        };
+        speed += monster.process_one_effect(&mut on, Some(turn), dice);
+        if let Some(kept) = monster.effects.get_mut(index) {
+            *kept = on;
+        }
     }
     regenerate(monster, light, dice);
     monster.wear_off_effects(turn);
@@ -374,9 +365,6 @@ fn lengthen(on: &mut Effect, kind: &EffectType, duration: Turns, intensity: i32)
     let added = i64::from(duration) * i64::from(kind.duration_added_percent) / 100;
     let added = Turns::try_from(added).unwrap_or(Turns::MAX);
     set_duration(on, kind, on.duration.saturating_add(added));
-    if kind.max_duration > 0 && on.duration > kind.max_duration {
-        set_duration(on, kind, kind.max_duration);
-    }
     if kind.intensity_duration_factor <= 0 {
         if intensity > 0 {
             set_intensity(on, kind, intensity);
@@ -433,6 +421,10 @@ fn ticks_crossed(turn: Turns, every: i32) -> i32 {
 fn scaled(on: &Effect, kind: &EffectType, value: fn(&Mods) -> ModValue, reduced: bool) -> f64 {
     value(&kind.base_mods).value(reduced)
         + value(&kind.scaling_mods).value(reduced) * f64::from(on.intensity - 1)
+}
+
+fn only_least(_: &Mods) -> ModValue {
+    ModValue::default()
 }
 
 #[expect(

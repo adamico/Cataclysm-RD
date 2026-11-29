@@ -181,14 +181,9 @@ impl Monster {
         }
     }
 
-    pub(crate) fn heal(&mut self, amount: i32) -> i32 {
+    pub(crate) fn heal(&mut self, amount: i32) {
         let most = self.facts.hit_points;
-        if amount <= 0 || self.hit_points >= most {
-            return 0;
-        }
-        let before = self.hit_points;
-        self.hit_points = (self.hit_points + amount).min(most);
-        self.hit_points - before
+        self.hit_points = self.hit_points.max((self.hit_points + amount).min(most));
     }
 
     pub(crate) fn is_wandering(&self) -> bool {
