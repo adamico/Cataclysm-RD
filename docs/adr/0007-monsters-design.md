@@ -2,7 +2,7 @@
 
 The Baseline already splits a monster's turn into plan and apply. It runs a lifecycle pass over every monster, plans every monster from a snapshot taken before anyone acts (on the thread pool by default), and then lets each monster apply its plan and act, one at a time. It also thins out distant monsters with level-of-detail tiers and an action budget. Monsters in Rusted Dawn keeps the phase structure and drops the thinning from the gate.
 
-Decided in [Monsters design](https://github.com/adamico/Cataclysm-RD/issues/25). The facts behind it, with references into the Baseline's source, were gathered from BN v0.13.0 at the Baseline commit.
+Decided in [Monsters design](https://github.com/adamico/Cataclysm-RD/issues/25). The facts behind it, with references into the Baseline's source, were gathered from BN v0.13.0 at the Baseline commit. Its riskiest parts (the target tie-breaks, the draw key, and the Horde store) were checked again against the source and changed in [Re-review the Monsters design's riskiest parts](https://github.com/adamico/Cataclysm-RD/issues/35).
 
 ## Reference build settings
 
@@ -15,8 +15,12 @@ These Baseline behaviours are **Approximations**, outside the gate, each to go b
 A monster's turn has three phases, as in the Baseline:
 
 1. **Lifecycle**, for every monster: effects, regeneration, fields on its tile, timers.
-2. **Plan**, for every monster: each monster's **Plan** is a pure function of a snapshot taken when the phase starts. This is where the thread pool goes. Because no plan reads another monster's apply, planning in parallel matches the single-threaded Reference build by construction.
+2. **Plan**, for every monster: each monster's **Plan** is a pure function of a snapshot taken when the phase starts. This is where the thread pool goes. Because no plan reads another monster's apply, planning in parallel matches the single-threaded Reference build by construction. The Baseline does run every plan before the first act (`game.cpp:6448-6463`), even single-threaded, and every plan reads the snapshot context.
 3. **Act**, one monster at a time, in **Arrival order**: apply the plan, decide, act. A monster with moves left after acting plans again from live state, as in the Baseline.
+
+The snapshot is two moments in the Baseline: the set of monsters is fixed before lifecycle (`game.cpp:6124`), but their state is read after it. Before the turn, Monsters hears the turn's sounds; after the act pass, monsters that died outside an attack die for good (`cleanup_dead`, `game.cpp:6703`; a death left over from the turn before dies at `game.cpp:6052`). Both draw, so both have units below.
+
+A monster born in lifecycle (`try_reproduce`) starts with full moves and `next_turn` 0 (`monster.cpp:382`), so it plans and acts in the turn it is born. A monster spawned during the act pass first acts next turn.
 
 ## Observables
 
@@ -27,7 +31,7 @@ Monsters' **Observables** are the kinds of monster state that a player can see, 
 - effects shown in the monster's description, with their intensity
 - attitude to the player (friendly, passive, fleeing, tracking, ignoring, zombie slave, hostile), worked out as it is read, from the monster's friendliness, anger, morale and effects and from the player, as the Baseline's `monster::attitude` does. A stored attitude would go stale when an input changes outside the turn.
 - death, its corpse and its drops
-- messages and sounds the monster causes, by kind and source; for a death message, its category, not its text
+- messages and sounds the monster causes, by kind and source; for a death message, its category and its text
 - **Harm** dealt and effects applied to other creatures, recorded as foreign calls on Monsters' Ports
 
 For a **Horde**: its overmap position and its population.
@@ -36,22 +40,51 @@ Not Observables: anger and morale values, goals, paths, moves, cooldowns, wander
 
 ## Replay unit and draw key
 
-The replay unit is one monster's phase in one turn. Monsters have no identity of their own in the Baseline, but a tile holds at most one monster, so a monster is keyed by its position at the start of the turn. The key is (turn, start-of-turn position, phase, move-loop iteration), with phases lifecycle, plan and act. A Horde's unit is one horde's move, keyed by (turn, overmap submap position, index among the groups at that position).
+The replay unit is one monster's phase in one turn. Monsters have no identity of their own in the Baseline, but a live monster holds its tile alone (`creature_tracker.cpp:77-89`, `157-167`), so a monster is identified for the turn by its position when the snapshot is taken, before lifecycle can push it off an impassable tile. A monster born in lifecycle is identified by (born this turn, spawn position), so that it never collides with a monster whose snapshot position is its spawn tile.
 
-Hordes move in the Baseline's order, since the order decides which draws go to which Horde: only the Hordes on overmaps near the player, overmap by overmap in order of distance; within an overmap, by overmap-local position (x, then y, then z), and at one position in insertion order, a moved Horde being re-inserted so that the next turn's order changes. Nemesis Hordes are skipped. The skeleton still walks every Horde by absolute position; month 2 ports the order.
+The monster unit's key is (turn, identity, phase, sub-key):
+
+| phase       | sub-key                                        | what draws                                                                                                                                                                      |
+| ----------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hear`      | the sound's index in the turn                  | where the monster thinks the sound came from (`monster.cpp:4417`), pushed in before the turn                                                                                    |
+| `lifecycle` | none                                           | effects, fields on its tile, hallucinations expiring, the daily step                                                                                                            |
+| `plan`      | none                                           | the plan from the snapshot                                                                                                                                                      |
+| `act`       | pre-loop, or move-loop iteration k from 0      | pre-loop: Lua's turn-start hooks (`game.cpp:6589`). Iteration 0 applies the plan; k ≥ 1 plans again from live state. Then decide, act, triggers, fields                         |
+| `death`     | (cleanup point, position where it died, index) | `die()` run by `cleanup_dead`, before acting (a death left from last turn) or after it; the index counts deaths at that position, a dead monster keeping its tile until cleanup |
+
+A death from an attack happens inside the attacker's `act` unit (`monster.cpp:2541`), and so do the target's dodge and block and anything the death spawns. A monster run by a scripted or controlled AI plans from live state on every iteration (`monmove.cpp:1854`), so it has no `plan` unit.
+
+A Horde's unit is (turn, `move` or `signal` with the sound's index, overmap, overmap-local submap position, index at that position). The index is counted on a snapshot of the overmap's groups taken when its pass starts, and counts every group at the position: non-hordes, nemesis hordes and empty groups too. Overmap-local positions repeat across overmaps, so the overmap is part of the key.
+
+Hordes move in the Baseline's order, since the order decides which draws go to which Horde: only the Hordes on overmaps near the player (`overmapbuffer.cpp:630-645`), overmap by overmap in order of distance, with ties in the x-then-y order they are collected in (`overmapbuffer.cpp:1649-1681`); within an overmap, by overmap-local position (x, then y, then z: `point.h:241-250`), and at one position in insertion order. A Horde that moves is re-inserted at the end of its new position's groups after the whole overmap has moved (`overmap.cpp:3923-3930`), so it is never visited twice in a pass; one moving onto another existing overmap is handed over once every overmap has moved (`overmapbuffer.cpp:194-219`). Nemesis Hordes and groups that are not hordes are skipped; empty Hordes are not. A loud sound signals the Hordes in range in the same order (`overmap.cpp:4080-4120`), drawing for each. The skeleton still walks every Horde by absolute position; Stage 2 ports the order.
+
+## Arbitrary orders
+
+Where a rule's outcome depends on an **Arbitrary order**, the recorder records the order and replay serves it to the rule through the dice source, tagged with the unit that consumes it, as it serves draws. In play the dice source returns the order Rust's own store yields, fixed, not shuffled. A wrong recorded order shows as a failing replay, not a silent pass.
+
+- **Candidate targets.** A monster's plan walks the factions hostile to it in libstdc++ hash order (`game.cpp:6234-6244`, `monmove.cpp:763-778`); a plan again from live state walks the live faction map in hash order, and each faction's monsters in heap-address order (`creature_tracker.h:23-33`, `monmove.cpp:781-793`). The order decides more than ties: a monster that does not prioritise targets rates any candidate no closer than its best so far as unreachable (`monmove.cpp:414`), so the order decides the target, how many draws the tie-break makes, and how much anger and morale nearby hostiles add (`monmove.cpp:753`), which attitude shows. The recorder rebuilds the plan pass's faction table from the same insertions, and reads the live faction map when it wraps `monster::plan` at link time.
+- **Monsters joining a Horde.** Monsters that left the Reality bubble join Hordes in hash order (`overmap.cpp:3932-4001`, `overmap.h:504`). It draws nothing, but it orders each Horde's monsters, and so decides which monster spawns where.
 
 ## Statistical-only rules
 
-- **Choosing among equally rated targets.** The Baseline walks the candidates in hash order or in heap-address order, so which target wins can't be reproduced. Replay checks the number of draws, and soak runs check the choice.
-- **The text of a death message.** Only the seed comes from the game's engine. The pick itself uses a local Mersenne Twister through the standard library's distribution. The message category is an Observable; its text is not.
+None. Choosing among equally rated targets is an **Arbitrary order**, above. The text of a death message is a Quirk, below.
 
 ## Quirks
 
-- **`DoubledCubThreat`.** The Baseline runs the threat-to-young block of planning twice, so the anger and morale it adds are doubled. Attitude is an Observable, so Rusted Dawn reproduces it.
+- **`DoubledCubThreat`.** The Baseline runs the threat-to-young block of planning twice, so the anger and morale it adds are doubled (`monmove.cpp:586-623`). Attitude is an Observable, so Rusted Dawn reproduces it.
+- **`LatePlanOverwrite`.** Applying a plan at a monster's first act assigns the anger, morale and friendliness worked out from the snapshot (`monmove.cpp:1027-1029`), throwing away whatever happened to the monster earlier in the act pass, such as a hurt trigger from another monster's attack.
+- **`PetsRegroupedOnReplan`.** The plan pass groups monsters by their own faction (`game.cpp:6216`); a plan again from live state reads the live faction map, which files every friendly monster under the player's faction (`creature_tracker.cpp:107-112`).
+- **`NewbornsUnseenInPlan`.** A monster born in lifecycle is planned, but no other monster's plan sees it as a target or faction member, since the set of monsters is fixed before lifecycle.
+- **`EmptyHordeLingers`.** A Horde emptied by spawning stays (`map/map.cpp:7948`), takes an index and draws on the next pass, until that pass's cleanup removes it (`overmapbuffer.cpp:200`).
+- **`RerollReinserts`.** A Horde whose move roll passes is re-inserted at the end of its position's groups even when it did not move (`overmap.cpp:3907-3924`).
+- **`WanderArgumentOrder`.** A wandering Horde's two target draws are two arguments of one constructor (`overmap.cpp:3813-3814`, `3819-3820`), so their order is the compiler's. Rust reproduces the Reference build's order, read from a recorded case, not assumed.
+- **`SnippetPick`.** A death message's text, and every other snippet the game picks, comes from a `std::mt19937` seeded with a recorded `rng_bits` draw, through libstdc++'s `uniform_int_distribution` (`text_snippets.cpp:162-191`). It lives in the randomness part of **Machinery**, shared by every context. It is the one deliberate tie to libstdc++: a single small distribution, checked by replay.
 
 ## Divergences from the Baseline
 
 - **Spawn terrain check.** The Baseline's check for which terrain a group may spawn on keeps the map from its first call, so spawning into any other map checks the wrong terrain. Rusted Dawn checks the map it spawns into. The recorder asserts that recorded cases spawn only into the main map, where both agree.
+- **Stranded Hordes.** A Horde that moves onto an overmap that does not exist yet stays in the source overmap's groups under its local position on the destination (`overmapbuffer.cpp:208-212`), and from then on reads the source's terrain and cities at the wrong tile. Rusted Dawn keeps it where it really is. Reproducing it would make World generation's Port answer for the wrong overmap. The recorder asserts that no Horde is stranded in a recorded case.
+- **The action budget.** Even with level of detail off, the budget is the larger of 128 and the monsters at full detail (`game.cpp:6108`), so newborns can push the monsters able to act past it, and the cut then picks by heap address (`game.cpp:6404-6419`). Rusted Dawn has no budget in the gate. The recorder asserts that the budget never cuts in a recorded case.
 
 ## Hordes
 
@@ -104,23 +137,30 @@ A replay test drives one turn over an area, as Fields' tests drive one pass.
 | Baseline code                                                                      | How it is handled                                                    |
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | planning draws on worker-thread engines                                            | the Reference build runs single-threaded                             |
-| target tie-break in hash or heap-address order                                     | statistical-only                                                     |
-| death message snippet (a local Mersenne Twister)                                   | its text is statistical-only                                         |
+| target candidates in hash or heap-address order                                    | an Arbitrary order, recorded                                         |
+| monsters joining a Horde in hash order                                             | an Arbitrary order, recorded                                         |
+| snippet pick (a local Mersenne Twister)                                            | the `SnippetPick` Quirk, from a recorded seed                        |
+| Lua `math.random` in a Horde behaviour hook                                        | no Content registers one; the Scripting stub runs no script          |
 | `weighted_list::pick` through `rng_bits`                                           | an ordinary recorded draw; the mapping is translated exactly         |
-| the budget's `nth_element` order, the activity-skip sort by pointer                | off with level of detail off; Approximations                         |
+| the budget's `nth_element` order                                                   | asserted never to cut in a recorded case; an Approximation           |
+| the activity-skip sort by pointer                                                  | off without the activity-skip window; an Approximation               |
 | `std::shuffle`, `rand()` and Poisson draws in `overmap.cpp` and `distribution.cpp` | World generation, not Monsters: listed when that context is designed |
 | the `static` lambda in group spawning                                              | a divergence, above                                                  |
 
 ## Considered options
 
 - **Restructure the turn into a pure plan for every phase,** so even acting is planned in parallel and applied in a batch. It would be faster, but every act draws against live occupancy, so the exact oracle would stop at planning. Kept for later, as an option measured against the Reference build statistically.
-- **Reproduce hash and heap-address order as Quirks.** It would keep target choice exact, but it would tie Rust to libstdc++'s hashing and the allocator's layout.
+- **Reproduce hash and heap-address order as Quirks.** It would keep target choice exact, but it would tie Rust to libstdc++'s hashing and the allocator's layout, and heap-address order can't be reproduced at all.
+- **Keep target choice statistical-only,** with replay checking the number of draws, as first decided. The number of draws depends on the order too, and so do anger and morale, so attitude would go unchecked wherever hostile factions meet.
+- **Leave the death message text out of the Observables.** The pick is exactly reproducible from a recorded seed, and every context that shows a snippet needs it, so it is cheaper to port once.
+- **Assert that no monster dies outside an attack in a recorded case,** instead of a `death` unit. It would leave bleeding and effect deaths, and their corpses and drops, unchecked.
 - **Filter Observables through Perception.** It matches what the player sees, but would make Monsters' equivalence depend on a stubbed neighbour.
 - **Leave hordes on the overmap,** with World generation owning their storage. It follows the code, and moves the Tangle into the Deep Model instead of resolving it.
 
 ## Consequences
 
-- The recorder for Monsters runs the Reference build single-threaded with level of detail off, and tags each draw with the key above.
-- Month 2's replay tests drive one turn over an area and compare Observables. Tie-breaks among equal targets and death message text are checked only by soak runs.
+- The recorder for Monsters runs the Reference build single-threaded with level of detail off, tags each draw and each Arbitrary order with the keys above, and asserts that the budget never cuts, no Horde is stranded, and cases spawn only into the main map.
+- The dice source serves Arbitrary orders as well as draws ([ADR 0004](0004-replay-recorded-draws.md)): recorded in tests, Rust's own in play.
+- Stage 2's replay tests drive one turn over an area and compare Observables. Target choice and death message text are checked exactly, like every other rule.
 - Level-of-detail tiers, the action budget, activity skip and catch-up are not in the gate. Each becomes an option, flagged as an Approximation, when it is ported.
 - The recorder records a death's corpse and drops as foreign calls on the Items Port, and a sprung trap's outcome as the Reality bubble's answer, which Monsters then applies.

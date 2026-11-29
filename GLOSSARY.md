@@ -94,8 +94,12 @@ _Avoid_: Output, result, visible state
 A change that deliberately alters **Simulation** results for speed, such as thinking less often for unseen creatures. Always flagged explicitly and kept behind an option; never passed off as **Gameplay equivalence**.
 _Avoid_: Shortcut, LOD
 
+**Arbitrary order**:
+An order the **Baseline** leaves to how a container hashes or lays out memory, such as which hostile faction a monster considers first. Cases record it and replay serves it to the rule, as with draws; in play, Rust uses an order of its own. Unlike a **Quirk**, it is never reproduced.
+_Avoid_: Hash order, random order, nondeterminism
+
 **Statistical-only**:
-A rule whose **Baseline** result depends on an order the **Reference build** cannot reproduce, such as a tie between equal candidates broken by memory layout, so its **Gameplay equivalence** is judged on the spread of its results rather than on replayed draws. An **Approximation** is never **Statistical-only**: it is an option, judged on its own.
+A rule whose **Baseline** result depends on an order the **Reference build** can neither reproduce nor record, so its **Gameplay equivalence** is judged on the spread of its results rather than on replayed draws. An **Approximation** is never **Statistical-only**: it is an option, judged on its own.
 _Avoid_: Fuzzy, untestable, nondeterministic
 
 **Quirk**:
