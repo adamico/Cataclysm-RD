@@ -19,6 +19,7 @@ What changed, in short: target choice and death message text are no longer stati
 
 Result: `rd-checks --roles` fails every commit without an `Agent-Role` trailer on a relay branch, one whose name after the ticket number starts with `relay-` ([roles.md](../agents/roles.md#relay-branches)). A `conductor` role covers the conductor's own commits outside the crates. CI passes the pull request's branch.
 
-| kind of work | human hours | agent wall clock | tokens (harness) | what                                                         |
-| ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------ |
-| harness      | 0           | about 12 min     |                  | test-first change to `rd-checks`, CI step, roles.md, the log |
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                          |
+| ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------- |
+| harness      | 0           | about 5 min      | 84,757           | test-first change to `rd-checks`, CI step, roles.md, the log  |
+| harness      | 0           | about 1 min      | 48,848           | merging into the integration branch and re-running the checks |
