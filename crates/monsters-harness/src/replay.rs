@@ -29,23 +29,31 @@ const ANSWERED_WITH_THE_DICE: [&str; 15] = [
     "map::route",
 ];
 const SPECIALS_ANSWERED_WITH_THE_DICE: [&str; 3] = ["mattack::", "mdeath::", "mdefense::"];
+const ADD_EFFECT: &str = "Creature::add_effect";
 
 /// Whether Monsters' Ports answer BN's recorded `call` through
 /// [`Dice::foreign`]: the calls of the Port methods that take the dice
 /// (the fields acting on a monster and emitting, bashing and springing a
 /// trap, a corpse and item groups, Combat's hit roll, attacks, hits, body
-/// parts, Harm and a character's reaction to a hit, routes, and the
-/// hand-written specials). Calls it doesn't (reads such as the scent
-/// on a tile, the scripting hooks, the attitude between factions) are
-/// answered without the dice, and a replay steps over them. So is a
-/// sprung trap on a tile with no trap: BN calls it on every step and it
-/// returns at once, where Monsters springs a trap only where the Reality
-/// bubble has one.
+/// parts, Harm and a character's reaction to a hit, an effect a hit gives a
+/// character, routes, and the hand-written specials). Calls it doesn't
+/// (reads such as the scent on a tile, the scripting hooks, the attitude
+/// between factions) are answered without the dice, and a replay steps
+/// over them. So is a sprung trap on a tile with no trap: BN calls it on
+/// every step and it returns at once, where Monsters springs a trap only
+/// where the Reality bubble has one. So is an effect put on a monster:
+/// that is Monsters' own rule, and BN draws nothing for it.
 pub fn answered_with_the_dice(call: &RecordedCall) -> bool {
     if call.function == "map::creature_on_trap"
         && call.inputs.get("trap").and_then(Value::as_str) == Some(NO_TRAP)
     {
         return false;
+    }
+    if call.function == ADD_EFFECT {
+        return call
+            .inputs
+            .get("creature")
+            .is_some_and(|creature| creature.get("monster").is_none());
     }
     ANSWERED_WITH_THE_DICE.contains(&call.function.as_str())
         || SPECIALS_ANSWERED_WITH_THE_DICE
@@ -111,9 +119,12 @@ fn flatten(prefix: &str, value: &Value, call: &mut ForeignCall, into_ret: bool) 
 /// Members are flattened to dotted names (`creature.monster.0` is the x of
 /// the creature's tile): numbers and booleans of the `call` mark into
 /// `args`, of the `ret` mark into `ret`, strings into `string_arguments`, a
-/// list of objects into `list`. `string_arguments` also holds `port`, `src`
-/// (BN's call site) and `unit` (the unit's key), for the adapter's own
-/// mismatch messages.
+/// list of objects into `list`. The calls BN made inside it are there too,
+/// the `n`th as `inside.n.`: its function as the string `inside.n.fn`, its
+/// `call` mark's members into `args` and `string_arguments`, its `ret`
+/// mark's into `ret` (a special attack's effects on the monster, say).
+/// `string_arguments` also holds `port`, `src` (BN's call site) and `unit`
+/// (the unit's key), for the adapter's own mismatch messages.
 pub fn foreign_call(call: &RecordedCall, unit: &str) -> ForeignCall {
     let mut foreign = ForeignCall {
         name: call.function.clone(),
@@ -126,6 +137,25 @@ pub fn foreign_call(call: &RecordedCall, unit: &str) -> ForeignCall {
     }
     flatten("", &Value::Object(inputs), &mut foreign, false);
     flatten("", &Value::Object(outputs), &mut foreign, true);
+    let inside = call.inside.iter().filter_map(|event| match event {
+        Event::Call(inner) => Some(inner),
+        Event::Draw(_) => None,
+    });
+    for (index, inner) in inside.enumerate() {
+        let prefix = format!("inside.{index}");
+        foreign
+            .string_arguments
+            .push((format!("{prefix}.fn"), inner.function.clone()));
+        flatten(
+            &prefix,
+            &Value::Object(inner.inputs.clone()),
+            &mut foreign,
+            false,
+        );
+        if let Some(outputs) = &inner.outputs {
+            flatten(&prefix, &Value::Object(outputs.clone()), &mut foreign, true);
+        }
+    }
     foreign
         .string_arguments
         .push(("port".to_owned(), call.port.clone()));
@@ -423,6 +453,15 @@ impl Dice for ReplayDice<'_> {
 
     fn roll_remainder(&mut self, value: f64) -> i32 {
         self.next_integer("roll_remainder", &[value])
+    }
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the recorder writes the engine's 32 bits as an exact number"
+    )]
+    fn rng_bits(&mut self) -> u32 {
+        self.next_draw("rng_bits", &[]).result as u32
     }
 
     fn foreign(&mut self, name: &str) -> Option<ForeignCall> {

@@ -3,18 +3,20 @@ use std::path::PathBuf;
 use monsters::{LoadError, MonsterTypes};
 
 /// The Content files that define the monster types of the recorded cases:
-/// the species, the special attacks, the monster factions, and the files
-/// of the types.
-pub const RECORDED_MONSTER_CONTENT: [&str; 9] = [
+/// the species, the special attacks, the monster factions, the effects
+/// (which of them show), and the files of the types.
+pub const RECORDED_MONSTER_CONTENT: [&str; 11] = [
     "json/species.json",
     "json/monster_attacks.json",
     "json/monster_factions.json",
+    "json/effects.json",
     "json/monsters/zed-classic.json",
     "json/monsters/zed_children.json",
     "json/monsters/zed-animal.json",
     "json/monsters/zed_misc.json",
     "json/monsters/mammal.json",
     "json/monsters/zed_soldiers.json",
+    "json/monsters/insect_spider.json",
 ];
 
 /// BN's Content directory (`data/` of the Baseline): `$RD_CONTENT_DIR`,

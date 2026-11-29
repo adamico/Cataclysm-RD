@@ -398,6 +398,66 @@ mod recorded_cases {
         assert!(heard > 0, "no case has a monster hear a sound");
     }
 
+    /// A `hear` unit's `hears` mark says where the monster stood when it
+    /// heard the sound (`at`), so the Reality bubble can answer how loud the
+    /// sound was there.
+    #[test]
+    fn every_hearing_names_the_listeners_tile() {
+        let mut heard = 0;
+        for (path, lines) in every_case() {
+            for line in lines.iter().filter(|line| label(line) == "hears") {
+                heard += 1;
+                let at = line["at"].as_array();
+                assert!(
+                    at.is_some_and(|at| at.len() == 3),
+                    "{}: {line}",
+                    path.display()
+                );
+            }
+        }
+        assert!(heard > 0, "no case has a monster hear a sound");
+    }
+
+    /// A melee hit's `ret` says what it dealt of each damage type
+    /// (`dealt`), adding up to its `total`.
+    #[test]
+    fn a_melee_hit_records_what_it_dealt_of_each_damage_type() {
+        let mut hits = 0;
+        for (path, lines) in every_case() {
+            for line in lines
+                .iter()
+                .filter(|line| label(line) == "ret" && line["fn"] == "Creature::deal_melee_hit")
+            {
+                hits += 1;
+                let dealt = line["dealt"]
+                    .as_object()
+                    .unwrap_or_else(|| panic!("{}: no dealt in {line}", path.display()));
+                let sum: i64 = dealt.values().map(|amount| amount.as_i64().unwrap()).sum();
+                assert_eq!(
+                    sum,
+                    line["total"].as_i64().unwrap(),
+                    "{}: {line}",
+                    path.display()
+                );
+            }
+        }
+        assert!(hits > 0, "no case has a melee hit");
+    }
+
+    /// An effect put on a creature names its body part (`bp`, `num_bp`
+    /// for the whole of it).
+    #[test]
+    fn every_effect_names_its_body_part() {
+        for (path, lines) in every_case() {
+            for line in lines
+                .iter()
+                .filter(|line| label(line) == "call" && line["fn"] == "Creature::add_effect")
+            {
+                assert!(line["bp"].is_string(), "{}: {line}", path.display());
+            }
+        }
+    }
+
     #[test]
     fn the_player_and_the_cities_are_recorded_for_their_ports() {
         let lines = case("horde_moves");

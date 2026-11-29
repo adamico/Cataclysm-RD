@@ -1,0 +1,8 @@
+# At dawn (clock 23400, 06:30: light 50 on the player's tile) the blended
+# sight of a zombie is 21 tiles: the zombie 10 tiles east sees the player
+# (`map::sees` with range 21), the one 25 tiles north doesn't look.
+clock 23400
+ter all t_dirt
+monster 10 0 mon_zombie
+monster 0 -25 mon_zombie
+turns 10

@@ -243,20 +243,12 @@ mod replay {
     /// its plan targets the player within the sight the night's light
     /// allows, it steps closer each turn, then bites and hits the player
     /// through Combat (hit roll, swing, body part, Harm, the player's
-    /// reaction). Seeds 2 and 3: its grabs all miss.
+    /// reaction). Seeds 2 and 3: its grabs all miss. Seed 1: the grab lands
+    /// on the last turn, spends the zombie's moves and puts `grabbing` on
+    /// it, so it swings no more.
     #[test]
     fn zombie_attacks_player() {
-        replay_seeds("zombie_attacks_player", Arrival::Recorded, &[2, 3]);
-    }
-
-    /// Seed 1 of `zombie_attacks_player`: the zombie's grab lands on the
-    /// last turn and spends its moves.
-    #[test]
-    #[ignore = "#39: a grab that lands spends the zombie's moves (mattack::grab, moves 70 to -30 \
-                at turn 3619) and adds `grabbing` to it; Monsters doesn't learn that from the \
-                special yet, so it swings again"]
-    fn zombie_attacks_player_and_grabs() {
-        replay_seeds("zombie_attacks_player", Arrival::Recorded, &[1]);
+        replay_layout("zombie_attacks_player", Arrival::Recorded);
     }
 
     /// At night a zombie ten tiles from the player is within its farthest
@@ -284,25 +276,85 @@ mod replay {
 
     /// A bear and its cub, the cub next to the player: the threatened cub
     /// makes the bear angry and bold (the threat-to-young block runs twice,
-    /// `DoubledCubThreat`), so the bear attacks the player in melee.
+    /// `DoubledCubThreat`), so the bear attacks the player in melee. A hit
+    /// that deals more than 6 and some of it cut makes the player bleed on
+    /// the part hit (`MF_BLEED`, through Combat); one that cuts nothing
+    /// doesn't. The `hit_by_player` its swing puts on the bear isn't shown.
     #[test]
-    #[ignore = "#39: the bear's melee hit adds `hit_by_player` to the bear, which BN's dump \
-                marks not shown (seeds 2, 3: Rust shows it); a bleeding hit (MF_BLEED) adds \
-                `bleed` to the player through Combat's Creature::add_effect, which draws \
-                (seed 1 turn 3603)"]
     fn bear_and_cub() {
         replay_layout("bear_and_cub", Arrival::Recorded);
     }
 
     /// Two zombies and two dogs: hostile factions meet, the plans walk the
     /// faction table and its members in BN's order, and the monsters fight
-    /// each other, the hurt ones reacting to the hits.
+    /// each other, the hurt ones reacting to the hits. They hear the fight
+    /// (the loudest sound each may hear, as loud as BN heard it): the
+    /// zombies, angered by sound, wander toward it; the dogs, below the
+    /// morale to face it, away.
     #[test]
-    #[ignore = "#39: hearing is not ported (every seed's first `hear` unit, turn 3601, is never \
-                begun); with hearing skipped, a dog planning again from live state doesn't look \
-                at its own faction's members for group morale as BN does (seed 1 turn 3615)"]
     fn zombies_and_dogs() {
         replay_layout("zombies_and_dogs", Arrival::Recorded);
+    }
+
+    /// At dawn the light blends a zombie's day and night sight to 21
+    /// tiles: the zombie 10 tiles east looks at the player with that range
+    /// and walks up, the one 25 tiles north never looks.
+    #[test]
+    fn zombies_at_dawn() {
+        replay_layout("zombies_at_dawn", Arrival::Recorded);
+    }
+
+    /// A thorny zombie next to the player: each hit that deals damage
+    /// gives the player its attack effect (paralyzepoison), a hit dealing
+    /// more than 6 with some cut makes the part hit bleed, and its grab
+    /// and sting are hand-written specials.
+    #[test]
+    #[ignore = "#39: Monsters reads MF_PARALYZE as the flag `PARALYZE`; BN's Content names it \
+                `PARALYZEVENOM` (monstergenerator.cpp:92), so the thorny zombie's cutting hit \
+                gives no paralyzepoison for 600 (every seed, first hit: monster.cpp:2584)"]
+    fn thorny_zombie_attacks_player() {
+        replay_layout("thorny_zombie_attacks_player", Arrival::Recorded);
+    }
+
+    /// A zombie child next to the player scratches it: the scratch names
+    /// its body parts, so the child picks the part hit by weight from one
+    /// `rng_bits` draw, and Combat's Harm lands on that part.
+    #[test]
+    fn zombie_child_scratches() {
+        replay_layout("zombie_child_scratches", Arrival::Recorded);
+    }
+
+    /// A giant wolf spider next to the player: a bite that cuts or stabs
+    /// poisons the player (VENOM). Seed 1: its plan's proximity roll
+    /// succeeds and it bites at once.
+    #[test]
+    fn spider_bites_player() {
+        replay_seeds("spider_bites_player", Arrival::Recorded, &[1]);
+    }
+
+    /// Seeds 2 and 3 of `spider_bites_player`: the spider's first plan
+    /// fails its proximity roll.
+    #[test]
+    #[ignore = "#39: after a failed proximity roll (x_in_y(25,100) false, monmove.cpp:555), \
+                BN's spider plans its next act with anger 33 (seed 2) or 34 (seed 3), Rust's \
+                with 4 less (unit `turn 3600 tile (2167,2166,0) act iteration 1`)"]
+    fn spider_bites_player_after_a_failed_roll() {
+        replay_seeds("spider_bites_player", Arrival::Recorded, &[2, 3]);
+    }
+
+    /// A rabbit and a cat, scared of sound, hear a loud bang (the cat with
+    /// its good hearing) and wander away from it.
+    #[test]
+    fn small_animals_hear_a_bang() {
+        replay_layout("small_animals_hear_a_bang", Arrival::Recorded);
+    }
+
+    /// A zombie walled in behind a closed door hears the player's shouts
+    /// (alert, 90 dB, no monster's: at the edge of what a horde monster
+    /// heeds) through the walls, and wanders toward them.
+    #[test]
+    fn zombie_behind_door() {
+        replay_layout("zombie_behind_door", Arrival::Recorded);
     }
 
     /// ADR 0004: order between replay units is free. With the monsters
@@ -354,6 +406,9 @@ mod replay {
         }
         fn roll_remainder(&mut self, value: f64) -> i32 {
             self.replay.roll_remainder(value)
+        }
+        fn rng_bits(&mut self) -> u32 {
+            self.replay.rng_bits()
         }
         fn foreign(&mut self, name: &str) -> Option<ForeignCall> {
             self.replay.foreign(name)

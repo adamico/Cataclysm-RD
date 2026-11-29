@@ -109,6 +109,22 @@ pub struct RecordedSound {
     pub monster_faction: String,
 }
 
+/// How loud one of the turn's sounds was where a monster heard it (a `hear`
+/// unit's `hears` mark): what BN passed to `monster::hear_sound`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedHearing {
+    /// The turn it is heard in.
+    pub turn: Turns,
+    /// Where the monster stood when it heard it.
+    pub listener: Tile,
+    /// The sound's index in the turn's sounds ([`RecordedSound::index`]).
+    pub sound: u32,
+    /// How loud it was there, in BN's mdB.
+    pub heard_volume: i32,
+    /// The ambient noise there, in BN's mdB.
+    pub ambient: i32,
+}
+
 /// A top-level (`d == 0`) draw.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draw {
@@ -222,6 +238,8 @@ pub struct Case {
     pub units: Vec<RecordedUnit>,
     /// The sounds the monsters hear before each turn, by turn and index.
     pub sounds: Vec<RecordedSound>,
+    /// Every sound a monster heard, and how loud, in BN's order.
+    pub hearings: Vec<RecordedHearing>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -367,6 +385,7 @@ struct Reader {
     unit_of: HashMap<u64, usize>,
     open_calls: HashMap<usize, Vec<RecordedCall>>,
     after_calls: HashMap<(usize, usize), Vec<Event>>,
+    hear_units: HashMap<usize, (Turns, u32)>,
 }
 
 impl Reader {
@@ -406,6 +425,17 @@ impl Reader {
         let index = self.case.units.len();
         if let Some(number) = line.get("u").and_then(Value::as_u64) {
             self.unit_of.insert(number, index);
+        }
+        let sound = line
+            .get("sound")
+            .and_then(Value::as_u64)
+            .and_then(|sound| u32::try_from(sound).ok());
+        if let (Some("hear"), Some(turn), Some(sound)) = (
+            line.get("phase").and_then(Value::as_str),
+            integer(line, "turn"),
+            sound,
+        ) {
+            self.hear_units.insert(index, (turn, sound));
         }
         self.case.units.push(RecordedUnit {
             key: unit_key(line),
@@ -554,6 +584,22 @@ impl Reader {
         });
     }
 
+    fn read_hears(&mut self, line: &Value) {
+        let heard = self
+            .unit_of(line)
+            .and_then(|unit| self.hear_units.get(&unit).copied());
+        let listener = line.get("at").and_then(tile_of);
+        if let (Some((turn, sound)), Some(listener)) = (heard, listener) {
+            self.case.hearings.push(RecordedHearing {
+                turn,
+                listener,
+                sound,
+                heard_volume: integer(line, "heard_vol").unwrap_or(0),
+                ambient: integer(line, "ambient").unwrap_or(0),
+            });
+        }
+    }
+
     fn read_mark(&mut self, line: &Value) -> Result<(), CaseError> {
         match line.get("label").and_then(Value::as_str).unwrap_or("") {
             "ter_def" => self.case.terrain.push(definition(line)?),
@@ -562,6 +608,7 @@ impl Reader {
             "tile" => self.read_tile(line),
             "order" => self.read_order(line),
             "turn_sound" => self.read_turn_sound(line),
+            "hears" => self.read_hears(line),
             "spawned" if line.get("turn").is_none() => self.read_spawned(line),
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {

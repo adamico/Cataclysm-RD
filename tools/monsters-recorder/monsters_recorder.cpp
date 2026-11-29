@@ -1513,7 +1513,8 @@ extern "C" void __wrap__ZN7monster10hear_soundERK11sound_eventssbb( monster *sel
             fail( "a monster heard a sound that isn't in the turn's sounds" );
         }
         open_unit( turn_key() + "," + unit_identity( *self ) + ",\"phase\":\"hear\",\"sound\":" + std::to_string( index ) );
-        draw_recorder::mark( "hears", "\"heard_vol\":" + std::to_string( heard_vol ) + ",\"ambient\":" +
+        draw_recorder::mark( "hears", "\"at\":" + xyz( self->abs_pos() ) + ",\"heard_vol\":" +
+                             std::to_string( heard_vol ) + ",\"ambient\":" +
                              std::to_string( ambient ) + ",\"reinforce\":" + b( reinforce ) + ",\"afraid\":" +
                              b( afraid ) );
     }
@@ -1876,7 +1877,8 @@ extern "C" void __wrap__ZN8Creature10add_effectERK6effectbb( Creature *self, con
 {
     foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( e.get_id().str() ) + ",\"dur\":" + std::to_string( to_turns<int>( e.get_duration() ) ) +
-                  ",\"intensity\":" + std::to_string( e.get_intensity() ), RA );
+                  ",\"intensity\":" + std::to_string( e.get_intensity() ) + ",\"bp\":" + quote( e.get_bp().str() ),
+                  RA );
     __real__ZN8Creature10add_effectERK6effectbb( self, e, force, deferred );
     foreign_ret( "Combat", "Creature::add_effect", "" );
 }
@@ -1891,7 +1893,7 @@ __wrap__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0
 {
     foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( id.str() ) + ",\"dur\":" + std::to_string( to_turns<int>( dur ) ) + ",\"intensity\":" +
-                  std::to_string( intensity ), RA );
+                  std::to_string( intensity ) + ",\"bp\":" + quote( bp.str() ), RA );
     __real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
         self, id, dur, bp, intensity, force, deferred );
     foreign_ret( "Combat", "Creature::add_effect", "" );
@@ -2079,6 +2081,21 @@ std::string damage_json( const damage_instance &d )
     return "[" + out + "]";
 }
 
+// What a hit dealt of each damage type, through the armour: the types it
+// dealt anything of, by BN's name.
+std::string dealt_json( const dealt_damage_instance &dealt )
+{
+    std::string out;
+    for( size_t i = 0; i < dealt.dealt_dams.size(); ++i ) {
+        const int amount = dealt.dealt_dams[i];
+        if( amount != 0 ) {
+            out += std::string( out.empty() ? "" : "," ) +
+                   quote( name_by_dt( static_cast<damage_type>( i ) ) ) + ":" + std::to_string( amount );
+        }
+    }
+    return "{" + out + "}";
+}
+
 int wrap_deal_melee_attack( Creature *self, Creature *source, int hitroll )
 {
     foreign_call( "Combat", "Creature::deal_melee_attack", "\"target\":" + creature_ref( self ) + ",\"source\":" +
@@ -2095,7 +2112,8 @@ void wrap_deal_melee_hit( Creature *self, Creature *source, int hit_spread, bool
                   b( critical ) + ",\"harm\":" + damage_json( d ), RA );
     real_deal_melee_hit( self, source, hit_spread, critical, d, dealt );
     foreign_ret( "Combat", "Creature::deal_melee_hit", "\"total\":" + std::to_string( dealt.total_damage() ) +
-                 ",\"bp\":" + quote( dealt.bp_hit.str() ) + ",\"hp\":" + std::to_string( self->get_hp() ) );
+                 ",\"bp\":" + quote( dealt.bp_hit.str() ) + ",\"dealt\":" + dealt_json( dealt ) + ",\"hp\":" +
+                 std::to_string( self->get_hp() ) );
 }
 dealt_damage_instance deal_damage_with( deal_damage_fn real, Creature *self, Creature *source, bodypart_id bp,
                                         const damage_instance &d, void *ret_addr )

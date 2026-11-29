@@ -59,7 +59,7 @@ pub use answers::{
 };
 pub use case::{
     Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, Placed, RecordedCall,
-    RecordedSound, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
+    RecordedHearing, RecordedSound, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
 };
 pub use content::{RECORDED_MONSTER_CONTENT, content_dir, harness_dir, monster_types};
 pub use dump::{DUMP_FORMAT, HeardSound, SeenDeath, SeenHorde, SeenMonster, Snapshot};

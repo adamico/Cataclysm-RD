@@ -3,12 +3,12 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Armour, Combat, FieldOutcome, Fields, HandWrittenSpecials, Harm, Light, MapFlag, Neighbours,
-    Perception, RealityBubble, Scent, TrapFacts, TrapOutcome,
+    Armour, Combat, FieldOutcome, Fields, HandWrittenSpecials, Harm, HarmOutcome, Light, MapFlag,
+    Neighbours, Perception, RealityBubble, Scent, TrapFacts, TrapOutcome,
 };
 use monsters::{
-    CharacterId, Creature, DeathEffectId, DefenceId, EmitId, ItemTypeId, MonsterTypeId,
-    ScentTypeId, SpecialAttackId, SubmapPosition, Tile, Turns,
+    CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId, EmitId,
+    ItemTypeId, MonsterTypeId, ScentTypeId, Sound, SpecialAttackId, SubmapPosition, Tile, Turns,
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_items_stub::StubItems;
@@ -107,8 +107,18 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 ///
 /// Springing a trap answers from the case's `map::creature_on_trap` call,
 /// through [`Dice::foreign`]; its outcome is not read yet (nothing).
+///
+/// How loud one of the turn's sounds is where a monster stands, and the
+/// ambient noise there, is what BN passed to `monster::hear_sound` (the
+/// `hears` mark of the `hear` unit for that sound and that monster's
+/// tile): the sound is found among the turn's sounds by its source, volume
+/// and category. A sound BN's monster on that tile didn't hear answers
+/// silence (0 heard, 0 ambient), below any monster's threshold.
 #[derive(Clone, Debug, Default)]
 pub struct CaseRealityBubble {
+    turn: Turns,
+    sounds: HashMap<Turns, Vec<(u32, Tile, i32, String)>>,
+    hearings: HashMap<(Turns, Tile, u32), (i32, i32)>,
     corners: (Tile, Tile),
     default_terrain: String,
     definitions: HashMap<String, Definition>,
@@ -121,6 +131,17 @@ impl CaseRealityBubble {
     /// The Reality bubble of `case`.
     pub fn of(case: &Case) -> Self {
         let mut bubble = Self {
+            sounds: HashMap::new(),
+            hearings: case
+                .hearings
+                .iter()
+                .map(|heard| {
+                    (
+                        (heard.turn, heard.listener, heard.sound),
+                        (heard.heard_volume, heard.ambient),
+                    )
+                })
+                .collect(),
             corners: case.area.corners,
             default_terrain: case.area.default_terrain.clone(),
             definitions: case
@@ -131,6 +152,14 @@ impl CaseRealityBubble {
                 .collect(),
             ..Self::default()
         };
+        for sound in &case.sounds {
+            bubble.sounds.entry(sound.turn).or_default().push((
+                sound.index,
+                sound.source,
+                sound.volume,
+                sound.category.clone(),
+            ));
+        }
         for tile in &case.tiles {
             if let Some(terrain) = &tile.terrain {
                 bubble.terrain.insert(tile.tile, terrain.clone());
@@ -260,6 +289,19 @@ impl RealityBubble for CaseRealityBubble {
 
     fn trap(&self, tile: Tile) -> Option<TrapFacts> {
         self.traps.get(&tile).copied()
+    }
+
+    fn sound_at(&self, sound: &Sound, listener: Tile) -> (i32, i32) {
+        self.sounds
+            .get(&self.turn)
+            .into_iter()
+            .flatten()
+            .filter(|(_, source, volume, category)| {
+                *source == sound.source && *volume == sound.volume && *category == sound.kind
+            })
+            .find_map(|(index, ..)| self.hearings.get(&(self.turn, listener, *index)))
+            .copied()
+            .unwrap_or((0, 0))
     }
 
     fn spring_trap(
@@ -489,23 +531,81 @@ fn special_name(family: &str, id: &str) -> String {
     format!("{family}::{}", id.to_lowercase())
 }
 
+fn effects_on(call: &ForeignCall, monster: Tile) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    for index in 0.. {
+        let prefix = format!("inside.{index}");
+        let Some(function) = named_text(call, &format!("{prefix}.fn")) else {
+            break;
+        };
+        let on_monster = named_number(call, &format!("{prefix}.creature.monster.0")).is_some()
+            && tile_argument(call, &format!("{prefix}.creature.monster")) == monster;
+        if function != ADD_EFFECT || !on_monster {
+            continue;
+        }
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the recorder writes durations and intensities as integers"
+        )]
+        let number = |name: &str| call.arg(&format!("{prefix}.{name}")) as i32;
+        effects.push(Effect {
+            effect: EffectId(call.string_argument(&format!("{prefix}.eff")).to_owned()),
+            intensity: number("intensity"),
+            duration: number("dur"),
+        });
+    }
+    effects
+}
+
 /// The hand-written specials, answered from the case's `mattack::*`,
 /// `mdeath::*` and `mdefense::*` calls through [`Dice::foreign`]: BN's
-/// function is the attack's id in lower case. A special attack answers
-/// whether it was used (`r`). Live dice answer that none was.
+/// function is the attack's id in lower case. A special attack is checked
+/// for the monster and the moves it had (the call's `monster` and
+/// `moves`), and answers whether it was used (`r`), the moves it left (the
+/// `ret`'s `moves`), and the effects it put on the monster itself (the
+/// `Creature::add_effect` calls inside it on that monster). Live dice
+/// answer that none was used.
 #[derive(Copy, Clone, Debug, Default)]
 pub struct CaseSpecials;
 
 impl HandWrittenSpecials for CaseSpecials {
+    /// Monsters asks [`HandWrittenSpecials::special_attack_spending`]
+    /// instead: this is never called.
     fn special_attack(
         &mut self,
         attack: &SpecialAttackId,
-        _monster: Tile,
+        monster: Tile,
+        _dice: &mut dyn Dice,
+    ) -> bool {
+        panic!(
+            "Monsters asked special_attack for {} of the monster on {monster:?}: the harness \
+             answers special_attack_spending only",
+            attack.0
+        )
+    }
+
+    fn special_attack_spending(
+        &mut self,
+        attack: &SpecialAttackId,
+        monster: Tile,
+        moves: &mut i32,
+        effects: &mut Vec<Effect>,
         dice: &mut dyn Dice,
     ) -> bool {
         let Some(call) = dice.foreign(&special_name("mattack", &attack.0)) else {
             return false;
         };
+        check_creature(&call, "monster", Creature::Monster(monster));
+        let had = integer_argument(&call, "moves");
+        assert!(
+            had == *moves,
+            "replay mismatch in {}: Rust's monster had {} moves for {}, BN's {had}",
+            site_of(&call),
+            *moves,
+            call.name
+        );
+        *moves = integer_result(&call, "moves");
+        effects.extend(effects_on(&call, monster));
         call.ret("r") != 0.0
     }
 
@@ -643,6 +743,14 @@ fn integer_result(call: &ForeignCall, name: &str) -> i32 {
     call.ret(name) as i32
 }
 
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes moves as exact integers"
+)]
+fn integer_argument(call: &ForeignCall, name: &str) -> i32 {
+    call.arg(name) as i32
+}
+
 /// Combat, answered from the case's calls through [`Dice::foreign`], each
 /// checked against what Rust passes: the attacker (the monster's identity),
 /// the target, and the numbers.
@@ -651,12 +759,17 @@ fn integer_result(call: &ForeignCall, name: &str) -> i32 {
 /// - a melee attack: `Creature::deal_melee_attack`, the hit roll, and how
 ///   far it beat the dodge (`r`);
 /// - a melee hit: `Creature::deal_melee_hit`, the hit spread and the Harm,
-///   and the damage it dealt (`total`). When the target is a monster, BN's
-///   `monster::on_hit` inside the call is Monsters' own: its draws follow
-///   the call;
+///   and what it dealt: in all (`total`), of each damage type (`dealt`),
+///   and the body part it landed on (`bp`). When the target is a monster,
+///   BN's `monster::on_hit` inside the call is Monsters' own: its draws
+///   follow the call;
 /// - Harm from a special attack: `Creature::select_body_part` (the hit
-///   spread) when the attack names no body parts, then
-///   `Creature::deal_damage`, the Harm and the damage it dealt (`total`);
+///   spread) when Monsters picked no body part, then `Creature::deal_damage`,
+///   on the part Monsters picked if it did, the Harm, and the damage it
+///   dealt (`total`);
+/// - an effect a hit gives a character: `Creature::add_effect`, the effect,
+///   its duration and its body part (when Rust names none, BN's part for the
+///   whole creature);
 /// - a character's reaction to a hit: `Character::on_hit`;
 /// - a ranged attack: the recorded projectile attack.
 ///
@@ -664,6 +777,11 @@ fn integer_result(call: &ForeignCall, name: &str) -> i32 {
 /// Harm received is not recorded yet: it takes nothing off.
 #[derive(Copy, Clone, Debug, Default)]
 pub struct CaseCombat;
+
+const ADD_EFFECT: &str = "Creature::add_effect";
+const WHOLE_BODY: &str = "num_bp";
+const NO_BODY_PART: &str = "bp_null";
+const DEALT: &str = "dealt.";
 
 impl Combat for CaseCombat {
     fn hit_roll(&mut self, accuracy: f32, dice: &mut dyn Dice) -> f32 {
@@ -697,22 +815,87 @@ impl Combat for CaseCombat {
         integer_result(&call, "r")
     }
 
+    /// Monsters asks [`Combat::melee_hit_outcome`] instead: this is never
+    /// called.
     fn melee_hit(
+        &mut self,
+        attacker: Tile,
+        _target: Creature,
+        _hit_spread: i32,
+        _harm: &Harm,
+        _dice: &mut dyn Dice,
+    ) -> i32 {
+        panic!(
+            "Monsters asked melee_hit for the monster on {attacker:?}: the harness answers \
+             melee_hit_outcome only"
+        )
+    }
+
+    fn melee_hit_outcome(
         &mut self,
         attacker: Tile,
         target: Creature,
         hit_spread: i32,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> i32 {
+    ) -> HarmOutcome {
         let Some(call) = dice.foreign("Creature::deal_melee_hit") else {
-            return 0;
+            return HarmOutcome::default();
         };
         check_attacker(&call, "source", attacker);
         check_creature(&call, "target", target);
         check_integer(&call, "hit_spread", hit_spread);
         check_harm(&call, "harm", harm);
-        integer_result(&call, "total")
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the recorder writes the damage dealt as integers"
+        )]
+        let per_damage_type = call
+            .ret
+            .iter()
+            .filter_map(|(name, amount)| {
+                let damage_type = name.strip_prefix(DEALT)?;
+                Some((DamageTypeId(damage_type.to_owned()), *amount as i32))
+            })
+            .collect();
+        let body_part = named_text(&call, "bp")
+            .filter(|part| !part.is_empty() && *part != NO_BODY_PART)
+            .map(str::to_owned);
+        HarmOutcome {
+            total: integer_result(&call, "total"),
+            per_damage_type,
+            body_part,
+        }
+    }
+
+    fn add_effect(
+        &mut self,
+        target: CharacterId,
+        effect: &EffectId,
+        duration: Turns,
+        body_part: Option<&str>,
+        dice: &mut dyn Dice,
+    ) {
+        let Some(call) = dice.foreign(ADD_EFFECT) else {
+            return;
+        };
+        check_creature(&call, "creature", Creature::Character(target));
+        let recorded = (
+            call.string_argument("eff"),
+            named_number(&call, "dur"),
+            call.string_argument("bp"),
+        );
+        let rust = (
+            effect.0.as_str(),
+            Some(f64::from(duration)),
+            body_part.unwrap_or(WHOLE_BODY),
+        );
+        assert!(
+            recorded == rust,
+            "replay mismatch in {}: Rust gives the character {rust:?} (effect, duration, body \
+             part), BN {recorded:?}",
+            site_of(&call)
+        );
     }
 
     fn harm(
@@ -724,12 +907,10 @@ impl Combat for CaseCombat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> i32 {
-        assert!(
-            body_parts.is_empty(),
-            "Rust's special attack picks a body part by weight from {body_parts:?}: BN draws \
-             that pick outside any call, so no recorded case answers it yet"
-        );
-        if let Some(call) = dice.foreign("Creature::select_body_part") {
+        let picked = body_parts.first().map(|(part, _)| part.as_str());
+        if picked.is_none()
+            && let Some(call) = dice.foreign("Creature::select_body_part")
+        {
             check_attacker(&call, "source", attacker);
             check_creature(&call, "creature", target);
             check_integer(&call, "hit_roll", hit_spread);
@@ -740,6 +921,15 @@ impl Combat for CaseCombat {
         check_attacker(&call, "source", attacker);
         check_creature(&call, "victim", target);
         check_harm(&call, "harm", harm);
+        if let Some(picked) = picked {
+            let recorded = call.string_argument("bp");
+            assert!(
+                recorded == picked,
+                "replay mismatch in {}: Rust's special attack lands on the {picked}, BN's on \
+                 the {recorded}",
+                site_of(&call)
+            );
+        }
         integer_result(&call, "total")
     }
 
@@ -846,9 +1036,11 @@ impl CaseNeighbours {
         }
     }
 
-    /// Turn `turn` starts: the player stands where the case says, and
-    /// Perception and Light answer the turn's reads.
+    /// Turn `turn` starts: the player stands where the case says,
+    /// Perception and Light answer the turn's reads, and the Reality bubble
+    /// how loud the turn's sounds were.
     pub fn begin_turn(&mut self, turn: Turns) {
+        self.reality_bubble.turn = turn;
         let player = self.players.get(&turn).copied().unwrap_or_default();
         self.characters.characters = vec![(self.characters.player, player)];
         let reads = self.reads.get(&turn).cloned().unwrap_or_default();
