@@ -6,15 +6,17 @@ use std::process::ExitCode;
 
 use rd_checks::{
     BnSymbols, Error, Finding, Vocabulary, Workspace, check_bn_provenance, check_quirks,
-    check_roles, check_vocabulary, commits_in,
+    check_roles, check_vocabulary, commits_in, current_branch,
 };
 
-const USAGE: &str = "usage: rd-checks [--workspace DIR] [--repo DIR] [--roles REVISION-RANGE]";
+const USAGE: &str =
+    "usage: rd-checks [--workspace DIR] [--repo DIR] [--roles REVISION-RANGE [--branch NAME]]";
 
 struct Paths {
     workspace: PathBuf,
     repo: PathBuf,
     roles: Option<String>,
+    branch: Option<String>,
 }
 
 impl Paths {
@@ -23,6 +25,7 @@ impl Paths {
             workspace: PathBuf::from("."),
             repo: PathBuf::from("."),
             roles: None,
+            branch: None,
         };
         while let Some(flag) = args.next() {
             let value = args.next()?;
@@ -30,6 +33,7 @@ impl Paths {
                 "--workspace" => paths.workspace = PathBuf::from(value),
                 "--repo" => paths.repo = PathBuf::from(value),
                 "--roles" => paths.roles = Some(value),
+                "--branch" => paths.branch = Some(value),
                 _ => return None,
             }
         }
@@ -71,7 +75,16 @@ fn run(paths: &Paths) -> Result<Vec<Finding>, Error> {
     findings.extend(check_quirks(&workspace, &repo.join("docs/adr"))?);
     findings.extend(check_vocabulary(&workspace, &vocabulary)?);
     if let Some(range) = &paths.roles {
-        findings.extend(check_roles(&commits_in(repo, range)?, &workspace, repo));
+        let branch = match &paths.branch {
+            Some(branch) => branch.clone(),
+            None => current_branch(repo)?,
+        };
+        findings.extend(check_roles(
+            &commits_in(repo, range)?,
+            &workspace,
+            repo,
+            &branch,
+        ));
     }
     Ok(findings)
 }

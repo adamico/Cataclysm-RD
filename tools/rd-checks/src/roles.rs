@@ -6,6 +6,7 @@ use crate::finding::{Check, Finding};
 use crate::workspace::Workspace;
 
 const ABBREVIATED_ID: usize = 10;
+const RELAY_PREFIX: &str = "relay-";
 const HARNESS_SUFFIX: &str = "-harness";
 const ORACLE_DIRS: [&str; 2] = ["tests", "cases"];
 const TRANSLATED_LAYERS: [&str; 2] = ["context", "adapter"];
@@ -21,13 +22,30 @@ pub struct Commit {
     pub paths: Vec<PathBuf>,
 }
 
-/// Finds commits whose `Agent-Role` trailer forbids a file they change: a translator changing the oracle (a harness crate's `tests/` or `cases/`), or a test-writer changing a context or adapter crate. Commits without the trailer are not checked.
+/// Finds commits of `branch` whose `Agent-Role` trailer forbids a file they change: a translator changing the oracle (a harness crate's `tests/` or `cases/`), a test-writer changing a context or adapter crate, or a conductor changing any crate. On a relay branch (see [`is_relay_branch`]) a commit without the trailer is a finding too; elsewhere it is not checked.
 #[must_use]
-pub fn check_roles(commits: &[Commit], workspace: &Workspace, repo: &Path) -> Vec<Finding> {
+pub fn check_roles(
+    commits: &[Commit],
+    workspace: &Workspace,
+    repo: &Path,
+    branch: &str,
+) -> Vec<Finding> {
     let boundaries = Boundaries::of(workspace, repo);
+    let relay = is_relay_branch(branch);
     let mut findings = Vec::new();
     for commit in commits {
         let Some(role) = commit.role.as_deref() else {
+            if relay {
+                findings.push(Finding {
+                    path: commit.paths.first().cloned().unwrap_or_default(),
+                    line: 0,
+                    check: Check::Role,
+                    message: format!(
+                        "commit {} has no Agent-Role trailer, which every commit of relay branch {branch} needs",
+                        commit.id
+                    ),
+                });
+            }
             continue;
         };
         for path in &commit.paths {
@@ -44,9 +62,23 @@ pub fn check_roles(commits: &[Commit], workspace: &Workspace, repo: &Path) -> Ve
     findings
 }
 
+/// Whether `branch` is a relay branch, one whose every commit is made by an agent role: its last `/`-separated part, after an optional ticket number and `-`, starts with `relay-`, as in `stage-2/40-relay-monster-turn`.
+#[must_use]
+pub fn is_relay_branch(branch: &str) -> bool {
+    let name = branch.rsplit('/').next().unwrap_or(branch);
+    let name = name
+        .split_once('-')
+        .filter(|(ticket, _)| {
+            !ticket.is_empty() && ticket.bytes().all(|byte| byte.is_ascii_digit())
+        })
+        .map_or(name, |(_, rest)| rest);
+    name.starts_with(RELAY_PREFIX)
+}
+
 struct Boundaries {
     oracle: Vec<PathBuf>,
     translated: Vec<PathBuf>,
+    crates: Vec<PathBuf>,
 }
 
 impl Boundaries {
@@ -71,7 +103,16 @@ impl Boundaries {
             })
             .map(|member| relative_root(&member.root, repo))
             .collect();
-        Self { oracle, translated }
+        let crates = workspace
+            .crates
+            .iter()
+            .map(|member| relative_root(&member.root, repo))
+            .collect();
+        Self {
+            oracle,
+            translated,
+            crates,
+        }
     }
 
     fn forbids(&self, role: &str, path: &Path) -> Option<&'static str> {
@@ -83,9 +124,12 @@ impl Boundaries {
             "test-writer" if under(&self.translated) => {
                 Some("changes a context or adapter crate, which only the translator may change")
             }
+            "conductor" if under(&self.crates) => {
+                Some("changes a crate, which only the translator and the test-writer may change")
+            }
             "reviewer" => Some("changes a file, and the reviewer only reports"),
-            "translator" | "test-writer" => None,
-            _ => Some("names no known role (translator, test-writer, reviewer)"),
+            "translator" | "test-writer" | "conductor" => None,
+            _ => Some("names no known role (translator, test-writer, reviewer, conductor)"),
         }
     }
 }
@@ -127,6 +171,17 @@ pub fn commits_in(repo: &Path, range: &str) -> Result<Vec<Commit>, Error> {
             })
         })
         .collect()
+}
+
+/// The branch checked out in the repository at `repo`, or `HEAD` when none is (a detached checkout, as in CI).
+///
+/// # Errors
+///
+/// When git can't be run, or fails on the repository.
+pub fn current_branch(repo: &Path) -> Result<String, Error> {
+    Ok(git_output(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?
+        .trim()
+        .to_owned())
 }
 
 fn git_output(repo: &Path, args: &[&str]) -> Result<String, Error> {

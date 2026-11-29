@@ -8,6 +8,8 @@ Every change to a context's rules goes through three agent sessions, each starte
 2. **Test-writer**: proves the replay tests catch a break in those rules, using the mutation gate, and writes or extends replay tests from recorded cases where they don't. Commits if it changed anything.
 3. **Reviewer**: checks the commits of steps 1 and 2 against the ticket, the context's ADRs and the coding standards, and reports a verdict: **approve**, **changes** (naming the role that must make them) or **escalate**.
 
+The test-writer's gate is `cargo mutants --in-diff` on the translator's diff, and it blocks only on **new survivors**. A change that touches a line brings that line's old survivors into the diff too, so `cargo xtask new-survivors mutants.out` matches each survivor to the last full run, the survivor list in the context's committed `COVERAGE.md`, by rule and mutated expression rather than by line. A survivor with a match is a **known gap**: the test-writer lists it and moves on, and neither closes nor escalates it. One without a match is new and must be closed. The full run still shows the whole backlog.
+
 On **changes**, the conductor starts a fresh session of the named role with the reviewer's findings, then a fresh reviewer. Each role gets two rounds. A third round is an escalation.
 
 ## What each role may change
@@ -17,6 +19,7 @@ On **changes**, the conductor starts a fresh session of the named role with the 
 | translator  | context and adapter crates (their `src/` and `tests/`)   | the oracle: a harness crate's `tests/` and `cases/` |
 | test-writer | harness crates (`*-harness`): replay tests, harness code | context and adapter crates                          |
 | reviewer    | nothing; it reports                                      | any file                                            |
+| conductor   | files outside the crates: the log, notes                 | any crate                                           |
 
 Recorded cases come only from the Reference build. No role edits a case file by hand: the test-writer adds a case by writing a layout and recording it with the recorder.
 
@@ -26,7 +29,13 @@ Every commit a role makes ends with an `Agent-Role:` trailer naming it, above th
 Agent-Role: translator
 ```
 
-`rd-checks --roles <base>..HEAD` fails any commit whose trailer doesn't allow a file it changes, and CI runs it on every pull request. Commits without the trailer (the person's, and harness tickets) are not checked, so the reviewer also fails a role's work that lacks it.
+The conductor's own commits on the branch (the ticket's log entry, notes) carry `Agent-Role: conductor`; the conductor may change any file outside the workspace's crates.
+
+## Relay branches
+
+A ticket that runs the relay works on a **relay branch**: the last part of its name, after the ticket number, starts with `relay-`, as in `stage-2/40-relay-monster-turn`. Any other name (`stage-2/32-require-role-trailers`, `stage-2/monsters`) is not a relay branch.
+
+`rd-checks --roles <base>..HEAD [--branch <name>]` fails any commit whose trailer doesn't allow a file it changes. On a relay branch it also fails every commit without a trailer. Off a relay branch (the person's commits, and harness tickets) a commit without one is not checked. `--branch` defaults to the branch checked out; CI runs the check on every pull request and passes the pull request's branch. Merge commits are not checked.
 
 ## Escalating to the person
 

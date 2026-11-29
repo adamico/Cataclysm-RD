@@ -1,0 +1,27 @@
+{
+  "outcomes": [
+    { "scenario": "Baseline", "summary": "Success" },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:8:25: replace - with + in decay",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "decay" }
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:8:5: replace decay -> i32 with 0",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "decay" }
+        }
+      },
+      "summary": "CaughtMutant"
+    }
+  ]
+}
