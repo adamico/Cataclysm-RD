@@ -8,6 +8,8 @@ Every change to a context's rules goes through three agent sessions, each starte
 2. **Test-writer**: proves the replay tests catch a break in those rules, using the mutation gate, and writes or extends replay tests from recorded cases where they don't. Commits if it changed anything.
 3. **Reviewer**: checks the commits of steps 1 and 2 against the ticket, the context's ADRs and the coding standards, and reports a verdict: **approve**, **changes** (naming the role that must make them) or **escalate**.
 
+The test-writer's gate is `cargo mutants --in-diff` on the translator's diff, and it blocks only on **new survivors**. A change that touches a line brings that line's old survivors into the diff too, so `cargo xtask new-survivors mutants.out` matches each survivor to the last full run, the survivor list in the context's committed `COVERAGE.md`, by rule and mutated expression rather than by line. A survivor with a match is a **known gap**: the test-writer lists it and moves on, and neither closes nor escalates it. One without a match is new and must be closed. The full run still shows the whole backlog.
+
 On **changes**, the conductor starts a fresh session of the named role with the reviewer's findings, then a fresh reviewer. Each role gets two rounds. A third round is an escalation.
 
 ## What each role may change

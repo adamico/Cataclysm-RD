@@ -103,12 +103,22 @@ jobs:
         with:
           baseline: ${{ env.BASELINE }}
       # .cargo/mutants.toml says what is mutated, which tests run, and what is
-      # excluded. A surviving mutant fails the job.
+      # excluded. In a pull request only a new survivor fails the job: one with
+      # no survivor of the same rule and mutated expression in the last full
+      # run (each context's committed COVERAGE.md). Old ones are known gaps.
+      # cargo mutants exits 2 on a missed mutant and 3 on a timeout, and 0
+      # (writing no outcomes) when the diff has no mutants.
       - name: Mutants in the pull request's diff
         if: github.event_name == 'pull_request'
         run: |
           git diff HEAD^1 HEAD > pr.diff
-          cargo mutants --no-shuffle --in-diff pr.diff
+          status=0
+          cargo mutants --no-shuffle --in-diff pr.diff || status=$?
+          case "$status" in
+            0) ;;
+            2 | 3) cargo xtask new-survivors mutants.out ;;
+            *) exit "$status" ;;
+          esac
       - name: Every mutant
         if: github.event_name != 'pull_request'
         run: cargo mutants --no-shuffle --jobs 2

@@ -14,3 +14,13 @@ Result: [ADR 0007](../adr/0007-monsters-design.md) changed on every part it re-r
 The session ran from 12:01 to about 12:15 CET on 2026-11-29. The person's time comes from that window, not a timer: about 5.5 min of it was spent waiting on the fact-finding agents, before the first question. That leaves at most 8 min for reading and deciding, over two rounds, so 0.1 h is an upper bound. All 18 recommendations were accepted as drafted. The main session's own tokens have no harness count here, so that field is empty. Reviewing the ADR diff is not counted yet.
 
 What changed, in short: target choice and death message text are no longer statistical-only (the first is an Arbitrary order, recorded; the second the `SnippetPick` Quirk). The draw key gains `hear`, `death` and a newborn's identity. The Horde key gains the overmap, a pass-start index and a `signal` unit. Seven Quirks and two recorder assertions are new.
+
+## #33 Block the in-diff mutation gate only on new survivors
+
+Result: `cargo xtask new-survivors mutants.out` matches an in-diff run's survivors to the last full run, the survivor list in each context's committed `COVERAGE.md`, by file and mutant description (rule and mutated expression) instead of line. A match is a known gap and is listed; a survivor without one fails. Tested on a rename that moves an old survivor to a new line and column. CI's pull request step, the test-writer, the reviewer, `roles.md` and `crates/README.md` use it.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                             |
+| ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------- |
+| harness      | 0           | about 20 min     |                  | the `new-survivors` task test-first, CI step, role and gate docs |
+
+The session ran from about 13:30 to about 13:50 CET on 2026-11-29, agent-only.
