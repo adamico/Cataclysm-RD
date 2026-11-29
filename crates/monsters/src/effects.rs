@@ -5,10 +5,13 @@ use dice::Dice;
 use crate::content::EffectId;
 use crate::effect_type::{EffectType, ModValue, Mods};
 use crate::monster::{Effect, Monster};
-use crate::monster_type::MonsterType;
+use crate::monster_type::{MonsterType, RegenerationModifier};
 use crate::ports::Light;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
+
+const EFFECTS_ORDER: &str = "effects";
+const REGENERATION_MODIFIERS_ORDER: &str = "regeneration_modifiers";
 
 const ON_FIRE: &str = "onfire";
 const BLEEDING: &str = "bleed";
@@ -277,12 +280,52 @@ pub(crate) fn process_effects(
     dice: &mut dyn Dice,
 ) -> i32 {
     let mut speed = 0;
-    for index in 0..monster.effects.len() {
+    for index in effects_in_arbitrary_order(monster, dice) {
         speed += monster.process_one_effect(index, Some(turn), dice);
     }
     regenerate(monster, light, dice);
     monster.wear_off_effects(turn);
     speed
+}
+
+fn effects_in_arbitrary_order(monster: &Monster, dice: &mut dyn Dice) -> Vec<usize> {
+    if monster.effects.len() < 2 {
+        return (0..monster.effects.len()).collect();
+    }
+    let own = monster
+        .effects
+        .iter()
+        .map(|on| on.effect.0.clone())
+        .collect();
+    let tile = monster.tile;
+    let subject = format!("({},{},{})", tile.x, tile.y, tile.z);
+    dice.arbitrary_order(EFFECTS_ORDER, &subject, own)
+        .iter()
+        .filter_map(|id| monster.effects.iter().position(|on| &on.effect.0 == id))
+        .collect()
+}
+
+fn regeneration_modifiers_in_arbitrary_order(
+    monster_type: &MonsterType,
+    dice: &mut dyn Dice,
+) -> Vec<(EffectId, RegenerationModifier)> {
+    let modifiers = &monster_type.regeneration_modifiers;
+    if modifiers.len() < 2 {
+        return modifiers.clone();
+    }
+    let own = modifiers
+        .iter()
+        .map(|(effect, _)| effect.0.clone())
+        .collect();
+    dice.arbitrary_order(REGENERATION_MODIFIERS_ORDER, &monster_type.id.0, own)
+        .iter()
+        .filter_map(|id| {
+            modifiers
+                .iter()
+                .find(|(effect, _)| &effect.0 == id)
+                .cloned()
+        })
+        .collect()
 }
 
 #[expect(
@@ -292,7 +335,7 @@ pub(crate) fn process_effects(
 )]
 fn regenerate(monster: &mut Monster, light: &dyn Light, dice: &mut dyn Dice) {
     let mut regeneration = monster.facts.regenerates;
-    let modifiers = monster.facts.regeneration_modifiers.clone();
+    let modifiers = regeneration_modifiers_in_arbitrary_order(&monster.facts, dice);
     for (effect, modifier) in &modifiers {
         let Some(on) = monster.effects.iter().find(|on| &on.effect == effect) else {
             continue;

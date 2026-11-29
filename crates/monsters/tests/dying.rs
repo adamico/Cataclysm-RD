@@ -33,29 +33,38 @@ const CONTENT: &str = r#"[
     { "type": "MONSTER", "id": "zombie", "hp": 80, "speed": 70, "material": [ "flesh" ],
       "flags": [ "WARM" ], "death_drops": "zombie_drops", "death_function": [ "NORMAL" ] },
     { "type": "MONSTER", "id": "golem", "hp": 80, "speed": 70, "material": [ "stone" ] },
-    { "type": "MONSTER", "id": "troll", "hp": 80, "speed": 70, "regenerates": 5 }
+    { "type": "MONSTER", "id": "troll", "hp": 80, "speed": 70, "regenerates": 5 },
+    { "type": "MONSTER", "id": "slug", "hp": 80, "speed": 70, "regenerates": 10,
+      "regeneration_modifiers": [ { "effect": "dazed", "base_mod": -0.45 },
+                                  { "effect": "slowed", "base_mod": 1.0 } ] }
 ]"#;
 
 #[cfg(test)]
 mod helpers {
     use super::{
-        CONTENT, Dice, MonsterTypeId, MonsterTypes, Monsters, Neighbours, StubCharacters,
-        StubCombat, StubFields, StubItems, StubLight, StubNpcSociety, StubPathfinding,
-        StubPerception, StubRealityBubble, StubScripting, StubSpecials,
+        CONTENT, Dice, Monster, MonsterTypeId, MonsterTypes, Monsters, Neighbours, SingleThread,
+        StubCharacters, StubCombat, StubFields, StubItems, StubLight, StubNpcSociety,
+        StubPathfinding, StubPerception, StubRealityBubble, StubScripting, StubSpecials, TILE,
+        TURN,
     };
 
     /// Dice that answer every `rng` with its low bound and every `one_in`
-    /// with `lucky`, keeping what was asked.
+    /// with `lucky`, keeping what was asked, and every Arbitrary order with
+    /// Rust's own, reversed when `reversed`.
     #[derive(Default)]
     pub(super) struct Asked {
         pub(super) lucky: bool,
+        pub(super) reversed: bool,
         pub(super) rng: Vec<(i32, i32)>,
         pub(super) one_in: Vec<i32>,
+        pub(super) draws: Vec<String>,
+        pub(super) orders: Vec<(String, String, Vec<String>)>,
     }
 
     impl Dice for Asked {
         fn rng(&mut self, low: i32, high: i32) -> i32 {
             self.rng.push((low, high));
+            self.draws.push(format!("rng({low},{high})"));
             low
         }
         fn rng_float(&mut self, low: f64, _high: f64) -> f64 {
@@ -63,6 +72,7 @@ mod helpers {
         }
         fn one_in(&mut self, chance: i32) -> bool {
             self.one_in.push(chance);
+            self.draws.push(format!("one_in({chance})"));
             self.lucky
         }
         fn x_in_y(&mut self, _x: f64, _y: f64) -> bool {
@@ -73,6 +83,15 @@ mod helpers {
         }
         fn roll_remainder(&mut self, _value: f64) -> i32 {
             0
+        }
+        fn arbitrary_order(&mut self, what: &str, subject: &str, own: Vec<String>) -> Vec<String> {
+            self.orders
+                .push((what.to_owned(), subject.to_owned(), own.clone()));
+            let mut order = own;
+            if self.reversed {
+                order.reverse();
+            }
+            order
         }
     }
 
@@ -117,6 +136,60 @@ mod helpers {
         MonsterTypeId(name.to_owned())
     }
 
+    pub(super) fn first_draws_in_a_turn_of_a_bleeding_burning_zombie(
+        reversed: bool,
+    ) -> (Asked, Vec<String>) {
+        let types = types();
+        let mut dice = Asked {
+            reversed,
+            ..Asked::default()
+        };
+        let mut monsters = Monsters::default();
+        monsters.arrive(Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            80,
+            &[
+                super::effect("bleed", 200, 3),
+                super::effect("onfire", 20, 3),
+            ],
+            &mut dice,
+        ));
+        let mut stubs = Stubs::default();
+        dice.draws.clear();
+        dice.orders.clear();
+
+        monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+        let draws = dice.draws[..2].to_vec();
+        (dice, draws)
+    }
+
+    pub(super) fn hit_points_of_a_dazed_slowed_slug_after_a_turn(reversed: bool) -> (Asked, i32) {
+        let types = types();
+        let mut dice = Asked {
+            reversed,
+            ..Asked::default()
+        };
+        let mut monsters = Monsters::default();
+        monsters.arrive(Monster::of_type_with(
+            types.get(&id("slug")).unwrap(),
+            TILE,
+            50,
+            &[
+                super::effect("dazed", 60, 1),
+                super::effect("slowed", 60, 1),
+            ],
+            &mut dice,
+        ));
+        let mut stubs = Stubs::default();
+
+        monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+        let hit_points = monsters.observables(&stubs.neighbours()).monsters[0].hit_points;
+        (dice, hit_points)
+    }
+
     pub(super) fn shown_effects(monsters: &Monsters, stubs: &mut Stubs) -> Vec<(String, i32)> {
         monsters.observables(&stubs.neighbours()).monsters[0]
             .effects
@@ -126,7 +199,10 @@ mod helpers {
     }
 }
 
-use helpers::{Asked, Stubs, id, shown_effects, types};
+use helpers::{
+    Asked, Stubs, first_draws_in_a_turn_of_a_bleeding_burning_zombie,
+    hit_points_of_a_dazed_slowed_slug_after_a_turn, id, shown_effects, types,
+};
 
 fn effect(name: &str, duration: i32, intensity: i32) -> Effect {
     Effect {
@@ -346,4 +422,43 @@ fn a_regenerating_monster_heals_each_turn_up_to_its_type_hit_points() {
         monsters.observables(&stubs.neighbours()).monsters[0].hit_points,
         80
     );
+}
+
+fn names(names: &[&str]) -> Vec<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+#[test]
+fn a_monster_s_effects_take_hold_each_turn_in_the_arbitrary_order_the_dice_give() {
+    let (dice, own) = first_draws_in_a_turn_of_a_bleeding_burning_zombie(false);
+    let (_, reversed) = first_draws_in_a_turn_of_a_bleeding_burning_zombie(true);
+
+    assert_eq!(
+        dice.orders,
+        vec![(
+            "effects".to_owned(),
+            "(3,4,0)".to_owned(),
+            names(&["bleed", "onfire"])
+        )]
+    );
+    assert_eq!(own, names(&["one_in(3)", "rng(5,10)"]), "bleed, then burn");
+    assert_eq!(
+        reversed,
+        names(&["rng(5,10)", "one_in(3)"]),
+        "burn, then bleed"
+    );
+}
+
+#[test]
+fn a_type_s_regeneration_modifiers_scale_regeneration_in_the_arbitrary_order_the_dice_give() {
+    let (dice, own) = hit_points_of_a_dazed_slowed_slug_after_a_turn(false);
+    let (_, reversed) = hit_points_of_a_dazed_slowed_slug_after_a_turn(true);
+
+    assert!(dice.orders.contains(&(
+        "regeneration_modifiers".to_owned(),
+        "slug".to_owned(),
+        names(&["dazed", "slowed"])
+    )));
+    assert_eq!(own, 62, "10 at 0.55 rounds to 6, doubled to 12");
+    assert_eq!(reversed, 61, "10 doubled to 20, at 0.55 rounds to 11");
 }
