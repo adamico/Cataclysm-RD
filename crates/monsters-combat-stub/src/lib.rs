@@ -1,27 +1,63 @@
 //! Combat stub: an **Adapter** for Monsters' Combat **Port**, where **Harm**
 //! crosses between Monsters and Combat.
 //!
-//! [`StubCombat`] **records every attack and every Harm received, doing
-//! nothing else**, and makes no draws. Every melee attack misses, and Harm
-//! received takes no hit points off.
+//! [`StubCombat`] **records every attack, every hit and every Harm, doing
+//! nothing else**, and makes no draws. Every hit roll is 0, so every melee
+//! attack misses, and Harm takes no hit points off.
 
 use dice::Dice;
 use monsters::ports::{Armour, Combat, Harm};
-use monsters::{Creature, ItemTypeId, Tile};
+use monsters::{CharacterId, Creature, ItemTypeId, Tile};
+
+const MISSED: i32 = -1;
 
 /// A call into Combat.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CombatCall {
+    /// A hit roll.
+    HitRoll {
+        /// The attack's accuracy.
+        accuracy: f32,
+    },
     /// A melee attack.
     MeleeAttack {
         /// The attacking monster's tile.
         attacker: Tile,
         /// Its target.
         target: Creature,
-        /// Its accuracy.
-        accuracy: i32,
-        /// The Harm it would deal.
+        /// Its hit roll.
+        hit_roll: i32,
+    },
+    /// A melee hit that landed.
+    MeleeHit {
+        /// The attacking monster's tile.
+        attacker: Tile,
+        /// Its target.
+        target: Creature,
+        /// How far the swing beat the dodge.
+        hit_spread: i32,
+        /// The Harm it deals.
         harm: Harm,
+    },
+    /// Harm from a special attack.
+    Harm {
+        /// The attacking monster's tile.
+        attacker: Tile,
+        /// Its target.
+        target: Creature,
+        /// How far the swing beat the dodge.
+        hit_spread: i32,
+        /// The body parts it may land on, by weight.
+        body_parts: Vec<(String, f32)>,
+        /// The Harm.
+        harm: Harm,
+    },
+    /// A character reacting to a hit.
+    HitLanded {
+        /// The attacking monster's tile.
+        attacker: Tile,
+        /// The character hit.
+        target: CharacterId,
     },
     /// A ranged attack.
     RangedAttack {
@@ -51,21 +87,64 @@ pub struct StubCombat {
 }
 
 impl Combat for StubCombat {
+    fn hit_roll(&mut self, accuracy: f32, _dice: &mut dyn Dice) -> f32 {
+        self.calls.push(CombatCall::HitRoll { accuracy });
+        0.0
+    }
+
     fn melee_attack(
         &mut self,
         attacker: Tile,
         target: Creature,
-        accuracy: i32,
-        harm: &Harm,
+        hit_roll: i32,
         _dice: &mut dyn Dice,
-    ) -> Option<i32> {
+    ) -> i32 {
         self.calls.push(CombatCall::MeleeAttack {
             attacker,
             target,
-            accuracy,
+            hit_roll,
+        });
+        MISSED
+    }
+
+    fn melee_hit(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        harm: &Harm,
+        _dice: &mut dyn Dice,
+    ) -> i32 {
+        self.calls.push(CombatCall::MeleeHit {
+            attacker,
+            target,
+            hit_spread,
             harm: harm.clone(),
         });
-        None
+        0
+    }
+
+    fn harm(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        body_parts: &[(String, f32)],
+        harm: &Harm,
+        _dice: &mut dyn Dice,
+    ) -> i32 {
+        self.calls.push(CombatCall::Harm {
+            attacker,
+            target,
+            hit_spread,
+            body_parts: body_parts.to_vec(),
+            harm: harm.clone(),
+        });
+        0
+    }
+
+    fn hit_landed(&mut self, attacker: Tile, target: CharacterId, _dice: &mut dyn Dice) {
+        self.calls.push(CombatCall::HitLanded { attacker, target });
     }
 
     fn ranged_attack(&mut self, attacker: Tile, aim: Tile, gun: &ItemTypeId, _dice: &mut dyn Dice) {

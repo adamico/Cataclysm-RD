@@ -47,12 +47,6 @@ pub struct Effect {
     pub duration: Turns,
 }
 
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Vision {
-    pub(crate) day: i32,
-    pub(crate) night: i32,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct SpecialCooldown {
     pub(crate) attack: SpecialAttackId,
@@ -60,7 +54,7 @@ pub(crate) struct SpecialCooldown {
 }
 
 /// One monster in the Reality bubble.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Monster {
     pub(crate) kind: MonsterTypeId,
     pub(crate) tile: Tile,
@@ -74,6 +68,11 @@ pub struct Monster {
     pub(crate) moves: i32,
     pub(crate) goal: Tile,
     pub(crate) cooldowns: Vec<SpecialCooldown>,
+    pub(crate) wander_to: Tile,
+    pub(crate) wander_force: i32,
+    pub(crate) aggro_character: bool,
+    pub(crate) path: Vec<Tile>,
+    pub(crate) repath_requested: bool,
 }
 
 impl Monster {
@@ -101,6 +100,11 @@ impl Monster {
             moves: 0,
             goal: tile,
             cooldowns: Vec::new(),
+            wander_to: tile,
+            wander_force: 0,
+            aggro_character: true,
+            path: Vec::new(),
+            repath_requested: false,
         }
     }
 
@@ -139,6 +143,11 @@ impl Monster {
             moves: monster_type.speed,
             goal: tile,
             cooldowns,
+            wander_to: tile,
+            wander_force: 0,
+            aggro_character: monster_type.aggro_character,
+            path: Vec::new(),
+            repath_requested: false,
         }
     }
 
@@ -152,6 +161,14 @@ impl Monster {
 
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.facts.has_flag(flag)
+    }
+
+    pub(crate) fn is_dead(&self) -> bool {
+        self.hit_points <= 0
+    }
+
+    pub(crate) fn hit_points_most(&self) -> i32 {
+        self.facts.hit_points
     }
 
     pub(crate) fn move_to(&mut self, tile: Tile) {

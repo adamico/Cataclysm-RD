@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use dice::Dice;
 use thread_pool::ThreadPool;
 
+use crate::creature::Creature;
 use crate::horde::Horde;
 use crate::monster::Monster;
 use crate::observables::{
@@ -186,6 +187,12 @@ fn observable_of(monster: &Monster, neighbours: &Neighbours<'_>) -> MonsterObser
                 intensity: effect.intensity,
             })
             .collect(),
-        attitude: rules::attitude(monster, neighbours),
+        attitude: neighbours
+            .scripting
+            .attitude(
+                monster.tile,
+                Some(Creature::Character(neighbours.characters.player())),
+            )
+            .unwrap_or_else(|| rules::attitude_to_the_player(monster)),
     }
 }

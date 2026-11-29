@@ -55,12 +55,14 @@ pub enum ScriptingCall {
         /// The effect.
         effect: Effect,
     },
-    /// A monster was attacked in melee.
+    /// A monster attacked in melee.
     MeleeAttacked {
-        /// Its tile.
-        monster: Tile,
-        /// Who attacked it.
-        attacker: Creature,
+        /// The attacking monster's tile.
+        attacker: Tile,
+        /// What it attacked.
+        target: Creature,
+        /// Whether the attack landed.
+        hit: bool,
     },
     /// A monster was tamed.
     Tamed {
@@ -141,9 +143,12 @@ impl Scripting for StubScripting {
         });
     }
 
-    fn melee_attacked(&mut self, monster: Tile, attacker: Creature) {
-        self.calls
-            .push(ScriptingCall::MeleeAttacked { monster, attacker });
+    fn melee_attacked(&mut self, attacker: Tile, target: Creature, hit: bool) {
+        self.calls.push(ScriptingCall::MeleeAttacked {
+            attacker,
+            target,
+            hit,
+        });
     }
 
     fn tamed(&mut self, monster: Tile, owner: CharacterId) {

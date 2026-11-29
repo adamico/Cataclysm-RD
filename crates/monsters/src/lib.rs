@@ -11,21 +11,33 @@
 //! the traits in [`ports`] (ADR 0006).
 //!
 //! A monster's facts come from its [`MonsterType`], loaded from **Content**
-//! into [`MonsterTypes`]. Ported so far: a lone monster with nothing to
-//! chase, wandering where it stands. Attitude reads as hostile until its rule
-//! is ported.
+//! into [`MonsterTypes`], with the monster factions that say who it may
+//! fight. Ported so far: a monster wandering where it stands, and one that
+//! sees a character or a hostile monster within the sight its light allows,
+//! chases it and fights it in melee through Combat. Its attitude is worked
+//! out each time it is read. Hearing sounds is not ported yet.
 
+mod acting;
+mod attitude;
 mod content;
 mod creature;
+mod distance;
+mod faction;
 mod horde;
+mod melee;
 mod monster;
 mod monster_type;
+mod movement;
 mod observables;
 mod phases;
+mod planning;
 pub mod ports;
 mod position;
+mod quirks;
 mod replay_unit;
 mod rules;
+mod scene;
+mod sight;
 mod store;
 
 pub use content::{
