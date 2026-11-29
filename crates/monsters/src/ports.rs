@@ -210,7 +210,10 @@ pub trait Items {
     /// Leaves `corpse` on `tile`. Rolling the bionics inside it, from its
     /// monster type's harvest, is an Items rule, so the call takes the dice.
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
-    /// Drops a dead monster's death drops on `tile`, rolled from `group`.
+    /// Drops a dead monster's death drops on `tile`, rolled from `group`:
+    /// a monster type's death drops, or the weapon it fights with. Items
+    /// rolls the group, then keeps each item at its spawn rate, as BN's
+    /// options set it, so the call takes the dice.
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
     /// Leaves one item of `item_type` on `tile`, such as the bear trap a
     /// monster breaks free of.

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use dice::Dice;
-use monsters::{Monster, MonsterTypeId, MonsterTypes, Tile};
+use monsters::{Effect, EffectId, Monster, MonsterTypeId, MonsterTypes, Tile};
 
 #[cfg(test)]
 mod helpers {
@@ -108,6 +108,29 @@ fn a_type_that_copies_another_keeps_its_attacks_and_extends_them() {
     Monster::of_type(child, TILE, &mut dice);
 
     assert_eq!(dice.rng, vec![(0, 9), (0, 4)]);
+}
+
+#[test]
+fn bns_effects_load_with_its_zombies_and_a_zombie_set_on_fire_burns() {
+    let documents = [
+        content_file("json/species.json"),
+        content_file("json/monster_attacks.json"),
+        content_file("json/monsters/zed-classic.json"),
+        content_file("json/effects.json"),
+    ];
+    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
+    let types = MonsterTypes::load_json(&documents).unwrap();
+    let zombie = types.get(&MonsterTypeId("mon_zombie".to_owned())).unwrap();
+    let on_fire = Effect {
+        effect: EffectId("onfire".to_owned()),
+        intensity: 3,
+        duration: 20,
+    };
+    let mut dice = Calls::default();
+
+    Monster::of_type_with(zombie, TILE, 3, &[on_fire], &mut dice);
+
+    assert_eq!(dice.rng, vec![(0, 7), (0, 5), (0, 20), (5, 10)]);
 }
 
 #[test]

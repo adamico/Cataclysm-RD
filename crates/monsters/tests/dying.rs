@@ -1,0 +1,349 @@
+//! Placing a monster with hit points and effects, its effects taking hold
+//! and wearing off, regenerating, and dying at a turn's cleanup, through
+//! Monsters' public interface with every Port stubbed.
+
+use dice::Dice;
+use monsters::ports::Neighbours;
+use monsters::{
+    DeathEffectId, Effect, EffectId, ItemGroupId, Monster, MonsterTypeId, MonsterTypes, Monsters,
+    Tile,
+};
+use monsters_characters_stub::StubCharacters;
+use monsters_combat_stub::StubCombat;
+use monsters_fields_stub::StubFields;
+use monsters_items_stub::{ItemsCall, StubItems};
+use monsters_light_stub::StubLight;
+use monsters_npc_society_stub::StubNpcSociety;
+use monsters_pathfinding_stub::StubPathfinding;
+use monsters_perception_stub::StubPerception;
+use monsters_reality_bubble_stub::StubRealityBubble;
+use monsters_scripting_stub::{ScriptingCall, StubScripting};
+use monsters_specials_stub::{SpecialsCall, StubSpecials};
+use thread_pool::SingleThread;
+
+const TILE: Tile = Tile { x: 3, y: 4, z: 0 };
+const TURN: i32 = 600;
+
+const CONTENT: &str = r#"[
+    { "type": "effect_type", "id": "onfire", "max_intensity": 3, "int_dur_factor": "5 s",
+      "max_duration": "50 s", "show_in_info": true },
+    { "type": "effect_type", "id": "bleed", "max_intensity": 3, "show_in_info": true },
+    { "type": "effect_type", "id": "dazed", "max_duration": "1 m 30 s", "show_in_info": true },
+    { "type": "effect_type", "id": "slowed" },
+    { "type": "MONSTER", "id": "zombie", "hp": 80, "speed": 70, "material": [ "flesh" ],
+      "flags": [ "WARM" ], "death_drops": "zombie_drops", "death_function": [ "NORMAL" ] },
+    { "type": "MONSTER", "id": "golem", "hp": 80, "speed": 70, "material": [ "stone" ] },
+    { "type": "MONSTER", "id": "troll", "hp": 80, "speed": 70, "regenerates": 5 }
+]"#;
+
+#[cfg(test)]
+mod helpers {
+    use super::{
+        CONTENT, Dice, MonsterTypeId, MonsterTypes, Monsters, Neighbours, StubCharacters,
+        StubCombat, StubFields, StubItems, StubLight, StubNpcSociety, StubPathfinding,
+        StubPerception, StubRealityBubble, StubScripting, StubSpecials,
+    };
+
+    /// Dice that answer every `rng` with its low bound and every `one_in`
+    /// with `lucky`, keeping what was asked.
+    #[derive(Default)]
+    pub(super) struct Asked {
+        pub(super) lucky: bool,
+        pub(super) rng: Vec<(i32, i32)>,
+        pub(super) one_in: Vec<i32>,
+    }
+
+    impl Dice for Asked {
+        fn rng(&mut self, low: i32, high: i32) -> i32 {
+            self.rng.push((low, high));
+            low
+        }
+        fn rng_float(&mut self, low: f64, _high: f64) -> f64 {
+            low
+        }
+        fn one_in(&mut self, chance: i32) -> bool {
+            self.one_in.push(chance);
+            self.lucky
+        }
+        fn x_in_y(&mut self, _x: f64, _y: f64) -> bool {
+            false
+        }
+        fn dice(&mut self, number: i32, _sides: i32) -> i32 {
+            number
+        }
+        fn roll_remainder(&mut self, _value: f64) -> i32 {
+            0
+        }
+    }
+
+    #[derive(Default)]
+    pub(super) struct Stubs {
+        pub(super) reality_bubble: StubRealityBubble,
+        pub(super) characters: StubCharacters,
+        pub(super) items: StubItems,
+        pub(super) perception: StubPerception,
+        pub(super) light: StubLight,
+        pub(super) combat: StubCombat,
+        pub(super) npc_society: StubNpcSociety,
+        pub(super) fields: StubFields,
+        pub(super) scripting: StubScripting,
+        pub(super) specials: StubSpecials,
+        pub(super) pathfinding: StubPathfinding,
+    }
+
+    impl Stubs {
+        pub(super) fn neighbours(&mut self) -> Neighbours<'_> {
+            Neighbours {
+                reality_bubble: &mut self.reality_bubble,
+                characters: &self.characters,
+                items: &mut self.items,
+                perception: &self.perception,
+                light: &self.light,
+                combat: &mut self.combat,
+                npc_society: &mut self.npc_society,
+                fields: &mut self.fields,
+                scripting: &mut self.scripting,
+                specials: &mut self.specials,
+                pathfinding: &mut self.pathfinding,
+            }
+        }
+    }
+
+    pub(super) fn types() -> MonsterTypes {
+        MonsterTypes::load_json(&[CONTENT]).unwrap()
+    }
+
+    pub(super) fn id(name: &str) -> MonsterTypeId {
+        MonsterTypeId(name.to_owned())
+    }
+
+    pub(super) fn shown_effects(monsters: &Monsters, stubs: &mut Stubs) -> Vec<(String, i32)> {
+        monsters.observables(&stubs.neighbours()).monsters[0]
+            .effects
+            .iter()
+            .map(|shown| (shown.effect.0.clone(), shown.intensity))
+            .collect()
+    }
+}
+
+use helpers::{Asked, Stubs, id, shown_effects, types};
+
+fn effect(name: &str, duration: i32, intensity: i32) -> Effect {
+    Effect {
+        effect: EffectId(name.to_owned()),
+        intensity,
+        duration,
+    }
+}
+
+#[test]
+fn a_monster_set_on_fire_at_few_hit_points_burns_to_death_and_dies_at_the_next_cleanup() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("zombie")).unwrap(),
+        TILE,
+        3,
+        &[effect("onfire", 20, 3)],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    assert_eq!(dice.rng, vec![(5, 10)], "flesh burns for 5 to 10");
+    assert_eq!(monsters.observables(&stubs.neighbours()).monsters.len(), 0);
+
+    monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+    let observables = monsters.observables(&stubs.neighbours());
+    assert_eq!(observables.monsters.len(), 0);
+    assert_eq!(observables.deaths.len(), 1);
+    assert_eq!(observables.deaths[0].tile, TILE);
+    assert_eq!(
+        stubs.items.calls,
+        vec![ItemsCall::DropDeathDrops {
+            tile: TILE,
+            group: ItemGroupId("zombie_drops".to_owned()),
+        }]
+    );
+    assert_eq!(
+        stubs.specials.calls,
+        vec![SpecialsCall::DeathEffect {
+            effect: DeathEffectId("NORMAL".to_owned()),
+            monster: TILE,
+        }]
+    );
+    assert!(
+        stubs
+            .scripting
+            .calls
+            .contains(&ScriptingCall::MonsterDied { monster: TILE })
+    );
+}
+
+#[test]
+fn a_dead_monster_dies_once() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("zombie")).unwrap(),
+        TILE,
+        0,
+        &[],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    monsters.take_turn(TURN + 1, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+    assert_eq!(monsters.observables(&stubs.neighbours()).deaths.len(), 0);
+    assert_eq!(stubs.specials.calls.len(), 1);
+}
+
+#[test]
+fn the_intensity_of_an_effect_that_follows_its_duration_is_a_step_per_five_seconds() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("zombie")).unwrap(),
+        TILE,
+        80,
+        &[effect("onfire", 7, 3)],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    assert_eq!(
+        shown_effects(&monsters, &mut stubs),
+        vec![("onfire".to_owned(), 2)]
+    );
+}
+
+#[test]
+fn a_monster_that_isnt_warm_flesh_never_bleeds() {
+    let types = types();
+    let mut dice = Asked {
+        lucky: true,
+        ..Asked::default()
+    };
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("golem")).unwrap(),
+        TILE,
+        80,
+        &[effect("bleed", 200, 3)],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    assert_eq!(dice.one_in.len(), 0);
+    assert_eq!(shown_effects(&monsters, &mut stubs).len(), 0);
+}
+
+#[test]
+fn a_bleeding_monster_loses_three_hit_points_at_a_chance_that_grows_with_intensity() {
+    let types = types();
+    let mut dice = Asked {
+        lucky: true,
+        ..Asked::default()
+    };
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("zombie")).unwrap(),
+        TILE,
+        80,
+        &[effect("bleed", 200, 3)],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+    assert_eq!(&dice.one_in[..2], &[3, 3]);
+    let observables = monsters.observables(&stubs.neighbours());
+    assert_eq!(observables.monsters[0].hit_points, 74);
+    assert_eq!(
+        shown_effects(&monsters, &mut stubs),
+        vec![("bleed".to_owned(), 3)]
+    );
+}
+
+#[test]
+fn an_effect_wears_off_a_turn_after_its_duration_runs_out_and_only_shown_ones_are_observed() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("zombie")).unwrap(),
+        TILE,
+        80,
+        &[effect("bleed", 2, 1), effect("slowed", 100, 1)],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    for turn in TURN..TURN + 2 {
+        monsters.take_turn(turn, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    }
+    assert_eq!(
+        shown_effects(&monsters, &mut stubs),
+        vec![("bleed".to_owned(), 1)]
+    );
+
+    monsters.take_turn(TURN + 2, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    assert_eq!(shown_effects(&monsters, &mut stubs).len(), 0);
+}
+
+#[test]
+fn an_effect_the_monster_already_has_lasts_longer_but_no_longer_than_its_most() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut placed_twice = Monsters::default();
+    placed_twice.arrive(Monster::of_type_with(
+        types.get(&id("zombie")).unwrap(),
+        TILE,
+        80,
+        &[effect("dazed", 60, 1), effect("dazed", 60, 1)],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+    let dazed = vec![("dazed".to_owned(), 1)];
+
+    for turn in TURN..TURN + 90 {
+        placed_twice.take_turn(turn, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    }
+    assert_eq!(shown_effects(&placed_twice, &mut stubs), dazed);
+
+    placed_twice.take_turn(TURN + 90, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    assert_eq!(shown_effects(&placed_twice, &mut stubs).len(), 0);
+}
+
+#[test]
+fn a_regenerating_monster_heals_each_turn_up_to_its_type_hit_points() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut monsters = Monsters::default();
+    monsters.arrive(Monster::of_type_with(
+        types.get(&id("troll")).unwrap(),
+        TILE,
+        72,
+        &[],
+        &mut dice,
+    ));
+    let mut stubs = Stubs::default();
+
+    monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    assert_eq!(
+        monsters.observables(&stubs.neighbours()).monsters[0].hit_points,
+        77
+    );
+
+    monsters.take_turn(TURN + 1, &mut stubs.neighbours(), &SingleThread, &mut dice);
+    assert_eq!(
+        monsters.observables(&stubs.neighbours()).monsters[0].hit_points,
+        80
+    );
+}

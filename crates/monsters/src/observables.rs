@@ -8,7 +8,9 @@ use crate::position::{SubmapPosition, Tile};
 /// not here: they cross Monsters' Ports, where a case records them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Observables {
-    /// Every monster in the Reality bubble, in **Arrival order**.
+    /// Every living monster in the Reality bubble, in **Arrival order**. A
+    /// monster at 0 hit points or fewer is dead, though it is only taken
+    /// out at the next cleanup of a turn.
     pub monsters: Vec<MonsterObservable>,
     /// Every Horde, by overmap position, then in the order they came.
     pub hordes: Vec<HordeObservable>,
@@ -31,7 +33,8 @@ pub struct MonsterObservable {
     pub facing: Facing,
     /// Its hit points, exactly.
     pub hit_points: i32,
-    /// The effects its description shows, with their intensity.
+    /// The effects its description shows, with their intensity: those whose
+    /// type is shown in a description.
     pub effects: Vec<EffectIntensity>,
     /// Its attitude to the player.
     pub attitude: Attitude,
@@ -55,8 +58,9 @@ pub struct HordeObservable {
     pub population: u32,
 }
 
-/// A monster's death. Its corpse and drops reach the Reality bubble through
-/// its Port, and its death message is among the messages, by category.
+/// A monster's death. Its drops and the items it held reach Items through
+/// its Port; its corpse and death message come from its death effects,
+/// which are hand-written specials not ported yet.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Death {
     /// What died.

@@ -33,6 +33,7 @@ crate monsters
     struct Monster
       fn new
       fn of_type
+      fn of_type_with
   mod monster_type (private)
     struct LoadError
     struct MonsterType

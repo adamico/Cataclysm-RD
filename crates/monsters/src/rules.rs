@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use dice::{Dice, random_entry_removed, random_index};
 
 use crate::creature::{CharacterId, Creature};
+use crate::effects::{process_effects, speed_with};
 use crate::horde::Horde;
 use crate::monster::{Attitude, Monster, Vision};
 use crate::monster_type::{MonsterType, Size, SpecialAttack};
@@ -95,13 +96,17 @@ pub(crate) struct Surroundings<'turn> {
 
 pub(crate) fn lifecycle(
     monster: &mut Monster,
+    turn: Turns,
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) {
-    for cooldown in &mut monster.cooldowns {
-        cooldown.turns_left = (cooldown.turns_left - TURNS_PER_TICK).max(0);
+    if !monster.is_dead() {
+        for cooldown in &mut monster.cooldowns {
+            cooldown.turns_left = (cooldown.turns_left - TURNS_PER_TICK).max(0);
+        }
+        let added_speed = process_effects(monster, turn, neighbours.light, dice);
+        monster.moves += speed_with(monster.facts.speed, added_speed);
     }
-    monster.moves += monster.facts.speed;
     fields_act_on(monster, neighbours, dice);
 }
 
