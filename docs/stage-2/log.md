@@ -102,6 +102,7 @@ Result: harness work for [#34](https://github.com/adamico/Cataclysm-RD/issues/34
 
 | kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                |
 | ------------ | ----------- | ---------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
-| harness      | 0           | about 35 min     |                  | batched annotation and its test, the seed script, measuring the three speed-ups, roles.md and notes |
+| harness      | 0           | about 35 min     | 167,960          | batched annotation and its test, the seed script, measuring the three speed-ups, roles.md and notes |
+| harness      | 0           | about 1 min      | 50,161           | merging into the integration branch and re-running the checks                                       |
 
 The implementer ran from about 19:10 to 19:45 CET on 2026-11-29, agent only; about 25 min of it were measurements running in the background.
