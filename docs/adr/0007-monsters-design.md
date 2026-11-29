@@ -8,7 +8,7 @@ Decided in [Monsters design](https://github.com/adamico/Cataclysm-RD/issues/25).
 
 The Reference build runs with multithreading off and monster level of detail off. With multithreading on, planning draws come from per-thread engines seeded from the thread id and the clock, which cannot be reproduced. With level of detail off, every monster gets full planning and the action budget never cuts a monster's moves. Recorded cases pass time without the activity-skip window.
 
-These Baseline behaviours are **Approximations**, outside the gate, each to go behind its own option later: the level-of-detail tiers (throttled scent, the distant-monster macro step, skipped group morale), the action budget, the activity-skip window, and the analytic catch-up a monster gets when it comes back into the **Reality bubble**.
+These Baseline behaviours are **Approximations**, outside the gate, each to go behind its own option later: the level-of-detail tiers (throttled scent, the distant-monster macro step, skipped group morale), the action budget, and the activity-skip window. The catch-up a monster gets when it comes back into the **Reality bubble** (`monster::on_load`, `monster.cpp:3380-3466`) is a rule, not an Approximation: the Reference build always runs it, and its draws are in every spawn unit ([#44](https://github.com/adamico/Cataclysm-RD/issues/44)).
 
 ## Plan and apply
 
@@ -81,6 +81,7 @@ None. Choosing among equally rated targets is an **Arbitrary order**, above. The
 - **`EmptyHordeLingers`.** A Horde emptied by spawning stays (`map/map.cpp:7948`), takes an index and draws on the next pass, until that pass's cleanup removes it (`overmapbuffer.cpp:200`).
 - **`RerollReinserts`.** A Horde whose move roll passes is re-inserted at the end of its position's groups even when it did not move (`overmap.cpp:3907-3924`).
 - **`WanderArgumentOrder`.** A wandering Horde's two target draws are two arguments of one constructor (`overmap.cpp:3813-3814`, `3819-3820`), so their order is the compiler's. Rust reproduces the Reference build's order, read from a recorded case, not assumed.
+- **`CopyForgetsLastUpdate`.** Copying a monster leaves out when it was last updated (`monster.cpp:406-470`), and the Baseline copies a monster when it is taken back (`game.cpp:15699-15709`) and again when it loads (`overmapbuffer.cpp:1928`). So a monster that comes back into the Reality bubble catches up on all the time since the cataclysm, not since it left: its regeneration and upgrade time show it ([#44](https://github.com/adamico/Cataclysm-RD/issues/44)).
 - **`SnippetPick`.** A death message's text, and every other snippet the game picks, comes from a `std::mt19937` seeded with a recorded `rng_bits` draw, through libstdc++'s `uniform_int_distribution` (`text_snippets.cpp:162-191`). It lives in the randomness part of **Machinery**, shared by every context. It is the one deliberate tie to libstdc++: a single small distribution, checked by replay.
 
 ## Divergences from the Baseline
@@ -166,5 +167,5 @@ A replay test drives one turn over an area, as Fields' tests drive one pass.
 - The recorder for Monsters runs the Reference build single-threaded with level of detail off, tags each draw and each Arbitrary order with the keys above (a layout's placement draws under `placed` units, and each monster type's species order), and asserts that the budget never cuts, no Horde is stranded, and cases spawn only into the main map.
 - The dice source serves Arbitrary orders as well as draws ([ADR 0004](0004-replay-recorded-draws.md)): recorded in tests, Rust's own in play.
 - Stage 2's replay tests drive one turn over an area and compare Observables. Target choice and death message text are checked exactly, like every other rule.
-- Level-of-detail tiers, the action budget, activity skip and catch-up are not in the gate. Each becomes an option, flagged as an Approximation, when it is ported.
+- Level-of-detail tiers, the action budget and activity skip are not in the gate; the catch-up on coming back into the Reality bubble is. Each becomes an option, flagged as an Approximation, when it is ported.
 - The recorder records a death's corpse and drops as foreign calls on the Items Port, and a sprung trap's outcome as the Reality bubble's answer, which Monsters then applies.
