@@ -8,13 +8,39 @@ failed a replay test, and **not replayed** when one survived or timed out.
 lists in this crate's `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the
 crates named implement them.
 
-Mutants: 276 tested: 179 caught, 88 survived, 0 timed out, 9 unviable.
+Mutants: 579 tested: 418 caught, 147 survived, 0 timed out, 14 unviable.
 
 ## Replayed
 
 | file | rule | caught |
 | --- | --- | --- |
+| `death.rs` | `check_dead_state` | 1 |
+| `effect_type.rs` | `DurationJson::turns` | 1 |
+| `effect_type.rs` | `EffectTypes::get` | 1 |
+| `effect_type.rs` | `EffectTypes::of_json` | 1 |
+| `effect_type.rs` | `ModValue::of` | 1 |
+| `effect_type.rs` | `ModValue::value` | 3 |
+| `effect_type.rs` | `Mods::of` | 1 |
+| `effect_type.rs` | `duration_of` | 6 |
+| `effect_type.rs` | `turns_per_unit` | 6 |
+| `effects.rs` | `Monster::add_effect` | 2 |
+| `effects.rs` | `Monster::burn` | 7 |
+| `effects.rs` | `Monster::process_one_effect` | 12 |
+| `effects.rs` | `Monster::shows` | 2 |
+| `effects.rs` | `Monster::wear_off_effects` | 2 |
+| `effects.rs` | `bounded_intensity` | 3 |
+| `effects.rs` | `effects_in_arbitrary_order` | 7 |
+| `effects.rs` | `lengthen` | 12 |
+| `effects.rs` | `modifier` | 4 |
+| `effects.rs` | `process_effects` | 5 |
+| `effects.rs` | `regeneration_modifiers_in_arbitrary_order` | 6 |
+| `effects.rs` | `scaled` | 9 |
+| `effects.rs` | `set_intensity` | 1 |
+| `effects.rs` | `ticks_crossed` | 12 |
 | `monster.rs` | `Monster::has_flag` | 2 |
+| `monster.rs` | `Monster::heal` | 3 |
+| `monster.rs` | `Monster::is_dead` | 3 |
+| `monster.rs` | `Monster::is_dead_state` | 3 |
 | `monster.rs` | `Monster::move_to` | 1 |
 | `monster_type.rs` | `Catalogue<'json>::add_attacks` | 1 |
 | `monster_type.rs` | `Catalogue<'json>::apply` | 1 |
@@ -24,18 +50,25 @@ Mutants: 276 tested: 179 caught, 88 survived, 0 timed out, 9 unviable.
 | `monster_type.rs` | `Catalogue<'json>::special_attack` | 1 |
 | `monster_type.rs` | `MonsterType::footsteps_in_species_order` | 4 |
 | `monster_type.rs` | `MonsterType::has_flag` | 2 |
+| `monster_type.rs` | `MonsterType::in_species` | 3 |
+| `monster_type.rs` | `MonsterType::indistinct_footsteps` | 2 |
+| `monster_type.rs` | `MonsterType::made_of` | 3 |
 | `monster_type.rs` | `MonsterType::max_sight_range` | 3 |
 | `monster_type.rs` | `MonsterType::species_in_own_order` | 3 |
 | `monster_type.rs` | `MonsterTypes::get` | 2 |
 | `monster_type.rs` | `MonsterTypes::load_json` | 1 |
 | `monster_type.rs` | `OneOrMany::names` | 3 |
 | `monster_type.rs` | `Size::of_volume` | 5 |
+| `monster_type.rs` | `add_regeneration_modifiers` | 1 |
 | `monster_type.rs` | `assign` | 7 |
+| `monster_type.rs` | `fire_armour` | 3 |
 | `monster_type.rs` | `millilitres` | 9 |
 | `monster_type.rs` | `objects` | 1 |
 | `phases.rs` | `player_of` | 3 |
-| `phases.rs` | `take_turn` | 9 |
-| `phases.rs` | `tiles_of_others` | 3 |
+| `phases.rs` | `take_turn` | 13 |
+| `phases.rs` | `tiles_of_others` | 5 |
+| `replay_unit.rs` | `<impl fmt::Display for Cleanup>::fmt` | 1 |
+| `replay_unit.rs` | `<impl fmt::Display for DeathUnit>::fmt` | 1 |
 | `replay_unit.rs` | `<impl fmt::Display for Phase>::fmt` | 1 |
 | `replay_unit.rs` | `<impl fmt::Display for PlacedUnit>::fmt` | 1 |
 | `replay_unit.rs` | `<impl fmt::Display for ReplayUnit>::fmt` | 1 |
@@ -47,22 +80,35 @@ Mutants: 276 tested: 179 caught, 88 survived, 0 timed out, 9 unviable.
 | `rules.rs` | `execute` | 3 |
 | `rules.rs` | `footstep_description` | 2 |
 | `rules.rs` | `is_occupied` | 2 |
-| `rules.rs` | `lifecycle` | 5 |
+| `rules.rs` | `lifecycle` | 6 |
 | `rules.rs` | `plan` | 2 |
 | `rules.rs` | `special_attack_used` | 2 |
 | `rules.rs` | `use_special_attacks` | 6 |
 | `store.rs` | `Monsters::arrive` | 1 |
-| `store.rs` | `Monsters::observables` | 1 |
+| `store.rs` | `Monsters::observables` | 2 |
 | `store.rs` | `Monsters::take_turn` | 1 |
 
 ## Not replayed
 
 | file | rule | survived | timed out | caught |
 | --- | --- | --- | --- | --- |
-| `monster.rs` | `Monster::has_effect` | 2 | 0 | 1 |
+| `death.rs` | `cleanup` | 1 | 0 | 3 |
+| `death.rs` | `die` | 1 | 0 | 1 |
+| `effect_type.rs` | `(outside any function)` | 3 | 0 | 2 |
+| `effects.rs` | `Monster::is_immune_to` | 2 | 0 | 18 |
+| `effects.rs` | `amount` | 7 | 0 | 5 |
+| `effects.rs` | `decays` | 2 | 0 | 19 |
+| `effects.rs` | `hurts_now` | 8 | 0 | 19 |
+| `effects.rs` | `only_least` | 1 | 0 | 0 |
+| `effects.rs` | `regenerate` | 14 | 0 | 13 |
+| `effects.rs` | `set_duration` | 1 | 0 | 12 |
+| `effects.rs` | `speed_with` | 1 | 0 | 6 |
+| `monster.rs` | `Monster::apply_damage` | 9 | 0 | 3 |
+| `monster.rs` | `Monster::has_effect` | 1 | 0 | 2 |
 | `monster.rs` | `Monster::is_wandering` | 1 | 0 | 2 |
+| `monster.rs` | `Monster::process_trigger` | 7 | 0 | 0 |
 | `monster_type.rs` | `<impl std::fmt::Display for LoadError>::fmt` | 1 | 0 | 0 |
-| `monster_type.rs` | `MonsterType::indistinct_footsteps` | 2 | 0 | 0 |
+| `monster_type.rs` | `Catalogue<'json>::apply_dying` | 5 | 0 | 1 |
 | `monster_type.rs` | `Size::footstep_volume_change` | 1 | 0 | 4 |
 | `position.rs` | `Tile::submap` | 1 | 0 | 0 |
 | `replay_unit.rs` | `<impl fmt::Display for HordeUnit>::fmt` | 1 | 0 | 0 |
@@ -89,96 +135,155 @@ Mutants: 276 tested: 179 caught, 88 survived, 0 timed out, 9 unviable.
 | `store.rs` | `Monsters::spawn_into_submap` | 1 | 0 | 0 |
 | `store.rs` | `Monsters::take_back` | 3 | 0 | 0 |
 
-<details><summary>88 surviving or timed-out mutants</summary>
+<details><summary>147 surviving or timed-out mutants</summary>
 
-- `crates/monsters/src/monster.rs:150:50: replace == with != in Monster::has_effect`
-- `crates/monsters/src/monster.rs:150:9: replace Monster::has_effect -> bool with false`
-- `crates/monsters/src/monster.rs:146:9: replace Monster::is_wandering -> bool with true`
-- `crates/monsters/src/monster_type.rs:21:9: replace <impl std::fmt::Display for LoadError>::fmt -> std::fmt::Result with Ok(Default::default())`
-- `crates/monsters/src/monster_type.rs:124:9: replace MonsterType::indistinct_footsteps -> &'static str with ""`
-- `crates/monsters/src/monster_type.rs:124:9: replace MonsterType::indistinct_footsteps -> &'static str with "xyzzy"`
-- `crates/monsters/src/monster_type.rs:84:27: delete - in Size::footstep_volume_change`
+- `crates/monsters/src/death.rs:37:16: replace += with *= in cleanup`
+- `crates/monsters/src/death.rs:69:12: delete ! in die`
+- `crates/monsters/src/effect_type.rs:9:34: replace * with +`
+- `crates/monsters/src/effect_type.rs:10:33: replace * with +`
+- `crates/monsters/src/effect_type.rs:10:33: replace * with /`
+- `crates/monsters/src/effects.rs:146:61: replace || with && in Monster::is_immune_to`
+- `crates/monsters/src/effects.rs:146:45: replace || with && in Monster::is_immune_to`
+- `crates/monsters/src/effects.rs:455:53: replace > with == in amount`
+- `crates/monsters/src/effects.rs:455:53: replace > with < in amount`
+- `crates/monsters/src/effects.rs:455:53: replace > with >= in amount`
+- `crates/monsters/src/effects.rs:461:9: replace + with - in amount`
+- `crates/monsters/src/effects.rs:461:52: replace * with / in amount`
+- `crates/monsters/src/effects.rs:461:74: replace - with + in amount`
+- `crates/monsters/src/effects.rs:461:74: replace - with / in amount`
+- `crates/monsters/src/effects.rs:398:21: replace > with >= in decays`
+- `crates/monsters/src/effects.rs:401:30: replace > with >= in decays`
+- `crates/monsters/src/effects.rs:481:69: replace * with / in hurts_now`
+- `crates/monsters/src/effects.rs:483:29: replace + with - in hurts_now`
+- `crates/monsters/src/effects.rs:483:64: replace * with / in hurts_now`
+- `crates/monsters/src/effects.rs:490:20: replace != with == in hurts_now`
+- `crates/monsters/src/effects.rs:491:34: replace + with - in hurts_now`
+- `crates/monsters/src/effects.rs:491:34: replace + with * in hurts_now`
+- `crates/monsters/src/effects.rs:492:28: replace && with || in hurts_now`
+- `crates/monsters/src/effects.rs:492:23: replace != with == in hurts_now`
+- `crates/monsters/src/effects.rs:427:5: replace only_least -> ModValue with Default::default()`
+- `crates/monsters/src/effects.rs:346:9: replace && with || in regenerate`
+- `crates/monsters/src/effects.rs:345:9: replace && with || in regenerate`
+- `crates/monsters/src/effects.rs:344:14: replace < with == in regenerate`
+- `crates/monsters/src/effects.rs:344:14: replace < with > in regenerate`
+- `crates/monsters/src/effects.rs:344:14: replace < with <= in regenerate`
+- `crates/monsters/src/effects.rs:346:31: replace < with == in regenerate`
+- `crates/monsters/src/effects.rs:346:31: replace < with > in regenerate`
+- `crates/monsters/src/effects.rs:346:31: replace < with <= in regenerate`
+- `crates/monsters/src/effects.rs:348:47: replace - with + in regenerate`
+- `crates/monsters/src/effects.rs:348:47: replace - with / in regenerate`
+- `crates/monsters/src/effects.rs:348:55: replace * with + in regenerate`
+- `crates/monsters/src/effects.rs:348:55: replace * with / in regenerate`
+- `crates/monsters/src/effects.rs:349:43: replace - with + in regenerate`
+- `crates/monsters/src/effects.rs:349:43: replace - with / in regenerate`
+- `crates/monsters/src/effects.rs:388:45: replace > with >= in set_duration`
+- `crates/monsters/src/effects.rs:360:30: replace * with / in speed_with`
+- `crates/monsters/src/monster.rs:166:33: replace && with || in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:166:43: replace > with == in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:166:28: replace >= with < in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:166:43: replace > with >= in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:166:43: replace > with < in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:167:42: replace + with - in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:167:42: replace + with * in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:167:51: replace / with % in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:167:51: replace / with * in Monster::apply_damage`
+- `crates/monsters/src/monster.rs:194:9: replace Monster::has_effect -> bool with false`
+- `crates/monsters/src/monster.rs:190:9: replace Monster::is_wandering -> bool with true`
+- `crates/monsters/src/monster.rs:172:9: replace Monster::process_trigger with ()`
+- `crates/monsters/src/monster.rs:174:24: replace += with -= in Monster::process_trigger`
+- `crates/monsters/src/monster.rs:174:24: replace += with *= in Monster::process_trigger`
+- `crates/monsters/src/monster.rs:177:25: replace -= with += in Monster::process_trigger`
+- `crates/monsters/src/monster.rs:177:25: replace -= with /= in Monster::process_trigger`
+- `crates/monsters/src/monster.rs:180:24: replace -= with += in Monster::process_trigger`
+- `crates/monsters/src/monster.rs:180:24: replace -= with /= in Monster::process_trigger`
+- `crates/monsters/src/monster_type.rs:29:9: replace <impl std::fmt::Display for LoadError>::fmt -> std::fmt::Result with Ok(Default::default())`
+- `crates/monsters/src/monster_type.rs:577:37: replace == with != in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:638:55: replace || with && in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:652:60: replace != with == in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:654:46: replace && with || in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:654:49: delete ! in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:118:27: delete - in Size::footstep_volume_change`
 - `crates/monsters/src/position.rs:22:9: replace Tile::submap -> SubmapPosition with Default::default()`
-- `crates/monsters/src/replay_unit.rs:74:9: replace <impl fmt::Display for HordeUnit>::fmt -> fmt::Result with Ok(Default::default())`
-- `crates/monsters/src/rules.rs:358:5: replace can_reach -> bool with true`
-- `crates/monsters/src/rules.rs:363:13: replace > with == in can_reach`
-- `crates/monsters/src/rules.rs:363:13: replace > with < in can_reach`
-- `crates/monsters/src/rules.rs:363:13: replace > with >= in can_reach`
-- `crates/monsters/src/rules.rs:364:28: delete field z from struct Tile expression in can_reach`
-- `crates/monsters/src/rules.rs:364:36: replace - with + in can_reach`
-- `crates/monsters/src/rules.rs:364:36: replace - with / in can_reach`
-- `crates/monsters/src/rules.rs:367:13: replace || with && in can_reach`
-- `crates/monsters/src/rules.rs:366:13: replace || with && in can_reach`
-- `crates/monsters/src/rules.rs:367:23: replace && with || in can_reach`
+- `crates/monsters/src/replay_unit.rs:83:9: replace <impl fmt::Display for HordeUnit>::fmt -> fmt::Result with Ok(Default::default())`
+- `crates/monsters/src/rules.rs:363:5: replace can_reach -> bool with true`
+- `crates/monsters/src/rules.rs:368:13: replace > with == in can_reach`
+- `crates/monsters/src/rules.rs:368:13: replace > with < in can_reach`
+- `crates/monsters/src/rules.rs:368:13: replace > with >= in can_reach`
 - `crates/monsters/src/rules.rs:369:28: delete field z from struct Tile expression in can_reach`
-- `crates/monsters/src/rules.rs:369:36: replace + with - in can_reach`
-- `crates/monsters/src/rules.rs:369:36: replace + with * in can_reach`
+- `crates/monsters/src/rules.rs:369:36: replace - with + in can_reach`
+- `crates/monsters/src/rules.rs:369:36: replace - with / in can_reach`
 - `crates/monsters/src/rules.rs:372:13: replace || with && in can_reach`
 - `crates/monsters/src/rules.rs:371:13: replace || with && in can_reach`
 - `crates/monsters/src/rules.rs:372:23: replace && with || in can_reach`
-- `crates/monsters/src/rules.rs:409:5: replace digs -> bool with false`
-- `crates/monsters/src/rules.rs:140:22: replace - with + in distance`
-- `crates/monsters/src/rules.rs:112:24: replace -= with += in fields_act_on`
-- `crates/monsters/src/rules.rs:423:16: replace += with -= in footsteps`
-- `crates/monsters/src/rules.rs:423:16: replace += with *= in footsteps`
-- `crates/monsters/src/rules.rs:395:36: replace && with || in forced_move_to`
-- `crates/monsters/src/rules.rs:398:41: replace && with || in forced_move_to`
-- `crates/monsters/src/rules.rs:485:5: replace free_spawn_tiles -> Vec<Tile> with vec![]`
-- `crates/monsters/src/rules.rs:485:5: replace free_spawn_tiles -> Vec<Tile> with vec![Default::default()]`
-- `crates/monsters/src/rules.rs:149:23: replace < with == in mood`
-- `crates/monsters/src/rules.rs:149:23: replace < with <= in mood`
-- `crates/monsters/src/rules.rs:150:54: replace && with || in mood`
-- `crates/monsters/src/rules.rs:150:50: replace > with == in mood`
-- `crates/monsters/src/rules.rs:150:50: replace > with < in mood`
-- `crates/monsters/src/rules.rs:150:50: replace > with >= in mood`
-- `crates/monsters/src/rules.rs:150:34: replace + with - in mood`
-- `crates/monsters/src/rules.rs:150:34: replace + with * in mood`
-- `crates/monsters/src/rules.rs:150:76: replace > with == in mood`
-- `crates/monsters/src/rules.rs:150:76: replace > with < in mood`
-- `crates/monsters/src/rules.rs:150:76: replace > with >= in mood`
-- `crates/monsters/src/rules.rs:150:94: replace / with % in mood`
-- `crates/monsters/src/rules.rs:150:94: replace / with * in mood`
-- `crates/monsters/src/rules.rs:157:49: replace <= with > in mood`
-- `crates/monsters/src/rules.rs:157:67: replace * with + in mood`
-- `crates/monsters/src/rules.rs:157:67: replace * with / in mood`
-- `crates/monsters/src/rules.rs:163:22: replace < with == in mood`
-- `crates/monsters/src/rules.rs:163:22: replace < with <= in mood`
-- `crates/monsters/src/rules.rs:453:5: replace process_triggers with ()`
-- `crates/monsters/src/rules.rs:455:24: replace += with -= in process_triggers`
-- `crates/monsters/src/rules.rs:455:24: replace += with *= in process_triggers`
-- `crates/monsters/src/rules.rs:455:43: replace - with + in process_triggers`
-- `crates/monsters/src/rules.rs:455:43: replace - with / in process_triggers`
-- `crates/monsters/src/rules.rs:459:9: replace && with || in process_triggers`
-- `crates/monsters/src/rules.rs:458:8: delete ! in process_triggers`
-- `crates/monsters/src/rules.rs:462:23: replace += with -= in process_triggers`
-- `crates/monsters/src/rules.rs:462:23: replace += with *= in process_triggers`
-- `crates/monsters/src/rules.rs:462:41: replace - with + in process_triggers`
-- `crates/monsters/src/rules.rs:462:41: replace - with / in process_triggers`
-- `crates/monsters/src/rules.rs:464:43: delete - in process_triggers`
-- `crates/monsters/src/rules.rs:133:14: replace > with >= in rates_as_target`
-- `crates/monsters/src/rules.rs:280:5: replace reset_cooldown with ()`
-- `crates/monsters/src/rules.rs:281:28: replace == with != in reset_cooldown`
-- `crates/monsters/src/rules.rs:473:5: replace sight_range -> i32 with 1`
-- `crates/monsters/src/rules.rs:473:5: replace sight_range -> i32 with -1`
-- `crates/monsters/src/rules.rs:205:39: replace > with == in smell_where_it_stands`
-- `crates/monsters/src/rules.rs:205:39: replace > with >= in smell_where_it_stands`
-- `crates/monsters/src/rules.rs:205:24: replace - with + in smell_where_it_stands`
-- `crates/monsters/src/rules.rs:298:66: replace && with || in stumble_about`
-- `crates/monsters/src/rules.rs:298:38: replace && with || in stumble_about`
-- `crates/monsters/src/rules.rs:330:31: replace -= with += in stumble_candidates`
-- `crates/monsters/src/rules.rs:330:31: replace -= with /= in stumble_candidates`
-- `crates/monsters/src/rules.rs:332:31: replace += with -= in stumble_candidates`
-- `crates/monsters/src/rules.rs:332:31: replace += with *= in stumble_candidates`
-- `crates/monsters/src/rules.rs:338:19: replace - with + in stumble_candidates`
+- `crates/monsters/src/rules.rs:374:28: delete field z from struct Tile expression in can_reach`
+- `crates/monsters/src/rules.rs:374:36: replace + with - in can_reach`
+- `crates/monsters/src/rules.rs:374:36: replace + with * in can_reach`
+- `crates/monsters/src/rules.rs:377:13: replace || with && in can_reach`
+- `crates/monsters/src/rules.rs:376:13: replace || with && in can_reach`
+- `crates/monsters/src/rules.rs:377:23: replace && with || in can_reach`
+- `crates/monsters/src/rules.rs:414:5: replace digs -> bool with false`
+- `crates/monsters/src/rules.rs:145:22: replace - with + in distance`
+- `crates/monsters/src/rules.rs:117:24: replace -= with += in fields_act_on`
+- `crates/monsters/src/rules.rs:428:16: replace += with -= in footsteps`
+- `crates/monsters/src/rules.rs:428:16: replace += with *= in footsteps`
+- `crates/monsters/src/rules.rs:400:36: replace && with || in forced_move_to`
+- `crates/monsters/src/rules.rs:403:41: replace && with || in forced_move_to`
+- `crates/monsters/src/rules.rs:490:5: replace free_spawn_tiles -> Vec<Tile> with vec![]`
+- `crates/monsters/src/rules.rs:490:5: replace free_spawn_tiles -> Vec<Tile> with vec![Default::default()]`
+- `crates/monsters/src/rules.rs:154:23: replace < with == in mood`
+- `crates/monsters/src/rules.rs:154:23: replace < with <= in mood`
+- `crates/monsters/src/rules.rs:155:54: replace && with || in mood`
+- `crates/monsters/src/rules.rs:155:50: replace > with < in mood`
+- `crates/monsters/src/rules.rs:155:50: replace > with == in mood`
+- `crates/monsters/src/rules.rs:155:34: replace + with - in mood`
+- `crates/monsters/src/rules.rs:155:50: replace > with >= in mood`
+- `crates/monsters/src/rules.rs:155:76: replace > with == in mood`
+- `crates/monsters/src/rules.rs:155:34: replace + with * in mood`
+- `crates/monsters/src/rules.rs:155:76: replace > with < in mood`
+- `crates/monsters/src/rules.rs:155:76: replace > with >= in mood`
+- `crates/monsters/src/rules.rs:155:94: replace / with % in mood`
+- `crates/monsters/src/rules.rs:155:94: replace / with * in mood`
+- `crates/monsters/src/rules.rs:162:49: replace <= with > in mood`
+- `crates/monsters/src/rules.rs:162:67: replace * with + in mood`
+- `crates/monsters/src/rules.rs:162:67: replace * with / in mood`
+- `crates/monsters/src/rules.rs:168:22: replace < with == in mood`
+- `crates/monsters/src/rules.rs:168:22: replace < with <= in mood`
+- `crates/monsters/src/rules.rs:458:5: replace process_triggers with ()`
+- `crates/monsters/src/rules.rs:460:24: replace += with -= in process_triggers`
+- `crates/monsters/src/rules.rs:460:24: replace += with *= in process_triggers`
+- `crates/monsters/src/rules.rs:460:43: replace - with + in process_triggers`
+- `crates/monsters/src/rules.rs:460:43: replace - with / in process_triggers`
+- `crates/monsters/src/rules.rs:464:9: replace && with || in process_triggers`
+- `crates/monsters/src/rules.rs:463:8: delete ! in process_triggers`
+- `crates/monsters/src/rules.rs:467:23: replace += with -= in process_triggers`
+- `crates/monsters/src/rules.rs:467:23: replace += with *= in process_triggers`
+- `crates/monsters/src/rules.rs:467:41: replace - with + in process_triggers`
+- `crates/monsters/src/rules.rs:469:43: delete - in process_triggers`
+- `crates/monsters/src/rules.rs:467:41: replace - with / in process_triggers`
+- `crates/monsters/src/rules.rs:138:14: replace > with >= in rates_as_target`
+- `crates/monsters/src/rules.rs:285:5: replace reset_cooldown with ()`
+- `crates/monsters/src/rules.rs:286:28: replace == with != in reset_cooldown`
+- `crates/monsters/src/rules.rs:478:5: replace sight_range -> i32 with 1`
+- `crates/monsters/src/rules.rs:478:5: replace sight_range -> i32 with -1`
+- `crates/monsters/src/rules.rs:210:39: replace > with == in smell_where_it_stands`
+- `crates/monsters/src/rules.rs:210:39: replace > with >= in smell_where_it_stands`
+- `crates/monsters/src/rules.rs:210:24: replace - with + in smell_where_it_stands`
+- `crates/monsters/src/rules.rs:303:38: replace && with || in stumble_about`
+- `crates/monsters/src/rules.rs:303:66: replace && with || in stumble_about`
+- `crates/monsters/src/rules.rs:335:31: replace -= with += in stumble_candidates`
+- `crates/monsters/src/rules.rs:335:31: replace -= with /= in stumble_candidates`
+- `crates/monsters/src/rules.rs:337:31: replace += with -= in stumble_candidates`
+- `crates/monsters/src/rules.rs:337:31: replace += with *= in stumble_candidates`
+- `crates/monsters/src/rules.rs:343:19: replace - with + in stumble_candidates`
 - `crates/monsters/src/store.rs:40:9: replace Monsters::add_horde with ()`
-- `crates/monsters/src/store.rs:141:9: replace Monsters::daily_step with ()`
-- `crates/monsters/src/store.rs:126:9: replace Monsters::hear_sound with ()`
-- `crates/monsters/src/store.rs:75:9: replace Monsters::move_hordes with ()`
-- `crates/monsters/src/store.rs:131:9: replace Monsters::signal_hordes with ()`
-- `crates/monsters/src/store.rs:96:9: replace Monsters::spawn_into_submap with ()`
-- `crates/monsters/src/store.rs:109:9: replace Monsters::take_back -> bool with true`
-- `crates/monsters/src/store.rs:109:9: replace Monsters::take_back -> bool with false`
-- `crates/monsters/src/store.rs:112:46: replace == with != in Monsters::take_back`
+- `crates/monsters/src/store.rs:148:9: replace Monsters::daily_step with ()`
+- `crates/monsters/src/store.rs:133:9: replace Monsters::hear_sound with ()`
+- `crates/monsters/src/store.rs:82:9: replace Monsters::move_hordes with ()`
+- `crates/monsters/src/store.rs:138:9: replace Monsters::signal_hordes with ()`
+- `crates/monsters/src/store.rs:103:9: replace Monsters::spawn_into_submap with ()`
+- `crates/monsters/src/store.rs:116:9: replace Monsters::take_back -> bool with true`
+- `crates/monsters/src/store.rs:116:9: replace Monsters::take_back -> bool with false`
+- `crates/monsters/src/store.rs:119:46: replace == with != in Monsters::take_back`
 
 </details>
 
@@ -196,7 +301,7 @@ None.
 | --- | --- | --- |
 | `RealityBubble` | `is_inside`, `has_flag`, `move_cost`, `valid_move`, `is_outside`, `has_floor`, `has_floor_or_support`, `climb_difficulty`, `has_boardable_part`, `has_vehicle_obstacle`, `has_player_owned_vehicle`, `is_uniform`, `can_open_door`, `open_door`, `is_bashable`, `is_bashable_terrain`, `bash_rating`, `bash`, `trap`, `spring_trap` | `monsters-harness`, `monsters-reality-bubble-stub` |
 | `Characters` | `player`, `characters`, `player_sees_for_spawning` | `monsters-characters-stub` |
-| `Items` | `leave_corpse`, `drop_death_drops`, `spawn_item` | `monsters-items-stub` |
+| `Items` | `leave_corpse`, `drop_death_drops`, `spawn_item` | `monsters-harness`, `monsters-items-stub` |
 | `Perception` | `sees`, `smells` | `monsters-harness`, `monsters-perception-stub` |
 | `Light` | `level` | `monsters-harness`, `monsters-light-stub` |
 | `Combat` | `melee_attack`, `ranged_attack`, `harm_received` | `monsters-combat-stub` |
