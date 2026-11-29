@@ -20,6 +20,10 @@ pub struct SeenMonster {
     /// `left` or `right`.
     pub facing: String,
     /// Its attitude to the player, as the dump names it (`hostile`, ...).
+    /// It is compared, but Monsters' attitude rule is a constant
+    /// `Attitude::Hostile` until #39 ports it: a case whose recorded
+    /// attitude isn't `hostile` fails until then, which is why every
+    /// replayed layout is hostile.
     pub attitude: String,
     /// The effects its description shows, with their intensity, sorted.
     pub effects: Vec<(String, i32)>,

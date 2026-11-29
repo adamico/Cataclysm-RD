@@ -7,7 +7,10 @@
 //! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`;
 //! 2. the Observables against the dump's snapshot: every monster's tile,
 //!    facing, type, hit points, shown effects and attitude, the sounds they
-//!    made, the deaths and the Hordes.
+//!    made, the deaths and the Hordes. Monsters' attitude rule is a constant
+//!    `Attitude::Hostile` until #39 ports it, so a case whose recorded
+//!    attitude isn't `hostile` fails until then; every replayed layout is
+//!    hostile for that reason.
 
 #[cfg(test)]
 mod replay {
@@ -182,9 +185,10 @@ mod replay {
         replay_layout("idle_zombies", Arrival::Recorded);
     }
 
-    /// Monsters of other kinds and sizes: their footsteps' volume, a type
-    /// whose volume is in litres and which acts twice a turn, a monster
-    /// that would rather flee, species in BN's order.
+    /// Five monsters of other kinds and sizes, from a small zombie child to
+    /// a hulk: their footsteps' volume, a type whose volume is in litres and
+    /// which acts twice a turn, types made from others with their hit points
+    /// and speed scaled or added to, species in BN's order.
     #[test]
     fn idle_monster_kinds() {
         replay_layout("idle_monster_kinds", Arrival::Recorded);
