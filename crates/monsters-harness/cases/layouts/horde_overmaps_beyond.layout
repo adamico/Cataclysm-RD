@@ -1,0 +1,13 @@
+# The player near the north-west corner of the overmap south-east of the
+# first one, recorded over seven moves: the four overmaps around move nearest
+# first from the player's own, and a Horde crossing west comes after the
+# groups on the overmap it reaches.
+origin 365 365
+ter all t_dirt
+horde -15 -10 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-15,-10
+horde -10 -15 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-10,-15
+horde -14 -14 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-14,-14
+horde -8 8 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-8,8
+horde -10 5 GROUP_ZOMBIE 6 behaviour=roam interest=100 target=-30,5
+horde -11 5 GROUP_ZOMBIE 3 behaviour=nemesis
+turns 901
