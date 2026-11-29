@@ -11,6 +11,9 @@
 //! `x_in_y`) over a pluggable [`Engine`]. It is for running the code, not for
 //! matching the Baseline's stream: its engine is not the Baseline's.
 
+const HALF_BITS: u32 = 16;
+const HALF_BITS_MOST: i32 = 0xFFFF;
+
 /// One dice helper of the Baseline per method. Arguments are exactly what the caller passes.
 pub trait Dice {
     /// `rng(low, high)`: a uniform int in `[low, high]`, the bounds swapped when `low > high`.
@@ -25,6 +28,17 @@ pub trait Dice {
     fn dice(&mut self, number: i32, sides: i32) -> i32;
     /// `roll_remainder(value)`: probabilistic rounding.
     fn roll_remainder(&mut self, value: f64) -> i32;
+
+    /// `rng_bits()`: 32 random bits, the draw a pick by weight from a list makes.
+    /// A source that has no raw bits of its own makes them from two
+    /// `rng(0, 0xFFFF)` draws, high half first, so a replay source must
+    /// answer it itself.
+    #[expect(clippy::cast_sign_loss, reason = "each half is drawn in [0, 0xFFFF]")]
+    fn rng_bits(&mut self) -> u32 {
+        let high = self.rng(0, HALF_BITS_MOST) as u32;
+        let low = self.rng(0, HALF_BITS_MOST) as u32;
+        (high << HALF_BITS) | low
+    }
 
     /// A call out of Fields into another context (an item burning, say) that
     /// may draw on the other side. A replay source returns the recorded call:
@@ -262,6 +276,9 @@ impl<E: Engine> Dice for BaselineDice<E> {
         }
         out as i32
     }
+    fn rng_bits(&mut self) -> u32 {
+        self.engine.next_u32()
+    }
 }
 
 /// A dice source that logs every top-level call; wraps another source.
@@ -312,6 +329,11 @@ impl Dice for LoggingDice<'_> {
     fn roll_remainder(&mut self, value: f64) -> i32 {
         let result = self.inner.roll_remainder(value);
         self.log.push(format!("roll_remainder({value})={result}"));
+        result
+    }
+    fn rng_bits(&mut self) -> u32 {
+        let result = self.inner.rng_bits();
+        self.log.push(format!("rng_bits()={result}"));
         result
     }
     fn foreign(&mut self, name: &str) -> Option<ForeignCall> {

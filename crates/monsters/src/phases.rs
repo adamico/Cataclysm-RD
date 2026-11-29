@@ -2,6 +2,7 @@ use dice::Dice;
 use thread_pool::ThreadPool;
 
 use crate::acting::{apply_plan, execute};
+use crate::content::FactionId;
 use crate::faction::player_faction;
 use crate::melee::Fight;
 use crate::monster::Monster;
@@ -50,10 +51,13 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
     pool: &Pool,
-    sounds: &mut Vec<Sound>,
+    (sounds, makers): (&mut Vec<Sound>, &mut Vec<FactionId>),
     dice: &mut dyn Dice,
 ) {
     let start_tiles: Vec<Tile> = monsters.iter().map(|monster| monster.tile).collect();
+    for (monster, &tile) in monsters.iter_mut().zip(&start_tiles) {
+        monster.turn_start = Some(tile);
+    }
     let unit = |tile: Tile, phase: Phase, iteration: u32| ReplayUnit {
         turn,
         tile,
@@ -134,7 +138,12 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
             if let Some(monster) = monsters.get_mut(index) {
                 apply_plan(monster, &plan, neighbours);
             }
+            let made_before = sounds.len();
             execute(monsters, index, &fight, sounds, neighbours, dice);
+            if let Some(monster) = monsters.get(index) {
+                makers.resize(made_before, FactionId::default());
+                makers.resize(sounds.len(), monster.facts.faction.clone());
+            }
             if let Some(monster) = monsters.get_mut(index) {
                 process_triggers(monster, dice);
                 fields_act_on(monster, neighbours, dice);

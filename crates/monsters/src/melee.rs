@@ -6,7 +6,7 @@ use crate::creature::Creature;
 use crate::distance::distance;
 use crate::monster::{Effect, Monster};
 use crate::monster_type::{DamageUnit, MeleeAttack, SpecialAttack, add_damage};
-use crate::ports::{Harm, HarmUnit, Neighbours};
+use crate::ports::{Harm, HarmOutcome, HarmUnit, Neighbours};
 use crate::position::Tile;
 use crate::scene::{Occupant, Scene};
 use crate::sight::{Seen, Senses};
@@ -26,6 +26,21 @@ const HURT: &str = "HURT";
 const FRIEND_ATTACKED: &str = "FRIEND_ATTACKED";
 const BASH_DAMAGE: &str = "bash";
 const CUT_DAMAGE: &str = "cut";
+const STAB_DAMAGE: &str = "stab";
+const VENOM: &str = "VENOM";
+const BADVENOM: &str = "BADVENOM";
+const PARALYZE: &str = "PARALYZE";
+const BLEED: &str = "BLEED";
+const POISON: &str = "poison";
+const BAD_POISON: &str = "badpoison";
+const PARALYZING_POISON: &str = "paralyzepoison";
+const BLEEDING: &str = "bleed";
+const POISON_TURNS: i32 = 180;
+const BAD_POISON_TURNS: i32 = 240;
+const PARALYZING_POISON_TURNS: i32 = 600;
+const BLEEDING_TURNS: i32 = 360;
+const BLEEDING_LEAST_DEALT: i32 = 6;
+const EFFECT_CHANCE_OUT_OF: f64 = 100.0;
 const HIT_BY_PLAYER_TURNS: i32 = 600;
 const RUN_TURNS: i32 = 4;
 const FIRST_BITE_TURNS: i32 = 1;
@@ -197,9 +212,21 @@ impl Fight<'_, '_> {
             return false;
         }
         let identity = self.scene.identity(index);
-        neighbours
-            .specials
-            .special_attack(&attack.id, identity, dice)
+        let Some(me) = monsters.get_mut(index) else {
+            return false;
+        };
+        let mut effects = Vec::new();
+        let used = neighbours.specials.special_attack_spending(
+            &attack.id,
+            identity,
+            &mut me.moves,
+            &mut effects,
+            dice,
+        );
+        for effect in effects {
+            add_effect(me, &effect.effect.0, effect.duration);
+        }
+        used
     }
 
     fn melee_special(
@@ -257,11 +284,12 @@ impl Fight<'_, '_> {
         let scale =
             dice.rng_float(f64::from(melee.least_scale), f64::from(melee.most_scale)) as f32;
         let harm = harm_of(&damage, scale);
+        let picked = picked_body_part(&melee.body_parts, dice);
         let dealt = neighbours.combat.harm(
             identity,
             creature,
             hit_spread,
-            &melee.body_parts,
+            picked.as_slice(),
             &harm,
             dice,
         );
@@ -444,8 +472,9 @@ impl Fight<'_, '_> {
         add_damage(&mut damage, BASH_DAMAGE, rolled as f32);
         add_damage(&mut damage, BASH_DAMAGE, 0.0);
         add_damage(&mut damage, CUT_DAMAGE, 0.0);
+        let mut outcome = HarmOutcome::default();
         if hit {
-            let dealt = neighbours.combat.melee_hit(
+            outcome = neighbours.combat.melee_hit_outcome(
                 identity,
                 creature,
                 hit_spread,
@@ -453,12 +482,126 @@ impl Fight<'_, '_> {
                 dice,
             );
             if let Occupant::Monster(victim) = target {
-                apply_damage(monsters, victim, dealt, false);
+                apply_damage(monsters, victim, outcome.total, false);
                 self.on_hit(monsters, victim, Some(index), neighbours, dice);
             }
         }
         neighbours.scripting.melee_attacked(identity, creature, hit);
+        if outcome.total > 0 {
+            self.hit_effects(monsters, index, target, &outcome, neighbours, dice);
+        }
     }
+
+    fn hit_effects(
+        &self,
+        monsters: &mut [Monster],
+        attacker: usize,
+        target: Occupant,
+        outcome: &HarmOutcome,
+        neighbours: &mut Neighbours<'_>,
+        dice: &mut dyn Dice,
+    ) {
+        let Some(me) = monsters.get(attacker) else {
+            return;
+        };
+        let mut given: Vec<(EffectId, i32, Option<String>)> = Vec::new();
+        for effect in &me.facts.attack_effects {
+            if dice.x_in_y(f64::from(effect.chance), EFFECT_CHANCE_OUT_OF) {
+                let body_part = if effect.on_the_part_hit {
+                    outcome.body_part.clone()
+                } else {
+                    effect.body_part.clone()
+                };
+                given.push((effect.effect.clone(), effect.duration, body_part));
+            }
+        }
+        let stab_cut = dealt_of(outcome, CUT_DAMAGE) + dealt_of(outcome, STAB_DAMAGE);
+        if stab_cut > 0 {
+            for (flag, effect, turns) in [
+                (VENOM, POISON, POISON_TURNS),
+                (BADVENOM, BAD_POISON, BAD_POISON_TURNS),
+                (PARALYZE, PARALYZING_POISON, PARALYZING_POISON_TURNS),
+            ] {
+                if me.has_flag(flag) {
+                    given.push((EffectId(effect.to_owned()), turns, None));
+                }
+            }
+            if outcome.total > BLEEDING_LEAST_DEALT && me.has_flag(BLEED) {
+                given.push((
+                    EffectId(BLEEDING.to_owned()),
+                    BLEEDING_TURNS,
+                    outcome.body_part.clone(),
+                ));
+            }
+        }
+        for (effect, turns, body_part) in given {
+            self.give_effect(
+                monsters,
+                target,
+                &effect,
+                turns,
+                body_part.as_deref(),
+                neighbours,
+                dice,
+            );
+        }
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "an effect, its duration and part, given to one of the turn's creatures"
+    )]
+    fn give_effect(
+        &self,
+        monsters: &mut [Monster],
+        target: Occupant,
+        effect: &EffectId,
+        turns: i32,
+        body_part: Option<&str>,
+        neighbours: &mut Neighbours<'_>,
+        dice: &mut dyn Dice,
+    ) {
+        match target {
+            Occupant::Monster(victim) => {
+                if let Some(victim) = monsters.get_mut(victim) {
+                    add_effect(victim, &effect.0, turns);
+                }
+            }
+            Occupant::Player | Occupant::Npc(_) => {
+                if let Some(Creature::Character(character)) = creature_of(self.scene, target) {
+                    neighbours
+                        .combat
+                        .add_effect(character, effect, turns, body_part, dice);
+                }
+            }
+        }
+    }
+}
+
+fn dealt_of(outcome: &HarmOutcome, damage_type: &str) -> i32 {
+    outcome
+        .per_damage_type
+        .iter()
+        .filter(|(dealt_type, _)| dealt_type.0 == damage_type)
+        .map(|(_, amount)| *amount)
+        .sum()
+}
+
+fn picked_body_part(parts: &[(String, f32)], dice: &mut dyn Dice) -> Option<(String, f32)> {
+    if parts.is_empty() {
+        return None;
+    }
+    let bits = dice.rng_bits();
+    let total: f64 = parts.iter().map(|(_, weight)| f64::from(*weight)).sum();
+    let picked = f64::from(bits) / f64::from(u32::MAX) * total;
+    let mut accumulated = 0.0;
+    for part in parts {
+        accumulated += f64::from(part.1);
+        if accumulated >= picked {
+            return Some(part.clone());
+        }
+    }
+    parts.last().cloned()
 }
 
 fn bite_infects(

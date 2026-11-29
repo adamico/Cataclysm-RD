@@ -58,6 +58,7 @@ crate monsters
     trait Fields
     trait HandWrittenSpecials
     struct Harm
+    struct HarmOutcome
     struct HarmUnit
     struct HordeTarget
     trait Items
@@ -134,6 +135,7 @@ pub trait RealityBubble {
         monster_type: &MonsterTypeId,
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
+    fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32);
 }
 
 pub trait Characters {
@@ -176,6 +178,22 @@ pub trait Combat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> i32;
+    fn melee_hit_outcome(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> HarmOutcome;
+    fn add_effect(
+        &mut self,
+        _target: CharacterId,
+        _effect: &EffectId,
+        _duration: Turns,
+        _body_part: Option<&str>,
+        _dice: &mut dyn Dice,
+    );
     fn harm(
         &mut self,
         attacker: Tile,
@@ -251,6 +269,14 @@ pub trait HandWrittenSpecials {
         &mut self,
         attack: &SpecialAttackId,
         monster: Tile,
+        dice: &mut dyn Dice,
+    ) -> bool;
+    fn special_attack_spending(
+        &mut self,
+        attack: &SpecialAttackId,
+        monster: Tile,
+        _moves: &mut i32,
+        _effects: &mut Vec<Effect>,
         dice: &mut dyn Dice,
     ) -> bool;
     fn death_effect(

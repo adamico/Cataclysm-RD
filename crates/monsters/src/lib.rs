@@ -14,8 +14,9 @@
 //! into [`MonsterTypes`], with the monster factions that say who it may
 //! fight. Ported so far: a monster wandering where it stands, and one that
 //! sees a character or a hostile monster within the sight its light allows,
-//! chases it and fights it in melee through Combat. Its attitude is worked
-//! out each time it is read. Hearing sounds is not ported yet.
+//! chases it and fights it in melee through Combat, and one that hears the
+//! turn's sounds and wanders toward the loudest, or away from it. Its
+//! attitude is worked out each time it is read.
 
 mod acting;
 mod attitude;
@@ -23,6 +24,7 @@ mod content;
 mod creature;
 mod distance;
 mod faction;
+mod hearing;
 mod horde;
 mod melee;
 mod monster;

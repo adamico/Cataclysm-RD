@@ -103,8 +103,6 @@ pub(crate) fn move_horde(
 ) {
 }
 
-pub(crate) fn hear_sound(_monsters: &mut [Monster], _sound: &Sound, _dice: &mut dyn Dice) {}
-
 pub(crate) fn signal_hordes(
     _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
     _sound: &Sound,

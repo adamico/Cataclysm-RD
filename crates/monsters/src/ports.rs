@@ -7,14 +7,16 @@
 //!
 //! - [`RealityBubble`]: the tiles of the Reality bubble as BN's map answers
 //!   for them, terrain, furniture and vehicles together: flags, move costs,
-//!   doors, bashing and traps. Whether a monster takes a step, and where it
-//!   spawns, is its own judgement, in Monsters' rules.
+//!   doors, bashing and traps, and how loud a sound is when it reaches a
+//!   tile. Whether a monster takes a step, where it spawns, and what it
+//!   makes of a sound it hears, is its own judgement, in Monsters' rules.
 //! - [`Characters`]: which character is the player, every character in the
 //!   Reality bubble with its tile, and the player's sight for spawning.
 //! - [`Items`]: what a death leaves behind, its corpse and its death drops,
 //!   and the items a monster leaves on the ground.
 //! - [`Perception`]: what a monster senses: sight and smell. Hearing is not
-//!   here: a sound reaches Monsters through its interface.
+//!   here: a sound reaches Monsters through its interface, and the Reality
+//!   bubble says how loud it is where a monster stands.
 //! - [`Light`]: the light level on a tile, which sets how far a monster sees.
 //! - [`Combat`]: attacks a monster makes, and **Harm** it receives.
 //! - [`NpcSociety`]: factions, aggro, pets, bonding, riding and leashing.
@@ -34,11 +36,12 @@
 use dice::Dice;
 
 use crate::content::{
-    DamageTypeId, DeathEffectId, DefenceId, EmitId, FactionId, HordeBehaviourId, ItemGroupId,
-    ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
+    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId,
 };
 use crate::creature::{CharacterId, Creature};
 use crate::monster::{Attitude, Effect};
+use crate::observables::Sound;
 use crate::position::{SubmapPosition, Tile, Turns};
 
 /// The terrain and furniture flags Monsters reads, as BN's map answers for them.
@@ -160,6 +163,17 @@ pub trait RealityBubble {
         monster_type: &MonsterTypeId,
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
+    /// How loud `sound`, one of the turn's sounds, is when it reaches
+    /// `listener`, and the ambient noise there, both in hundredths of a
+    /// decibel: `(heard, ambient)`. The map carries the sound over its
+    /// terrain, walls and floors, and from where the listener stands sees
+    /// its source or not; the ambient noise comes from the weather and the
+    /// wind, indoors or out, above ground or below. Whether the monster
+    /// there hears it is Monsters' rule. Unless an Adapter says otherwise,
+    /// no sound reaches anyone: `(0, 0)`.
+    fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32) {
+        (0, 0)
+    }
 }
 
 /// The characters, the player and NPCs, as far as monsters find them.
@@ -276,6 +290,17 @@ pub struct Harm {
     pub units: Vec<HarmUnit>,
 }
 
+/// What a melee hit dealt when it landed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HarmOutcome {
+    /// The damage it dealt in all: the hit points it took off.
+    pub total: i32,
+    /// What it dealt of each damage type, through the target's armour.
+    pub per_damage_type: Vec<(DamageTypeId, i32)>,
+    /// The body part it landed on: none for a target without body parts.
+    pub body_part: Option<String>,
+}
+
 /// A monster's armour against each damage type.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Armour {
@@ -316,9 +341,40 @@ pub trait Combat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> i32;
+    /// As [`Combat::melee_hit`], with what the hit dealt of each damage type
+    /// and the body part it landed on. Unless an Adapter says otherwise, it
+    /// is `melee_hit`'s hit points alone, with no damage types and no part.
+    fn melee_hit_outcome(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> HarmOutcome {
+        HarmOutcome {
+            total: self.melee_hit(attacker, target, hit_spread, harm, dice),
+            ..HarmOutcome::default()
+        }
+    }
+    /// The character `target` gets `effect` for `duration`, on `body_part`
+    /// or on the whole of it when that is none (`Creature::add_effect`): a
+    /// monster's hit poisons it or makes it bleed. Which effects a hit gives
+    /// is Monsters' rule; what the effect does to the character is Combat's,
+    /// and may draw. Unless an Adapter says otherwise, it does nothing.
+    fn add_effect(
+        &mut self,
+        _target: CharacterId,
+        _effect: &EffectId,
+        _duration: Turns,
+        _body_part: Option<&str>,
+        _dice: &mut dyn Dice,
+    ) {
+    }
     /// `harm` from a special attack of the monster on `attacker` lands on
-    /// `target` (`Creature::deal_damage`): on a body part picked by weight
-    /// from `body_parts`, or, when it names none, by `hit_spread`. The hit
+    /// `target` (`Creature::deal_damage`): on the body part `body_parts`
+    /// names first, which Monsters picked by weight from the attack's parts,
+    /// or, when it names none, on one Combat picks by `hit_spread`. The hit
     /// points it took off.
     fn harm(
         &mut self,
@@ -464,6 +520,23 @@ pub trait HandWrittenSpecials {
         monster: Tile,
         dice: &mut dyn Dice,
     ) -> bool;
+    /// As [`HandWrittenSpecials::special_attack`], for a monster with
+    /// `moves` to act with. The attack takes what it spends from `moves` (a
+    /// grab that lands spends its swing), and pushes onto `effects` the
+    /// effects it puts on the monster itself (`grabbing`, and the mark of a
+    /// swing at the player); Monsters puts them on as it puts on its own.
+    /// Unless an Adapter says otherwise, it is `special_attack`, spending
+    /// nothing and putting on nothing.
+    fn special_attack_spending(
+        &mut self,
+        attack: &SpecialAttackId,
+        monster: Tile,
+        _moves: &mut i32,
+        _effects: &mut Vec<Effect>,
+        dice: &mut dyn Dice,
+    ) -> bool {
+        self.special_attack(attack, monster, dice)
+    }
     /// The monster that died on `monster` sets off `effect`.
     fn death_effect(&mut self, effect: &DeathEffectId, monster: Tile, dice: &mut dyn Dice);
     /// The monster on `monster`, just hit by `attacker`, defends itself with `defence`.

@@ -73,6 +73,7 @@ pub struct Monster {
     pub(crate) aggro_character: bool,
     pub(crate) path: Vec<Tile>,
     pub(crate) repath_requested: bool,
+    pub(crate) turn_start: Option<Tile>,
 }
 
 impl Monster {
@@ -105,6 +106,7 @@ impl Monster {
             aggro_character: true,
             path: Vec::new(),
             repath_requested: false,
+            turn_start: None,
         }
     }
 
@@ -148,6 +150,7 @@ impl Monster {
             aggro_character: monster_type.aggro_character,
             path: Vec::new(),
             repath_requested: false,
+            turn_start: None,
         }
     }
 

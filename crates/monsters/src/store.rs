@@ -3,7 +3,9 @@ use std::collections::BTreeMap;
 use dice::Dice;
 use thread_pool::ThreadPool;
 
+use crate::content::FactionId;
 use crate::creature::Creature;
+use crate::hearing::Hearing;
 use crate::horde::Horde;
 use crate::monster::Monster;
 use crate::observables::{
@@ -28,6 +30,8 @@ pub struct Monsters {
     deaths: Vec<Death>,
     messages: Vec<MonsterMessage>,
     sounds: Vec<Sound>,
+    sound_makers: Vec<FactionId>,
+    heard: Vec<Sound>,
 }
 
 impl Monsters {
@@ -41,10 +45,13 @@ impl Monsters {
         self.hordes.entry(horde.position).or_default().push(horde);
     }
 
-    /// One turn over the Reality bubble (ADR 0007): the lifecycle of every
-    /// monster, then the **Plan** of every monster from one snapshot, run on
-    /// `pool`, then each monster in Arrival order applies its plan, decides
-    /// and acts.
+    /// One turn over the Reality bubble (ADR 0007): first every monster, in
+    /// Arrival order, hears the sounds pushed in since the last turn, each
+    /// hearing a replay unit `turn T tile (x,y,z) hear sound N` of its tile
+    /// when the last turn began and the sound's place among them; then the
+    /// lifecycle of every monster, then the **Plan** of every monster from
+    /// one snapshot, run on `pool`, then each monster in Arrival order
+    /// applies its plan, decides and acts.
     pub fn take_turn<Pool: ThreadPool>(
         &mut self,
         turn: Turns,
@@ -52,15 +59,24 @@ impl Monsters {
         pool: &Pool,
         dice: &mut dyn Dice,
     ) {
+        Hearing {
+            turn,
+            heard: &self.heard,
+            made: &self.sounds,
+            makers: &self.sound_makers,
+        }
+        .hear(&mut self.in_bubble, neighbours.reality_bubble, dice);
+        self.heard.clear();
         self.deaths.clear();
         self.messages.clear();
         self.sounds.clear();
+        self.sound_makers.clear();
         phases::take_turn(
             &mut self.in_bubble,
             turn,
             neighbours,
             pool,
-            &mut self.sounds,
+            (&mut self.sounds, &mut self.sound_makers),
             dice,
         );
     }
@@ -122,9 +138,15 @@ impl Monsters {
         true
     }
 
-    /// The monsters hear `sound`, before the turn.
-    pub fn hear_sound(&mut self, sound: &Sound, dice: &mut dyn Dice) {
-        rules::hear_sound(&mut self.in_bubble, sound, dice);
+    /// A sound made since the last turn, by its kind (BN's sound category,
+    /// such as `movement` or `alarm`), source and volume, pushed in in the
+    /// order it was made. The monsters hear the sounds at the start of the
+    /// next turn ([`Monsters::take_turn`]): each hears the loudest that
+    /// reaches it, as the Reality bubble says how loud it is there. A sound
+    /// a monster made in the last turn is known as its: footsteps its own
+    /// faction ignores.
+    pub fn hear_sound(&mut self, sound: &Sound, _dice: &mut dyn Dice) {
+        self.heard.push(sound.clone());
     }
 
     /// A loud `sound` reaches the Hordes.
