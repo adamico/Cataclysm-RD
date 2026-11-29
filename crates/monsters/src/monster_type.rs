@@ -97,11 +97,6 @@ pub(crate) struct SpeciesFacts {
 }
 
 impl MonsterType {
-    /// Its **Content** id.
-    pub fn id(&self) -> &MonsterTypeId {
-        &self.id
-    }
-
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.flags.contains(flag)
     }

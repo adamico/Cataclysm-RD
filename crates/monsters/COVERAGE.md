@@ -8,7 +8,7 @@ failed a replay test, and **not replayed** when one survived or timed out.
 lists in this crate's `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the
 crates named implement them.
 
-Mutants: 277 tested: 179 caught, 89 survived, 0 timed out, 9 unviable.
+Mutants: 276 tested: 179 caught, 88 survived, 0 timed out, 9 unviable.
 
 ## Replayed
 
@@ -62,7 +62,6 @@ Mutants: 277 tested: 179 caught, 89 survived, 0 timed out, 9 unviable.
 | `monster.rs` | `Monster::has_effect` | 2 | 0 | 1 |
 | `monster.rs` | `Monster::is_wandering` | 1 | 0 | 2 |
 | `monster_type.rs` | `<impl std::fmt::Display for LoadError>::fmt` | 1 | 0 | 0 |
-| `monster_type.rs` | `MonsterType::id` | 1 | 0 | 0 |
 | `monster_type.rs` | `MonsterType::indistinct_footsteps` | 2 | 0 | 0 |
 | `monster_type.rs` | `Size::footstep_volume_change` | 1 | 0 | 4 |
 | `position.rs` | `Tile::submap` | 1 | 0 | 0 |
@@ -90,22 +89,21 @@ Mutants: 277 tested: 179 caught, 89 survived, 0 timed out, 9 unviable.
 | `store.rs` | `Monsters::spawn_into_submap` | 1 | 0 | 0 |
 | `store.rs` | `Monsters::take_back` | 3 | 0 | 0 |
 
-<details><summary>89 surviving or timed-out mutants</summary>
+<details><summary>88 surviving or timed-out mutants</summary>
 
 - `crates/monsters/src/monster.rs:150:50: replace == with != in Monster::has_effect`
 - `crates/monsters/src/monster.rs:150:9: replace Monster::has_effect -> bool with false`
 - `crates/monsters/src/monster.rs:146:9: replace Monster::is_wandering -> bool with true`
 - `crates/monsters/src/monster_type.rs:21:9: replace <impl std::fmt::Display for LoadError>::fmt -> std::fmt::Result with Ok(Default::default())`
-- `crates/monsters/src/monster_type.rs:102:9: replace MonsterType::id -> &MonsterTypeId with Box::leak(Box::new(Default::default()))`
-- `crates/monsters/src/monster_type.rs:129:9: replace MonsterType::indistinct_footsteps -> &'static str with ""`
-- `crates/monsters/src/monster_type.rs:129:9: replace MonsterType::indistinct_footsteps -> &'static str with "xyzzy"`
+- `crates/monsters/src/monster_type.rs:124:9: replace MonsterType::indistinct_footsteps -> &'static str with ""`
+- `crates/monsters/src/monster_type.rs:124:9: replace MonsterType::indistinct_footsteps -> &'static str with "xyzzy"`
 - `crates/monsters/src/monster_type.rs:84:27: delete - in Size::footstep_volume_change`
 - `crates/monsters/src/position.rs:22:9: replace Tile::submap -> SubmapPosition with Default::default()`
 - `crates/monsters/src/replay_unit.rs:74:9: replace <impl fmt::Display for HordeUnit>::fmt -> fmt::Result with Ok(Default::default())`
 - `crates/monsters/src/rules.rs:358:5: replace can_reach -> bool with true`
 - `crates/monsters/src/rules.rs:363:13: replace > with == in can_reach`
-- `crates/monsters/src/rules.rs:363:13: replace > with >= in can_reach`
 - `crates/monsters/src/rules.rs:363:13: replace > with < in can_reach`
+- `crates/monsters/src/rules.rs:363:13: replace > with >= in can_reach`
 - `crates/monsters/src/rules.rs:364:28: delete field z from struct Tile expression in can_reach`
 - `crates/monsters/src/rules.rs:364:36: replace - with + in can_reach`
 - `crates/monsters/src/rules.rs:364:36: replace - with / in can_reach`
@@ -128,14 +126,14 @@ Mutants: 277 tested: 179 caught, 89 survived, 0 timed out, 9 unviable.
 - `crates/monsters/src/rules.rs:485:5: replace free_spawn_tiles -> Vec<Tile> with vec![]`
 - `crates/monsters/src/rules.rs:485:5: replace free_spawn_tiles -> Vec<Tile> with vec![Default::default()]`
 - `crates/monsters/src/rules.rs:149:23: replace < with == in mood`
-- `crates/monsters/src/rules.rs:150:54: replace && with || in mood`
 - `crates/monsters/src/rules.rs:149:23: replace < with <= in mood`
+- `crates/monsters/src/rules.rs:150:54: replace && with || in mood`
 - `crates/monsters/src/rules.rs:150:50: replace > with == in mood`
 - `crates/monsters/src/rules.rs:150:50: replace > with < in mood`
 - `crates/monsters/src/rules.rs:150:50: replace > with >= in mood`
 - `crates/monsters/src/rules.rs:150:34: replace + with - in mood`
-- `crates/monsters/src/rules.rs:150:76: replace > with == in mood`
 - `crates/monsters/src/rules.rs:150:34: replace + with * in mood`
+- `crates/monsters/src/rules.rs:150:76: replace > with == in mood`
 - `crates/monsters/src/rules.rs:150:76: replace > with < in mood`
 - `crates/monsters/src/rules.rs:150:76: replace > with >= in mood`
 - `crates/monsters/src/rules.rs:150:94: replace / with % in mood`

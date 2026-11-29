@@ -36,7 +36,6 @@ crate monsters
   mod monster_type (private)
     struct LoadError
     struct MonsterType
-      fn id
     struct MonsterTypes
       fn get
       fn load_json
