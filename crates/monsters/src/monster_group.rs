@@ -90,9 +90,7 @@ fn average_speed(group: &MonsterGroup, types: &MonsterTypes) -> f32 {
         sum += (entry.frequency * speed_of(&entry.monster_type)) as f32;
         remaining -= entry.frequency;
     }
-    if remaining > 0 {
-        sum += (speed_of(&group.default_type) * remaining) as f32;
-    }
+    sum += (speed_of(&group.default_type) * remaining.max(0)) as f32;
     sum / FREQUENCY_TOTAL as f32
 }
 

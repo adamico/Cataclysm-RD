@@ -193,10 +193,9 @@ fn wander(
 }
 
 fn nearest_city(cities: &[City], from: SubmapPosition) -> Option<City> {
-    let flat = |position: SubmapPosition| SubmapPosition { z: 0, ..position };
     let mut nearest: Option<(City, i32)> = None;
     for &city in cities {
-        let distance = distance(flat(city.centre), flat(from));
+        let distance = flat_distance(city.centre, from);
         if nearest.is_none_or(|(_, best)| distance < best) {
             nearest = Some((city, distance));
         }
@@ -280,9 +279,8 @@ fn overmaps_near(centre: SubmapPosition, radius: i32) -> Vec<OvermapPosition> {
         .flat_map(|x| (start.y..=end.y).map(move |y| OvermapPosition { x, y }))
         .collect();
     let from = centre.overmap();
-    let away = |overmap: &OvermapPosition| {
-        exact_distance((from.x - overmap.x, from.y - overmap.y, centre.z))
-    };
+    let away =
+        |overmap: &OvermapPosition| exact_distance(&[from.x - overmap.x, from.y - overmap.y]);
     overmaps.sort_by(|left, right| {
         away(left)
             .partial_cmp(&away(right))
@@ -292,20 +290,23 @@ fn overmaps_near(centre: SubmapPosition, radius: i32) -> Vec<OvermapPosition> {
 }
 
 fn distance(from: SubmapPosition, to: SubmapPosition) -> i32 {
-    round_distance(exact_distance((
+    round_distance(exact_distance(&[
         from.x - to.x,
         from.y - to.y,
         from.z - to.z,
-    )))
+    ]))
+}
+
+fn flat_distance(from: SubmapPosition, to: SubmapPosition) -> i32 {
+    round_distance(exact_distance(&[from.x - to.x, from.y - to.y]))
 }
 
 #[expect(
     clippy::cast_possible_truncation,
     reason = "BN keeps a distance in a single-precision float"
 )]
-fn exact_distance(offset: (i32, i32, i32)) -> f32 {
-    let (east, south, up) = offset;
-    f64::from(east * east + south * south + up * up).sqrt() as f32
+fn exact_distance(offset: &[i32]) -> f32 {
+    f64::from(offset.iter().map(|along| along * along).sum::<i32>()).sqrt() as f32
 }
 
 #[expect(
