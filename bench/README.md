@@ -11,7 +11,7 @@ It builds the Reference build when it is missing (RelWithDebInfo, curses, no til
 
 Needs `perf` with `perf_event_paranoid` at most 2 (user-space sampling only), `clang`, `cmake`, `ninja`, `llvm-symbolizer` and `python3`.
 
-## The Benchmark save (proposed, awaiting approval)
+## The Benchmark save (approved on the condition of an idle re-measurement, met by [#37](https://github.com/adamico/Cataclysm-RD/issues/37))
 
 | What            | Value                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -65,9 +65,31 @@ The Baseline repeats only when its memory layout does ([issue #30](https://githu
 
 With all three pinned, runs of one seed repeat: three `profile.sh` runs one after another, minutes apart and each with a different `--out` and `TMPDIR` length, gave one fingerprint for all six runs of seed 1 and all three of seed 2 (300 turns), and a 500-turn run's re-run of seed 1 matched too. The layout still depends on the binary and the host's libraries, so a rebuilt `turn_bench`, another glibc or another machine may do different (still repeatable) work for one seed; the re-run line checks it each time. Run one `profile.sh` at a time: a second `perf` session with DWARF call graphs fails for want of perf's locked memory.
 
+## Baseline (2026-11-29, idle machine, 5 seeds x 500 turns)
+
+The idle re-measurement ([issue #37](https://github.com/adamico/Cataclysm-RD/issues/37)) is the Benchmark save's baseline: its spread is now small enough to tell a change in the work from noise. It used the `turn_bench` rebuilt with [#30](https://github.com/adamico/Cataclysm-RD/issues/30)'s frozen clock and pinned layout, so its runs repeat, and a rebuilt binary does different (still repeatable) work for a seed. Nothing else ran: the load average was 0.52 just before (1, 5, 15 min: 0.52, 0.56, 0.68), and the 1-minute load during each run, sampled every 5 s, was 0.5 to 0.9 (seed 1), then 1.0 to 1.3 (seeds 2 to 5 and the re-run), the run's own thread included.
+
+| figure                      | loaded run (2026-11-28, load about 20)  | idle baseline (2026-11-29, load about 1)                           |
+| --------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
+| Turn throughput             | 12.2 turns/s, stdev 3.5 (29%), 9.8-18.4 | **18.8 turns/s**, stdev 0.27 (1.4%), 18.3-19.0                     |
+| User cycles per turn        | 340 M, stdev 39 M (12%), 271-364 M      | **269 M**, stdev 4 M (1.4%), 267-276 M                             |
+| Perception                  | 65%                                     | 66.3%                                                              |
+| Reality bubble              | 13%                                     | 13.3%                                                              |
+| Machinery                   | 9%                                      | 9.1%                                                               |
+| Turn loop                   | 4%                                      | 3.9%                                                               |
+| Monsters                    | 3%                                      | 2.6%                                                               |
+| Characters                  | 2%                                      | 1.7%                                                               |
+| Fields                      | 2%                                      | 1.7%                                                               |
+| Items                       | 1%                                      | 0.5%                                                               |
+| the rest                    | under 1% each                           | Scripting 0.5%, the rest 0.1% or less each                         |
+| Mapgen, turn loop / loading | 0% / 40%                                | 0.0% / 47%                                                         |
+| Re-run of seed 1            | different work                          | same work (fingerprint `9bb54badd89e9334`), 18.94 vs 19.24 turns/s |
+
+Per seed: 18.94, 19.03, 18.80, 18.92, 18.34 turns/s. The profile by context barely moved, so load changed the speed, not where the cycles go. User cycles per turn fell too (340 M to 269 M): a loaded machine costs cycles as well as time (shared caches, frequency), so even that figure is only comparable between runs on an idle machine. Loading's mapgen share moved from 40% to 47%; not investigated, since loading is outside the Simulation.
+
 ## First result (2026-11-28, proposed save, 5 seeds x 500 turns)
 
-Measured while the machine ran other builds (load average about 20 on 24 threads), so the spread is mostly machine load. Repeat on a quiet machine before taking the throughput as the baseline.
+Measured while the machine ran other builds (load average about 20 on 24 threads), so the spread is mostly machine load. Superseded as the baseline by the idle re-measurement above.
 
 - Turn throughput 12.2 turns/s, stdev 3.5 (29%), range 9.8 to 18.4; user cycles per turn 340 M, stdev 39 M (12%), range 271 to 364 M.
 - Simulation by context (share of user cycles): Perception 65%, Reality bubble 13%, Machinery 9%, Turn loop 4%, Monsters 3%, Characters 2%, Fields 2%, Items 1%, the rest under 1% each. Mapgen 0% of the turn loop; 40% of loading.

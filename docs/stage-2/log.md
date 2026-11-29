@@ -56,3 +56,13 @@ Result: `tools/monsters-recorder` records `bn-monsters/1` cases from the Referen
 | harness              | 0           | about 1 min      | 53,855           | merging into the integration branch and re-running the checks                               |
 
 The implementer ran for about 64 min from about 13:45 CET on 2026-11-29, agent only; about 10 min of it were builds and recordings.
+
+## #37 Re-measure the Benchmark save on an idle machine
+
+Result: on an idle machine the Benchmark save runs at 18.8 turns/s (stdev 1.4%) and 269 M user cycles per turn (stdev 1.4%), against 12.2 turns/s (29%) and 340 M (12%) under a load of about 20. This is now the baseline, in [bench/README.md](../../bench/README.md#baseline-2026-11-29-idle-machine-5-seeds-x-500-turns). The profile by context is unchanged within a point (Perception 66%, Reality bubble 13%). Measured with the `turn_bench` rebuilt after #30; the re-run of seed 1 did the same work.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                               |
+| ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| profiling    | 0           | about 8 min      |                  | rebuilding `turn_bench`, one `profile.sh` (5 seeds x 500 turns and a re-run) with the load sampled every 5 s, docs |
+
+The implementer ran from about 15:17 to 15:25 CET on 2026-11-29, agent only; the profile run took 4 min (15:18:29 to 15:22:35). The 1-minute load average was 0.52 just before it and 0.5 to 1.3 during it, the run's own thread included; no other agent ran.
