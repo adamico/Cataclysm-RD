@@ -22,17 +22,25 @@ run_one() {
     local name=$1 out="${OUT_ROOT:-$CASES/recorded}/$1"
     local seeds=${SEEDS:-1,2,3,4,5,6,7,8} turns=${TURNS:-5}
     if [[ $name == smoke && -z ${SEEDS:-} ]]; then seeds=42; turns=20; fi
-    rm -rf "$out"; mkdir -p "$out"
+    rm -rf "$out" "$SCRATCH/$name.recorded"; mkdir -p "$out"
     nice -n 19 ionice -c3 "$REC" run --bn "$BN" --user-dir "$SCRATCH/ud-$name" \
         --layout "$CASES/layouts/$name.layout" --seeds "$seeds" --turns "$turns" \
         --out-dir "$out" --record --dump-every --case "$name" \
         > "$SCRATCH/$name.log" 2>&1 || { echo "FAILED $name (see $SCRATCH/$name.log)"; return 1; }
     rm -rf "$SCRATCH/ud-$name"
-    # pcs are only valid for this binary: resolve them to BN source lines now.
-    for c in "$out"/*.case.jsonl; do
-        python3 -I "$HERE/annotate_case.py" "$REC" "$c" > "$c.tmp" && mv "$c.tmp" "$c"
-    done
+    touch "$SCRATCH/$name.recorded"
     echo "recorded $name"
 }
 export -f run_one; export CASES HERE REC BN SCRATCH OUT_ROOT SEEDS TURNS
-printf '%s\n' "$@" | xargs -P "$JOBS" -I{} bash -c 'run_one {}'
+status=0
+printf '%s\n' "$@" | xargs -P "$JOBS" -I{} bash -c 'run_one {}' || status=$?
+# pcs are only valid for this binary: resolve them to BN source lines now, the
+# cases of every layout that recorded in one addr2line run (cases share most of
+# their pcs).
+shopt -s nullglob
+cases=()
+for name in "$@"; do
+    [[ -e $SCRATCH/$name.recorded ]] && cases+=("${OUT_ROOT:-$CASES/recorded}/$name"/*.case.jsonl)
+done
+((${#cases[@]} == 0)) || python3 -I "$HERE/annotate_case.py" "$REC" --in-place "${cases[@]}"
+exit "$status"

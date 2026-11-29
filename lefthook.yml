@@ -6,13 +6,15 @@ pre-commit:
       run: npx prettier --write {staged_files}
       stage_fixed: true
     # Fast Rust checks only; the module, layer, interface and replay checks run
-    # in CI through `cargo xtask check`.
+    # in CI through `cargo xtask check`. Clippy skips tests here so a
+    # translator commit can change an interface before the test-writer
+    # updates the tests that use it (docs/agents/roles.md).
     rust-fmt:
       glob: "*.rs"
       run: cargo fmt --all --check
     rust-clippy:
       glob: "*.rs"
-      run: cargo clippy --workspace --all-targets -- -D warnings
+      run: cargo clippy --workspace --lib --bins -- -D warnings
     rust-unit-tests:
       glob: "*.rs"
       run: cargo xtask check-unit-tests
