@@ -1,0 +1,10 @@
+# Hordes on the player's overmap, recorded over three moves (every 2.5
+# minutes): two at one submap (the index), one with no behaviour yet (it
+# picks one), a roaming one with no interest left (it wanders), and an empty
+# Horde (it still moves).
+ter all t_dirt
+horde 20 0 GROUP_ZOMBIE 10 behaviour=city interest=80 target=40,0
+horde 20 0 GROUP_ZOMBIE 4 interest=60 target=20,30
+horde -25 10 GROUP_ZOMBIE 6 behaviour=roam interest=10
+horde 30 -20 GROUP_ZOMBIE 0 behaviour=city interest=50 target=0,0
+turns 301

@@ -46,6 +46,7 @@ struct rec_state {
     bool have_expected = false;
     long long unit = -1;       // the open replay unit; -1 = none
     long long units = 0;       // unit lines written
+    draw_recorder::draw_hook hook = nullptr; // called at each depth-0 helper entry
 };
 rec_state R;
 
@@ -99,7 +100,7 @@ struct rec_scope {
     bool on;
     uint64_t index = 0;
     uintptr_t pc = 0;
-    explicit rec_scope( void *ret_addr ) : on( false ) {
+    rec_scope( void *ret_addr, const char *fn ) : on( false ) {
         if( !recording() ) {
             if( R.out != nullptr && R.depth == 0 ) {
                 ++R.unrecorded;
@@ -120,6 +121,11 @@ struct rec_scope {
             }
             pc = reinterpret_cast<uintptr_t>( ret_addr ) -
                  reinterpret_cast<uintptr_t>( &__executable_start );
+            // The recorder program may open a replay unit here, before the
+            // draw gets its index (the Monsters recorder's Horde units).
+            if( R.hook != nullptr ) {
+                R.hook( pc, fn );
+            }
         }
         index = R.seq++;
         ++R.depth;
@@ -148,24 +154,30 @@ struct rec_scope {
 };
 } // namespace
 
-#define REC_BEGIN rec_scope rec_( __builtin_return_address( 0 ) )
+#define REC_BEGIN( fn ) rec_scope rec_( __builtin_return_address( 0 ), fn )
 
 namespace draw_recorder
 {
 void begin( const std::string &path, const std::string &header_json )
 {
+    begin( path, header_json, "bn-draws/2" );
+}
+void begin( const std::string &path, const std::string &header_json, const std::string &format )
+{
     if( R.out != nullptr ) {
         end();
     }
+    const draw_hook hook = R.hook;
     R = rec_state{};
+    R.hook = hook;
     R.out = std::fopen( path.c_str(), "w" );
     if( R.out == nullptr ) {
         std::fprintf( stderr, "draw_recorder: cannot open %s\n", path.c_str() );
         return;
     }
     std::fprintf( R.out,
-                  "{\"k\":\"header\",\"format\":\"bn-draws/2\",\"baseline\":\"e7b4976\"%s%s}\n",
-                  header_json.empty() ? "" : ",", header_json.c_str() );
+                  "{\"k\":\"header\",\"format\":\"%s\",\"baseline\":\"e7b4976\"%s%s}\n",
+                  format.c_str(), header_json.empty() ? "" : ",", header_json.c_str() );
     R.expected = main_rng_engine();
     R.have_expected = true;
 }
@@ -226,12 +238,16 @@ bool active()
 {
     return R.out != nullptr;
 }
+void set_draw_hook( draw_hook hook )
+{
+    R.hook = hook;
+}
 } // namespace draw_recorder
 // ---- end recording machinery -----------------------------------------------
 
 unsigned int rng_bits()
 {
-    REC_BEGIN;
+    REC_BEGIN( "rng_bits" );
     // Whole uint range.
     static std::uniform_int_distribution<unsigned int> rng_uint_dist;
     const unsigned int r = rng_uint_dist( rng_get_engine() );
@@ -241,7 +257,7 @@ unsigned int rng_bits()
 
 int rng( int lo, int hi )
 {
-    REC_BEGIN;
+    REC_BEGIN( "rng" );
     const int lo0 = lo;
     const int hi0 = hi;
     static std::uniform_int_distribution<int> rng_int_dist;
@@ -256,7 +272,7 @@ int rng( int lo, int hi )
 
 double rng_float( double lo, double hi )
 {
-    REC_BEGIN;
+    REC_BEGIN( "rng_float" );
     const double lo0 = lo;
     const double hi0 = hi;
     static std::uniform_real_distribution<double> rng_real_dist;
@@ -271,7 +287,7 @@ double rng_float( double lo, double hi )
 
 units::angle random_direction()
 {
-    REC_BEGIN;
+    REC_BEGIN( "random_direction" );
     const units::angle r = rng_float( 0_pi_radians, 2_pi_radians );
     rec_.done( "random_direction", "", fmt_d( units::to_radians( r ) ) );
     return r;
@@ -279,7 +295,7 @@ units::angle random_direction()
 
 double normal_roll( double mean, double stddev )
 {
-    REC_BEGIN;
+    REC_BEGIN( "normal_roll" );
     static std::normal_distribution<double> rng_normal_dist;
     const double r = rng_normal_dist( rng_get_engine(),
                                       std::normal_distribution<>::param_type( mean, stddev ) );
@@ -289,7 +305,7 @@ double normal_roll( double mean, double stddev )
 
 double exponential_roll( double lambda )
 {
-    REC_BEGIN;
+    REC_BEGIN( "exponential_roll" );
     static std::exponential_distribution<double> rng_exponential_dist;
     const double r = rng_exponential_dist( rng_get_engine(),
                                            std::exponential_distribution<>::param_type( lambda ) );
@@ -299,7 +315,7 @@ double exponential_roll( double lambda )
 
 double rng_exponential( double min, double mean )
 {
-    REC_BEGIN;
+    REC_BEGIN( "rng_exponential" );
     const double adjusted_mean = mean - min;
     double r;
     if( adjusted_mean <= 0.0 ) {
@@ -314,7 +330,7 @@ double rng_exponential( double min, double mean )
 
 bool one_in( int chance )
 {
-    REC_BEGIN;
+    REC_BEGIN( "one_in" );
     const bool r = ( chance <= 1 || rng( 0, chance - 1 ) == 0 );
     rec_.done( "one_in", fmt_i( chance ), fmt_b( r ) );
     return r;
@@ -322,7 +338,7 @@ bool one_in( int chance )
 
 bool one_turn_in( const time_duration &duration )
 {
-    REC_BEGIN;
+    REC_BEGIN( "one_turn_in" );
     const int turns = to_turns<int>( duration );
     const bool r = one_in( turns );
     rec_.done( "one_turn_in", fmt_i( turns ), fmt_b( r ) );
@@ -331,7 +347,7 @@ bool one_turn_in( const time_duration &duration )
 
 bool x_in_y( double x, double y )
 {
-    REC_BEGIN;
+    REC_BEGIN( "x_in_y" );
     const bool r = rng_float( 0.0, 1.0 ) <= x / y;
     rec_.done( "x_in_y", fmt_d( x ) + "," + fmt_d( y ), fmt_b( r ) );
     return r;
@@ -339,7 +355,7 @@ bool x_in_y( double x, double y )
 
 bool check( units::probability p )
 {
-    REC_BEGIN;
+    REC_BEGIN( "check" );
     const auto pm = units::to_one_in_million( p );
     const bool r = rng( 0, 1000000 - 1 ) < pm;
     rec_.done( "check", fmt_i( pm ), fmt_b( r ) );
@@ -348,7 +364,7 @@ bool check( units::probability p )
 
 int dice( int number, int sides )
 {
-    REC_BEGIN;
+    REC_BEGIN( "dice" );
     int ret = 0;
     for( int i = 0; i < number; i++ ) {
         ret += rng( 1, sides );
@@ -361,7 +377,7 @@ int dice( int number, int sides )
 // 1.3 has a 70% chance of rounding to 1, 30% chance to 2.
 int roll_remainder( double value )
 {
-    REC_BEGIN;
+    REC_BEGIN( "roll_remainder" );
     double integ;
     double frac = modf( value, &integ );
     if( value > 0.0 && value > integ && x_in_y( frac, 1.0 ) ) {
@@ -389,7 +405,7 @@ int djb2_hash( const unsigned char *input )
 
 double rng_normal( double lo, double hi )
 {
-    REC_BEGIN;
+    REC_BEGIN( "rng_normal" );
     const double lo0 = lo;
     const double hi0 = hi;
     if( lo > hi ) {

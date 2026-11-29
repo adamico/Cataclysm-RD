@@ -1,0 +1,8 @@
+# Recorded Monsters cases
+
+Every case here comes from the Reference build through the recorder in [`tools/monsters-recorder`](../../../tools/monsters-recorder/README.md); none is written by hand, and no role edits one: a case is added by writing a layout and recording it ([roles](../../../docs/agents/roles.md)). Format `bn-monsters/1` ([CASE_FORMAT.md](../../../tools/monsters-recorder/CASE_FORMAT.md)): each draw is filed under ADR 0007's replay unit, a Horde's under the Horde key, the Arbitrary orders are recorded in the units that walk them, and every call out of Monsters is a foreign call on one of its Ports.
+
+- `layouts/*.layout`: the first set, over a lab area of open ground around the player ([#36](https://github.com/adamico/Cataclysm-RD/issues/36)). `idle_zombie` (no target), `zombie_attacks_player` (a target, melee), `zombies_and_dogs` (hostile factions meet), `zombie_behind_door` (walls, a door, the player's shouts heard), `zombie_beartrap` (a trap on the way), `dying_zombie` (deaths outside an attack: `death` units, corpse and drops), `horde_moves` (Hordes over three moves, two at one submap, an empty one) and `horde_signal` (a loud sound signals Hordes and is heard).
+- `recorded/<layout>/seed-<s>.{case,dump}.jsonl`: seeds 1 to 3, the layout's `turns`, call sites resolved (`src`). The dump holds the Observables after every turn ([DUMP_FORMAT.md](../../../tools/monsters-recorder/DUMP_FORMAT.md)). `tests/recorded_cases.rs` checks the keys.
+
+Record them again with `tools/monsters-recorder/record_cases.sh <monsters_recorder> <BN source> [layout ...]` (about a minute for all), and check two recordings agree with `tools/monsters-recorder/repeat_check.sh`. Translation tickets add the layouts their rules need here.

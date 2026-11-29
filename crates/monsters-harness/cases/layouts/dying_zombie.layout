@@ -1,0 +1,7 @@
+# A zombie at 1 hit point next to the player, who doesn't fight back, and a
+# bleeding one further off: deaths outside an attack go through the cleanup
+# (the `death` unit), with the corpse and drops on the Items Port.
+ter all t_dirt
+monster 40 0 mon_zombie hp=1 effect=bleed:200:3
+monster 2 0 mon_zombie hp=3 effect=onfire:20:3
+turns 12

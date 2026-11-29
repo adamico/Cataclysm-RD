@@ -86,3 +86,5 @@ diff "$BN/src/rng.cpp" tools/fields-recorder/rng_recording.cpp
 
 The diff is the hooks only: each helper keeps its body, with the result held
 in a local so it can be logged before returning.
+
+The Monsters recorder ([`tools/monsters-recorder`](../monsters-recorder/README.md)) links the same copy. For it, `draw_recorder.h` also takes the header's format version (`bn-monsters/1`) and a draw hook called at each depth-0 helper's entry; the Fields recorder sets neither, and its output is unchanged.

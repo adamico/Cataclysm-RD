@@ -45,3 +45,13 @@ Result: runs of one seed repeat once the run's memory layout is pinned, now sett
 | harness      | 0           |                  |                  | merging into the integration branch and re-running the checks                                                                |
 
 The first differing draw had the same engine state in both runs and a different caller. Two causes moved the layout. Lua seeds its string hashes from `time(NULL)` and shares BN's heap, so runs started a second apart diverged from turn 4, while runs started together agreed: that is what looked like one run in four diverging, and why `profile.sh`'s re-run diverged. And the length of any path or of the environment the run sees moved it too. A second `profile.sh` at the same time fails, because two `perf` sessions with DWARF call graphs exceed perf's locked memory; it now says so.
+
+## #36 Monsters recorder and its repeatability check
+
+Result: `tools/monsters-recorder` records `bn-monsters/1` cases from the Reference build, every draw keyed by ADR 0007's units (Hordes by the Horde key), the Arbitrary orders in the units that walk them, and the calls out of Monsters as foreign calls on its twelve Ports. A first set of eight layouts is recorded over three seeds. Recording the set twice gives identical files (48), once the recorder runs from a work directory of fixed path length: before that, one live faction order differed with the path's length, [#30](https://github.com/adamico/Cataclysm-RD/issues/30)'s third cause.
+
+| kind of work         | human hours | agent wall clock | tokens (harness) | what                                                                                        |
+| -------------------- | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| harness and recorder | 0           | about 75 min     |                  | recorder, build and record scripts, repeat check, eight layouts recorded, format test, docs |
+
+The session ran from about 13:40 to 14:55 CET on 2026-11-29, agent only; about 10 min of it were builds and recordings.
