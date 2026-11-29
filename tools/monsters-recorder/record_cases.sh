@@ -40,17 +40,19 @@ run_one() {
         setarch "$(uname -m)" -R ./rec run --bn bn --user-dir ud --layout "$name.layout" \
         --seeds "$seeds" "${turns[@]}" --out-dir out --record --case "$name" >log 2>&1) ||
         { echo "FAILED $name (see $work/log)"; return 1; }
-    for c in "$work"/out/*.case.jsonl; do
-        if [[ ${RAW:-0} == 1 ]]; then
-            cp "$c" "$out/"
-        else
-            # pcs are only valid for this binary: resolve them to BN source lines now.
-            python3 -I "$HERE/../fields-recorder/annotate_case.py" "$REC" "$c" >"$out/$(basename "$c")"
-        fi
-    done
-    cp "$work"/out/*.dump.jsonl "$out/"
+    cp "$work"/out/*.case.jsonl "$work"/out/*.dump.jsonl "$out/"
     rm -rf "$work"
     echo "recorded $name"
 }
 export -f run_one; export CASES HERE REC BN OUT_ROOT SEEDS TURNS RAW
-printf '%s\n' "$@" | xargs -P "$JOBS" -I{} bash -c 'run_one {}'
+status=0
+printf '%s\n' "$@" | xargs -P "$JOBS" -I{} bash -c 'run_one {}' || status=$?
+# pcs are only valid for this binary: resolve them to BN source lines now, every
+# case recorded in one addr2line run (cases share most of their pcs).
+if [[ ${RAW:-0} != 1 ]]; then
+    shopt -s nullglob
+    cases=()
+    for name in "$@"; do cases+=("${OUT_ROOT:-$CASES/recorded}/$name"/*.case.jsonl); done
+    ((${#cases[@]} == 0)) || python3 -I "$HERE/../fields-recorder/annotate_case.py" "$REC" --in-place "${cases[@]}"
+fi
+exit "$status"

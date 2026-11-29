@@ -50,6 +50,12 @@ Resolve call sites of the draws:
 python3 -I tools/fields-recorder/annotate_case.py "$OUT/fields_recorder" seed-42.case.jsonl --summary
 ```
 
+`--in-place <case>...` writes the `src` fields into many cases with one
+`addr2line` run (each run reloads the debug info, and cases share most of their
+pcs); both recorders' `record_cases.sh` annotate a whole recording this way.
+`python3 -m unittest discover -s tools/fields-recorder` tests the script with a
+stand-in `addr2line`.
+
 ## Layout file
 
 ```
