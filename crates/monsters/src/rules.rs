@@ -231,10 +231,7 @@ fn use_special_attacks(
     specials: &mut dyn HandWrittenSpecials,
     dice: &mut dyn Dice,
 ) {
-    if monster.has_effect(PACIFIED)
-        || monster.facts.special_attacks.is_empty()
-        || monster.cooldowns.is_empty()
-    {
+    if monster.has_effect(PACIFIED) {
         return;
     }
     let mut ready: Vec<SpecialAttack> = monster

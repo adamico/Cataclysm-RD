@@ -124,3 +124,31 @@ fn copying_from_an_undefined_type_fails_to_load() {
 
     assert!(MonsterTypes::load_json(&[document]).is_err());
 }
+
+#[test]
+fn a_type_that_copies_from_itself_fails_to_load() {
+    let document = r#"[
+        { "type": "MONSTER", "id": "first", "copy-from": "second" },
+        { "type": "MONSTER", "abstract": "second", "copy-from": "first" }
+    ]"#;
+
+    assert!(MonsterTypes::load_json(&[document]).is_err());
+}
+
+#[test]
+fn a_long_copy_from_chain_loads() {
+    let links: Vec<String> = (1..100)
+        .map(|link| {
+            format!(
+                r#"{{ "type": "MONSTER", "abstract": "link{link}", "copy-from": "link{}" }}"#,
+                link - 1
+            )
+        })
+        .collect();
+    let document = format!(
+        r#"[ {{ "type": "MONSTER", "abstract": "link0" }}, {}, {{ "type": "MONSTER", "id": "end", "copy-from": "link99" }} ]"#,
+        links.join(", ")
+    );
+
+    assert!(MonsterTypes::load_json(&[&document]).is_ok());
+}

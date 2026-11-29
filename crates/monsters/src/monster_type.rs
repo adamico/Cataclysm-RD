@@ -171,7 +171,7 @@ impl MonsterTypes {
         };
         let mut by_id = HashMap::new();
         for id in monsters.iter().filter_map(|monster| monster.id.as_ref()) {
-            let monster_type = catalogue.finish(id, &catalogue.resolve(id, 0)?);
+            let monster_type = catalogue.finish(id, &catalogue.resolve(id)?);
             by_id.insert(monster_type.id.clone(), monster_type);
         }
         Ok(Self { by_id })
@@ -319,23 +319,32 @@ struct Catalogue<'json> {
     attacks: HashMap<String, AttackJson>,
 }
 
-const MOST_COPIES: usize = 64;
-
-impl Catalogue<'_> {
-    fn resolve(&self, key: &str, depth: usize) -> Result<Resolved, LoadError> {
-        if depth > MOST_COPIES {
-            return Err(LoadError(format!("{key}: copy-from loops")));
+impl<'json> Catalogue<'json> {
+    fn resolve(&self, key: &str) -> Result<Resolved, LoadError> {
+        let mut resolved = Resolved::default();
+        for object in self.copy_from_chain(key)?.iter().rev() {
+            self.apply(object, &mut resolved)?;
         }
-        let object = self
-            .templates
-            .get(key)
-            .ok_or_else(|| LoadError(format!("unknown monster type {key}")))?;
-        let mut resolved = match &object.copy_from {
-            Some(parent) => self.resolve(parent, depth + 1)?,
-            None => Resolved::default(),
-        };
-        self.apply(object, &mut resolved)?;
         Ok(resolved)
+    }
+
+    fn copy_from_chain(&self, key: &str) -> Result<Vec<&'json MonsterJson>, LoadError> {
+        let mut keys: Vec<&str> = Vec::new();
+        let mut chain = Vec::new();
+        let mut next = Some(key);
+        while let Some(current) = next {
+            if keys.contains(&current) {
+                return Err(LoadError(format!("{key}: copy-from loops")));
+            }
+            let object = *self
+                .templates
+                .get(current)
+                .ok_or_else(|| LoadError(format!("unknown monster type {current}")))?;
+            keys.push(current);
+            chain.push(object);
+            next = object.copy_from.as_deref();
+        }
+        Ok(chain)
     }
 
     fn apply(&self, object: &MonsterJson, resolved: &mut Resolved) -> Result<(), LoadError> {
