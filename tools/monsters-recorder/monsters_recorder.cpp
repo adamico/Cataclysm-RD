@@ -1118,6 +1118,40 @@ void note_turn_sounds( map &m )
     }
 }
 
+// Which of the turn's sounds each monster that hears weighs (`heeds`
+// marks, after `sounds::process_sounds`): the filtered list BN kept for the
+// monster's filter key, by `turn_sound` index, and the monster's tile. The
+// key is made as `process_sounds` makes it.
+void note_heeded_sounds( map &m )
+{
+    if( !recording() || m.m_sound_cache.sound_instances.empty() ) {
+        return;
+    }
+    const auto &filtered = m.m_sound_cache.sound_list_filtered;
+    for( monster &critter : g->all_monsters() ) {
+        if( !critter.can_hear() || critter.is_hallucination() || !m.inbounds( critter.bub_pos() ) ) {
+            continue;
+        }
+        sound_filter_key key;
+        key.monfaction = critter.faction.id();
+        key.noise_fear = critter.type->has_fear_trigger( mon_trigger::SOUND );
+        key.noise_angers = critter.type->has_anger_trigger( mon_trigger::SOUND );
+        const bool fears_enemy_sounds = key.noise_fear &&
+                                        critter.type->has_fear_trigger( mon_trigger::HOSTILE_CLOSE );
+        key.horde_monster = critter.friendly == 0 && !fears_enemy_sounds && key.noise_angers;
+        const auto found = filtered.find( key );
+        if( found == filtered.end() ) {
+            fail( "a monster that hears has no filtered sound list" );
+        }
+        std::string indices;
+        for( const short i : found->second ) {
+            indices += std::string( indices.empty() ? "" : "," ) + std::to_string( i );
+        }
+        draw_recorder::mark( "heeds", "\"turn\":" + std::to_string( turn_now() ) + ",\"at\":" +
+                             xyz( critter.abs_pos() ) + ",\"sounds\":[" + indices + "]" );
+    }
+}
+
 void one_turn( const layout &L, bool record )
 {
     map &m = get_map();
@@ -1181,6 +1215,7 @@ void one_turn( const layout &L, bool record )
     T.in_process_sounds = true;
     sounds::process_sounds();
     T.in_process_sounds = false;
+    note_heeded_sounds( m );
     draw_recorder::leave_unit();
 
     T.phase = turn_phase::before;

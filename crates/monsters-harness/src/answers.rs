@@ -113,12 +113,15 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// `hears` mark of the `hear` unit for that sound and that monster's
 /// tile): the sound is found among the turn's sounds by its source, volume
 /// and category. A sound BN's monster on that tile didn't hear answers
-/// silence (0 heard, 0 ambient), below any monster's threshold.
+/// silence (0 heard, 0 ambient), below any monster's threshold. Asking
+/// about a sound BN's monster there didn't weigh (its `heeds` mark: the
+/// sounds its kind doesn't ignore) is a mismatch.
 #[derive(Clone, Debug, Default)]
 pub struct CaseRealityBubble {
     turn: Turns,
     sounds: HashMap<Turns, Vec<(u32, Tile, i32, String)>>,
     hearings: HashMap<(Turns, Tile, u32), (i32, i32)>,
+    heedings: HashMap<(Turns, Tile), Vec<u32>>,
     corners: (Tile, Tile),
     default_terrain: String,
     definitions: HashMap<String, Definition>,
@@ -132,6 +135,11 @@ impl CaseRealityBubble {
     pub fn of(case: &Case) -> Self {
         let mut bubble = Self {
             sounds: HashMap::new(),
+            heedings: case
+                .heedings
+                .iter()
+                .map(|heeded| ((heeded.turn, heeded.listener), heeded.sounds.clone()))
+                .collect(),
             hearings: case
                 .hearings
                 .iter()
@@ -292,14 +300,26 @@ impl RealityBubble for CaseRealityBubble {
     }
 
     fn sound_at(&self, sound: &Sound, listener: Tile) -> (i32, i32) {
-        self.sounds
+        let indices: Vec<u32> = self
+            .sounds
             .get(&self.turn)
             .into_iter()
             .flatten()
             .filter(|(_, source, volume, category)| {
                 *source == sound.source && *volume == sound.volume && *category == sound.kind
             })
-            .find_map(|(index, ..)| self.hearings.get(&(self.turn, listener, *index)))
+            .map(|(index, ..)| *index)
+            .collect();
+        let heeded = self.heedings.get(&(self.turn, listener));
+        assert!(
+            heeded.is_some_and(|heeded| indices.iter().any(|index| heeded.contains(index))),
+            "replay mismatch in turn {}: Rust's monster on {listener:?} weighs {sound:?} (the \
+             turn's sounds {indices:?}); BN's there weighs {heeded:?}",
+            self.turn
+        );
+        indices
+            .iter()
+            .find_map(|index| self.hearings.get(&(self.turn, listener, *index)))
             .copied()
             .unwrap_or((0, 0))
     }

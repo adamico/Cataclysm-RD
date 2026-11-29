@@ -36,6 +36,7 @@ crate monsters_harness
       fn draws_inside
       fn input_tile
     struct RecordedHearing
+    struct RecordedHeeding
     struct RecordedSound
     struct RecordedTile
     struct RecordedTrap

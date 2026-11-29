@@ -143,7 +143,7 @@
 {"k":"mark","before":18,"label":"end_turn","n":1}
 {"k":"mark","before":18,"label":"turn","turn":3601,"n":2}
 {"k":"mark","before":18,"label":"character","turn":3601,"player":true,"at":[2166,2166,0]}
-{"k":"mark","before":18,"label":"sound","at":[2196,2169,0],"volume":100,"category":"combat","description":"a loud bang","id":"","from_monster":false,"movement":false,"pc":"0x49de229","src":"/home/kc00l/Work/Cataclysm-RD/.claude/worktrees/agent-abf967c8768e1e1e7/tools/monsters-recorder/monsters_recorder.cpp:1163 ()"}
+{"k":"mark","before":18,"label":"sound","at":[2196,2169,0],"volume":100,"category":"combat","description":"a loud bang","id":"","from_monster":false,"movement":false,"pc":"0x49de229","src":"/home/kc00l/Work/Cataclysm-RD/.claude/worktrees/agent-abf967c8768e1e1e7/tools/monsters-recorder/monsters_recorder.cpp:1197 ()"}
 {"k":"unit","before":18,"u":15,"turn":3601,"outside":"player_hears","visit":0}
 {"k":"draw","i":18,"d":0,"fn":"rng","args":[11900,13900],"r":13434,"pc":"0x4723cbc","u":15,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
 {"k":"mark","before":19,"label":"message","type":3,"text":"From the east you hear a loud bang.","pc":"0x4724622","u":15,"src":"src/messages.h:71 (sounds::process_sound_markers)"}
@@ -171,6 +171,8 @@
 {"k":"mark","before":22,"label":"hears","at":[2192,2171,0],"heard_vol":8602,"ambient":3500,"reinforce":false,"afraid":true,"u":17}
 {"k":"draw","i":22,"d":0,"fn":"rng","args":[-1,1],"r":-1,"pc":"0x4234503","u":17,"src":"src/monster.cpp:4417 (monster::hear_sound)"}
 {"k":"draw","i":23,"d":0,"fn":"rng","args":[-1,1],"r":-1,"pc":"0x423451a","u":17,"src":"src/monster.cpp:4418 (monster::hear_sound)"}
+{"k":"mark","before":24,"label":"heeds","turn":3601,"at":[2191,2165,0],"sounds":[2,3]}
+{"k":"mark","before":24,"label":"heeds","turn":3601,"at":[2192,2171,0],"sounds":[3]}
 {"k":"mark","before":24,"label":"monmove","turn":3601}
 {"k":"mark","before":24,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":24,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
@@ -245,6 +247,8 @@
 {"k":"mark","before":30,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
 {"k":"mark","before":30,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2191,2172,0],"r":3.700000047683716,"pc":"0x3821441","src":"src/creature.cpp:485 (Creature::sees)"}
 {"k":"mark","before":30,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
+{"k":"mark","before":30,"label":"heeds","turn":3602,"at":[2190,2165,0],"sounds":[1,2]}
+{"k":"mark","before":30,"label":"heeds","turn":3602,"at":[2190,2173,0],"sounds":[]}
 {"k":"mark","before":30,"label":"monmove","turn":3602}
 {"k":"mark","before":30,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":30,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
@@ -320,6 +324,8 @@
 {"k":"mark","before":36,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
 {"k":"mark","before":36,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
 {"k":"mark","before":36,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
+{"k":"mark","before":36,"label":"heeds","turn":3603,"at":[2188,2165,0],"sounds":[2]}
+{"k":"mark","before":36,"label":"heeds","turn":3603,"at":[2189,2174,0],"sounds":[]}
 {"k":"mark","before":36,"label":"monmove","turn":3603}
 {"k":"mark","before":36,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":36,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
@@ -387,6 +393,8 @@
 {"k":"mark","before":47,"label":"turn_sound","turn":3604,"index":1,"at":[2189,2173,0],"volume":30,"category":"movement","description":"indistinct footsteps.","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"cat"}
 {"k":"mark","before":47,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
 {"k":"mark","before":47,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
+{"k":"mark","before":47,"label":"heeds","turn":3604,"at":[2187,2165,0],"sounds":[1]}
+{"k":"mark","before":47,"label":"heeds","turn":3604,"at":[2189,2173,0],"sounds":[]}
 {"k":"mark","before":47,"label":"monmove","turn":3604}
 {"k":"mark","before":47,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":47,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
@@ -462,6 +470,8 @@
 {"k":"mark","before":53,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
 {"k":"mark","before":53,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
 {"k":"mark","before":53,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
+{"k":"mark","before":53,"label":"heeds","turn":3605,"at":[2185,2165,0],"sounds":[2]}
+{"k":"mark","before":53,"label":"heeds","turn":3605,"at":[2189,2174,0],"sounds":[]}
 {"k":"mark","before":53,"label":"monmove","turn":3605}
 {"k":"mark","before":53,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":53,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
@@ -535,6 +545,8 @@
 {"k":"unit","before":70,"u":58,"turn":3606,"outside":"player_hears","visit":0}
 {"k":"mark","before":70,"label":"turn_sound","turn":3606,"index":0,"at":[2184,2165,0],"volume":30,"category":"movement","description":"indistinct footsteps.","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"small_animal"}
 {"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
+{"k":"mark","before":70,"label":"heeds","turn":3606,"at":[2184,2165,0],"sounds":[]}
+{"k":"mark","before":70,"label":"heeds","turn":3606,"at":[2189,2174,0],"sounds":[]}
 {"k":"mark","before":70,"label":"monmove","turn":3606}
 {"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
@@ -581,6 +593,8 @@
 {"k":"unit","before":76,"u":65,"turn":3607,"outside":"player_hears","visit":0}
 {"k":"mark","before":76,"label":"turn_sound","turn":3607,"index":0,"at":[2185,2165,0],"volume":30,"category":"movement","description":"indistinct footsteps.","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"small_animal"}
 {"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x47215a1","src":"src/sounds.cpp:2171 (sounds::process_sounds)"}
+{"k":"mark","before":76,"label":"heeds","turn":3607,"at":[2185,2165,0],"sounds":[]}
+{"k":"mark","before":76,"label":"heeds","turn":3607,"at":[2189,2174,0],"sounds":[]}
 {"k":"mark","before":76,"label":"monmove","turn":3607}
 {"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"cat","other":"small_animal","r":2,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}
 {"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"small_animal","other":"cat","r":0,"pc":"0x3a0cb07","src":"src/game.cpp:6239 (game::monmove)"}

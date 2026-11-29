@@ -162,7 +162,7 @@
 {"k":"mark","before":58,"label":"end_turn","n":1}
 {"k":"mark","before":58,"label":"turn","turn":3601,"n":2}
 {"k":"mark","before":58,"label":"character","turn":3601,"player":true,"at":[2166,2166,0]}
-{"k":"mark","before":58,"label":"sound","at":[2176,2166,0],"volume":140,"category":"combat","description":"a loud explosion","id":"","from_monster":false,"movement":false,"pc":"0x49de229","src":"/home/kc00l/Work/Cataclysm-RD/.claude/worktrees/agent-abf967c8768e1e1e7/tools/monsters-recorder/monsters_recorder.cpp:1163 ()"}
+{"k":"mark","before":58,"label":"sound","at":[2176,2166,0],"volume":140,"category":"combat","description":"a loud explosion","id":"","from_monster":false,"movement":false,"pc":"0x49de229","src":"/home/kc00l/Work/Cataclysm-RD/.claude/worktrees/agent-abf967c8768e1e1e7/tools/monsters-recorder/monsters_recorder.cpp:1197 ()"}
 {"k":"unit","before":58,"u":15,"turn":3601,"outside":"player_hears","visit":0}
 {"k":"draw","i":58,"d":0,"fn":"rng","args":[11900,13900],"r":13208,"pc":"0x4723cbc","u":15,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
 {"k":"draw","i":60,"d":1,"fn":"rng","args":[0,99],"r":81,"u":15}
@@ -203,6 +203,9 @@
 {"k":"mark","before":79,"label":"hears","at":[2208,2161,0],"heard_vol":10793,"ambient":3500,"reinforce":false,"afraid":false,"u":20}
 {"k":"draw","i":79,"d":0,"fn":"rng","args":[-4,4],"r":0,"pc":"0x4234503","u":20,"src":"src/monster.cpp:4417 (monster::hear_sound)"}
 {"k":"draw","i":80,"d":0,"fn":"rng","args":[-4,4],"r":3,"pc":"0x423451a","u":20,"src":"src/monster.cpp:4418 (monster::hear_sound)"}
+{"k":"mark","before":81,"label":"heeds","turn":3601,"at":[2196,2167,0],"sounds":[3]}
+{"k":"mark","before":81,"label":"heeds","turn":3601,"at":[2217,2167,0],"sounds":[3]}
+{"k":"mark","before":81,"label":"heeds","turn":3601,"at":[2208,2161,0],"sounds":[3]}
 {"k":"mark","before":81,"label":"monmove","turn":3601}
 {"k":"unit","before":81,"u":21,"turn":3601,"monster":[2196,2167,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":81,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2196,2167,0]},"hp":80,"pc":"0x3a0d224","u":21,"src":"src/game.cpp:6312 (game::monmove)"}
@@ -303,6 +306,9 @@
 {"k":"mark","before":123,"label":"turn_sound","turn":3602,"index":0,"at":[2195,2167,0],"volume":50,"category":"movement","description":"growling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":123,"label":"turn_sound","turn":3602,"index":1,"at":[2218,2167,0],"volume":50,"category":"movement","description":"footsteps","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":123,"label":"turn_sound","turn":3602,"index":2,"at":[2209,2162,0],"volume":50,"category":"movement","description":"gasping","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
+{"k":"mark","before":123,"label":"heeds","turn":3602,"at":[2195,2167,0],"sounds":[]}
+{"k":"mark","before":123,"label":"heeds","turn":3602,"at":[2218,2167,0],"sounds":[]}
+{"k":"mark","before":123,"label":"heeds","turn":3602,"at":[2209,2162,0],"sounds":[]}
 {"k":"mark","before":123,"label":"monmove","turn":3602}
 {"k":"unit","before":123,"u":31,"turn":3602,"monster":[2195,2167,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":123,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2195,2167,0]},"hp":80,"pc":"0x3a0d224","u":31,"src":"src/game.cpp:6312 (game::monmove)"}
@@ -373,6 +379,9 @@
 {"k":"draw","i":150,"d":0,"fn":"rng","args":[0,48],"r":46,"pc":"0x4724b66","u":38,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
 {"k":"mark","before":151,"label":"turn_sound","turn":3603,"index":0,"at":[2219,2167,0],"volume":50,"category":"movement","description":"growling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":151,"label":"turn_sound","turn":3603,"index":1,"at":[2210,2162,0],"volume":50,"category":"movement","description":"shuffling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
+{"k":"mark","before":151,"label":"heeds","turn":3603,"at":[2195,2167,0],"sounds":[]}
+{"k":"mark","before":151,"label":"heeds","turn":3603,"at":[2219,2167,0],"sounds":[]}
+{"k":"mark","before":151,"label":"heeds","turn":3603,"at":[2210,2162,0],"sounds":[]}
 {"k":"mark","before":151,"label":"monmove","turn":3603}
 {"k":"unit","before":151,"u":39,"turn":3603,"monster":[2195,2167,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":151,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2195,2167,0]},"hp":80,"pc":"0x3a0d224","u":39,"src":"src/game.cpp:6312 (game::monmove)"}
@@ -444,6 +453,9 @@
 {"k":"draw","i":177,"d":0,"fn":"rng","args":[0,48],"r":18,"pc":"0x4724b66","u":46,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
 {"k":"mark","before":178,"label":"turn_sound","turn":3604,"index":0,"at":[2195,2166,0],"volume":50,"category":"movement","description":"gargling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":178,"label":"turn_sound","turn":3604,"index":1,"at":[2218,2168,0],"volume":50,"category":"movement","description":"gasping","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
+{"k":"mark","before":178,"label":"heeds","turn":3604,"at":[2195,2166,0],"sounds":[]}
+{"k":"mark","before":178,"label":"heeds","turn":3604,"at":[2218,2168,0],"sounds":[]}
+{"k":"mark","before":178,"label":"heeds","turn":3604,"at":[2210,2162,0],"sounds":[]}
 {"k":"mark","before":178,"label":"monmove","turn":3604}
 {"k":"unit","before":178,"u":47,"turn":3604,"monster":[2195,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":178,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2195,2166,0]},"hp":80,"pc":"0x3a0d224","u":47,"src":"src/game.cpp:6312 (game::monmove)"}
@@ -516,6 +528,9 @@
 {"k":"draw","i":205,"d":0,"fn":"rng","args":[0,48],"r":20,"pc":"0x4724b66","u":54,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
 {"k":"mark","before":206,"label":"turn_sound","turn":3605,"index":0,"at":[2194,2166,0],"volume":50,"category":"movement","description":"growling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":206,"label":"turn_sound","turn":3605,"index":1,"at":[2209,2163,0],"volume":50,"category":"movement","description":"shuffling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
+{"k":"mark","before":206,"label":"heeds","turn":3605,"at":[2194,2166,0],"sounds":[]}
+{"k":"mark","before":206,"label":"heeds","turn":3605,"at":[2218,2168,0],"sounds":[]}
+{"k":"mark","before":206,"label":"heeds","turn":3605,"at":[2209,2163,0],"sounds":[]}
 {"k":"mark","before":206,"label":"monmove","turn":3605}
 {"k":"unit","before":206,"u":55,"turn":3605,"monster":[2194,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":206,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2194,2166,0]},"hp":80,"pc":"0x3a0d224","u":55,"src":"src/game.cpp:6312 (game::monmove)"}

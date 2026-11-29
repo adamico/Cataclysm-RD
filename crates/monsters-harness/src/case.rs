@@ -125,6 +125,18 @@ pub struct RecordedHearing {
     pub ambient: i32,
 }
 
+/// The turn's sounds a monster weighs before it hears the loudest (a
+/// `heeds` mark): those its kind doesn't ignore, BN's filtered list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedHeeding {
+    /// The turn.
+    pub turn: Turns,
+    /// Where the monster stands.
+    pub listener: Tile,
+    /// The sounds it weighs, by their index in the turn's sounds.
+    pub sounds: Vec<u32>,
+}
+
 /// A top-level (`d == 0`) draw.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draw {
@@ -240,6 +252,8 @@ pub struct Case {
     pub sounds: Vec<RecordedSound>,
     /// Every sound a monster heard, and how loud, in BN's order.
     pub hearings: Vec<RecordedHearing>,
+    /// The sounds each monster that hears weighs, turn by turn.
+    pub heedings: Vec<RecordedHeeding>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -600,6 +614,29 @@ impl Reader {
         }
     }
 
+    fn read_heeds(&mut self, line: &Value) {
+        let (Some(turn), Some(listener)) =
+            (integer(line, "turn"), line.get("at").and_then(tile_of))
+        else {
+            return;
+        };
+        let sounds = line
+            .get("sounds")
+            .and_then(Value::as_array)
+            .map_or_default(|sounds| {
+                sounds
+                    .iter()
+                    .filter_map(Value::as_u64)
+                    .filter_map(|sound| u32::try_from(sound).ok())
+                    .collect()
+            });
+        self.case.heedings.push(RecordedHeeding {
+            turn,
+            listener,
+            sounds,
+        });
+    }
+
     fn read_mark(&mut self, line: &Value) -> Result<(), CaseError> {
         match line.get("label").and_then(Value::as_str).unwrap_or("") {
             "ter_def" => self.case.terrain.push(definition(line)?),
@@ -609,6 +646,7 @@ impl Reader {
             "order" => self.read_order(line),
             "turn_sound" => self.read_turn_sound(line),
             "hears" => self.read_hears(line),
+            "heeds" => self.read_heeds(line),
             "spawned" if line.get("turn").is_none() => self.read_spawned(line),
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {
