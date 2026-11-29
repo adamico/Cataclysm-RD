@@ -364,6 +364,7 @@ struct layout {
         int turn;
         int x;
         int y;
+        int z = 0;
         int volume;
         std::string category;
         std::string description;
@@ -463,7 +464,16 @@ layout read_layout( const std::string &path )
             L.mons.push_back( m );
         } else if( kw == "sound" ) {
             layout::sound s;
-            ss >> s.turn >> s.x >> s.y >> s.volume >> s.category;
+            ss >> s.turn >> s.x >> s.y;
+            // An optional z=<n> after the tile: the sound's level (default 0).
+            std::string volume;
+            ss >> volume;
+            if( volume.rfind( "z=", 0 ) == 0 ) {
+                s.z = std::stoi( volume.substr( 2 ) );
+                ss >> volume;
+            }
+            s.volume = std::stoi( volume );
+            ss >> s.category;
             std::getline( ss, s.description );
             s.description.erase( 0, s.description.find_first_not_of( ' ' ) );
             L.sounds.push_back( s );
@@ -1161,7 +1171,7 @@ void one_turn( const layout &L, bool record )
         }
         sound_event e;
         e.volume = static_cast<short>( s.volume );
-        e.origin = BUB0 + point( s.x, s.y );
+        e.origin = BUB0 + tripoint( s.x, s.y, s.z );
         e.category = sound_category( s.category );
         e.description = s.description;
         sounds::sound( e );

@@ -54,7 +54,8 @@ ter <x> <y> <ter_id>
 furn <x> <y> <furn_id>
 trap <x> <y> <trap_id>
 monster <x> <y> <mon_id> [hp=<n>] [friendly=<n>] [moves=<n>] [effect=<id>:<turns>[:<intensity>]]...
-sound <turn> <x> <y> <volume> <category> <description...>   # made in the player's block of that turn
+sound <turn> <x> <y> [z=<n>] <volume> <category> <description...>   # made in the player's block of that turn,
+                                            # on level z (default 0)
 horde <dx> <dy> <group_id> <population> [behaviour=<city|roam|...>] [interest=<n>] [target=<dx>,<dy>] [member=<mon_id>]...
 omt <dx> <dy> <oter_id>                     # the overmap terrain of the overmap tile holding that submap
 origin <x> <y>                              # the bubble's north-west submap (default 175 175: the player

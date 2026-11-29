@@ -214,6 +214,17 @@ mod replay {
         replay_seeds("horde_signal_moves", &EVERY_SEED);
     }
 
+    /// Loud sounds off the ground level and Hordes on it, by distance in
+    /// three dimensions: a Horde sent after a sound on the first floor
+    /// takes its level as its target's, a later sound close to that target
+    /// only on the same level sends it between the two (the midpoint keeps
+    /// the level, which the next sound shows), and a sound on the second
+    /// floor at its power from a Horde on the flat map doesn't reach it.
+    #[test]
+    fn horde_signal_upstairs() {
+        replay_seeds("horde_signal_upstairs", &EVERY_SEED);
+    }
+
     /// The player near the corner of four overmaps, over seven moves: the
     /// Hordes on each move overmap by overmap, the nearest first; a Horde
     /// crossing onto the overmap to the west comes after the groups there

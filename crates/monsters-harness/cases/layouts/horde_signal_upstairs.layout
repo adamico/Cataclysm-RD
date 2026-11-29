@@ -1,0 +1,18 @@
+# Loud sounds on the first floor (z 1) signal Hordes on the ground, by
+# distance in three dimensions. The first sends two Hordes after it: their
+# targets take its level. The second, two submaps south and four east of
+# it, is close enough to that target only on the same level, so each Horde
+# heads between the two, on the first floor. The third, four south and two
+# east of that midpoint, is again close enough only when the midpoint kept
+# the level. A sound on the second floor (z 2) reaches the Horde 26 submaps
+# west and 5 north of it, at its power, on the flat map but not counting
+# the floors between, so it signals only the other Horde.
+ter all t_dirt
+clock 3610
+horde -20 0 GROUP_ZOMBIE 4 behaviour=roam interest=50 target=-20,10
+horde -21 0 GROUP_ZOMBIE 4 behaviour=roam interest=50 target=-21,-20
+sound 3610 -60 -60 z=1 140 combat a loud explosion
+sound 3611 -12 -36 z=1 140 combat a loud explosion
+sound 3612 -12 0 z=1 140 combat a loud explosion
+sound 3613 60 60 z=2 140 combat a loud explosion
+turns 5
