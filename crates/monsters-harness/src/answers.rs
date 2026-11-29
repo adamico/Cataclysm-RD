@@ -569,21 +569,6 @@ fn effects_on(call: &ForeignCall, monster: Tile) -> Vec<Effect> {
 pub struct CaseSpecials;
 
 impl HandWrittenSpecials for CaseSpecials {
-    /// Monsters asks [`HandWrittenSpecials::special_attack_spending`]
-    /// instead: this is never called.
-    fn special_attack(
-        &mut self,
-        attack: &SpecialAttackId,
-        monster: Tile,
-        _dice: &mut dyn Dice,
-    ) -> bool {
-        panic!(
-            "Monsters asked special_attack for {} of the monster on {monster:?}: the harness \
-             answers special_attack_spending only",
-            attack.0
-        )
-    }
-
     fn special_attack_spending(
         &mut self,
         attack: &SpecialAttackId,
@@ -813,22 +798,6 @@ impl Combat for CaseCombat {
         check_creature(&call, "target", target);
         check_integer(&call, "hitroll", hit_roll);
         integer_result(&call, "r")
-    }
-
-    /// Monsters asks [`Combat::melee_hit_outcome`] instead: this is never
-    /// called.
-    fn melee_hit(
-        &mut self,
-        attacker: Tile,
-        _target: Creature,
-        _hit_spread: i32,
-        _harm: &Harm,
-        _dice: &mut dyn Dice,
-    ) -> i32 {
-        panic!(
-            "Monsters asked melee_hit for the monster on {attacker:?}: the harness answers \
-             melee_hit_outcome only"
-        )
     }
 
     fn melee_hit_outcome(
