@@ -7,15 +7,21 @@ Lists every `pub` item at the module where it is defined. Modules marked
 ```text
 crate monsters_harness
   mod answers (private)
+    struct CaseCharacters
     struct CaseFields
     struct CaseLight
     struct CaseNeighbours
       fn begin_turn
+      fn end_placing
       fn end_turn
       fn neighbours
       fn of
     struct CasePerception
     struct CaseRealityBubble
+      fn of
+      fn shift
+    struct CaseScripting
+      fn check
       fn of
     struct CaseSpecials
     struct CaseWorldGeneration
@@ -37,11 +43,14 @@ crate monsters_harness
     struct RecordedCall
       fn draws_inside
       fn input_tile
+    struct RecordedHook
     struct RecordedSignal
     struct RecordedTile
     struct RecordedTrap
     struct RecordedTurn
     struct RecordedUnit
+    struct SpawnSight
+    enum TurnStep
   mod content (private)
     fn content_dir
     fn harness_dir

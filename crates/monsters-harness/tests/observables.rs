@@ -6,6 +6,7 @@ use monsters::{
     MonsterTypeId, Monsters, Observables, SubmapPosition, Tile,
 };
 use monsters_harness::StubbedNeighbours;
+use monsters_scripting_stub::StubScripting;
 
 fn zombie_at(x: i32, y: i32) -> Monster {
     Monster::new(
@@ -24,8 +25,8 @@ fn observables(monsters: &Monsters) -> Observables {
 #[test]
 fn shows_every_monster_in_arrival_order() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(30, 4));
-    monsters.arrive(zombie_at(2, 7));
+    monsters.arrive(zombie_at(30, 4), &mut StubScripting::default());
+    monsters.arrive(zombie_at(2, 7), &mut StubScripting::default());
 
     let shown: Vec<Tile> = observables(&monsters)
         .monsters
@@ -42,7 +43,7 @@ fn shows_every_monster_in_arrival_order() {
 #[test]
 fn shows_a_monster_as_it_arrived_facing_right_with_no_effects() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(3, 4));
+    monsters.arrive(zombie_at(3, 4), &mut StubScripting::default());
 
     assert_eq!(
         observables(&monsters).monsters,
@@ -60,8 +61,8 @@ fn shows_a_monster_as_it_arrived_facing_right_with_no_effects() {
 #[test]
 fn a_monster_taken_back_out_of_the_reality_bubble_is_no_longer_shown() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(3, 4));
-    monsters.arrive(zombie_at(5, 4));
+    monsters.arrive(zombie_at(3, 4), &mut StubScripting::default());
+    monsters.arrive(zombie_at(5, 4), &mut StubScripting::default());
 
     assert!(monsters.take_back(Tile { x: 3, y: 4, z: 0 }));
 
@@ -76,7 +77,7 @@ fn a_monster_taken_back_out_of_the_reality_bubble_is_no_longer_shown() {
 #[test]
 fn taking_back_an_empty_tile_takes_nothing() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(3, 4));
+    monsters.arrive(zombie_at(3, 4), &mut StubScripting::default());
 
     assert!(!monsters.take_back(Tile { x: 9, y: 9, z: 0 }));
     assert_eq!(observables(&monsters).monsters.len(), 1);

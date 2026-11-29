@@ -1,0 +1,165 @@
+# Monsters walled into cells west of the player (so a monster taken back
+# comes back to its own tile): the player walks six submaps east at turn
+# 3601 and BN takes them back; with WANDER_SPAWNS they may join Hordes when
+# the Hordes move at turns 3750 and 3900, each zombie drawing once how much
+# it is drawn to Hordes. Eight zombies on a submap flagged uniform whose
+# north-west tile is a wall, three of them indoors (roofed), where a group
+# that is not a Horde and a Horde with no monsters yet wait (neither is
+# joined: the first zombie to join starts a Horde after them, the next join
+# the largest, if they will); zombies indoors
+# indoors (an outdoors-only zombie won't join); a zombie child; and monsters
+# that never join: a feral human (not a zombie), a crawling zombie (too
+# slow), an immobile gasbag, a stationary blood sacrifice and a vortex (not
+# flesh: it doesn't regenerate). At turn 3751 the player walks back; at
+# turn 3900, after the Hordes move, the submaps load: those that stayed
+# come back, and the Hordes they joined spawn them.
+wander_spawns
+ter all t_dirt
+uniform -5 0 t_wall
+group -5 0 GROUP_ZOMBIE 2
+horde -5 0 GROUP_ZOMBIE 3 behaviour=roam interest=0 target=-5,0
+ter -64 -4 t_dirt
+ter -64 -1 t_dirt
+ter -65 -2 z=1 t_floor
+ter -65 -1 z=1 t_floor
+ter -65 0 z=1 t_floor
+ter -64 -2 z=1 t_floor
+ter -64 -1 z=1 t_floor
+ter -64 0 z=1 t_floor
+ter -63 -2 z=1 t_floor
+ter -63 -1 z=1 t_floor
+ter -63 0 z=1 t_floor
+ter -64 2 t_dirt
+ter -61 -4 t_dirt
+ter -61 -1 t_dirt
+ter -62 -2 z=1 t_floor
+ter -62 -1 z=1 t_floor
+ter -62 0 z=1 t_floor
+ter -61 -2 z=1 t_floor
+ter -61 -1 z=1 t_floor
+ter -61 0 z=1 t_floor
+ter -60 -2 z=1 t_floor
+ter -60 -1 z=1 t_floor
+ter -60 0 z=1 t_floor
+ter -61 2 t_dirt
+ter -58 -4 t_dirt
+ter -58 -1 t_dirt
+ter -59 -2 z=1 t_floor
+ter -59 -1 z=1 t_floor
+ter -59 0 z=1 t_floor
+ter -58 -2 z=1 t_floor
+ter -58 -1 z=1 t_floor
+ter -58 0 z=1 t_floor
+ter -57 -2 z=1 t_floor
+ter -57 -1 z=1 t_floor
+ter -57 0 z=1 t_floor
+ter -61 32 t_wall
+ter -61 33 t_wall
+ter -61 34 t_wall
+ter -60 32 t_wall
+ter -60 34 t_wall
+ter -59 32 t_wall
+ter -59 33 t_wall
+ter -59 34 t_wall
+ter -61 32 z=1 t_floor
+ter -61 33 z=1 t_floor
+ter -61 34 z=1 t_floor
+ter -60 32 z=1 t_floor
+ter -60 33 z=1 t_floor
+ter -60 34 z=1 t_floor
+ter -59 32 z=1 t_floor
+ter -59 33 z=1 t_floor
+ter -59 34 z=1 t_floor
+ter -57 32 t_wall
+ter -57 33 t_wall
+ter -57 34 t_wall
+ter -56 32 t_wall
+ter -56 34 t_wall
+ter -55 32 t_wall
+ter -55 33 t_wall
+ter -55 34 t_wall
+ter -51 -26 t_wall
+ter -51 -25 t_wall
+ter -51 -24 t_wall
+ter -50 -26 t_wall
+ter -50 -24 t_wall
+ter -49 -26 t_wall
+ter -49 -25 t_wall
+ter -49 -24 t_wall
+ter -51 -26 z=1 t_floor
+ter -51 -25 z=1 t_floor
+ter -51 -24 z=1 t_floor
+ter -50 -26 z=1 t_floor
+ter -50 -25 z=1 t_floor
+ter -50 -24 z=1 t_floor
+ter -49 -26 z=1 t_floor
+ter -49 -25 z=1 t_floor
+ter -49 -24 z=1 t_floor
+ter -47 -26 t_wall
+ter -47 -25 t_wall
+ter -47 -24 t_wall
+ter -46 -26 t_wall
+ter -46 -24 t_wall
+ter -45 -26 t_wall
+ter -45 -25 t_wall
+ter -45 -24 t_wall
+ter -47 -26 z=1 t_floor
+ter -47 -25 z=1 t_floor
+ter -47 -24 z=1 t_floor
+ter -46 -26 z=1 t_floor
+ter -46 -25 z=1 t_floor
+ter -46 -24 z=1 t_floor
+ter -45 -26 z=1 t_floor
+ter -45 -25 z=1 t_floor
+ter -45 -24 z=1 t_floor
+ter -61 -37 t_wall
+ter -61 -36 t_wall
+ter -61 -35 t_wall
+ter -60 -37 t_wall
+ter -60 -35 t_wall
+ter -59 -37 t_wall
+ter -59 -36 t_wall
+ter -59 -35 t_wall
+ter -57 -37 t_wall
+ter -57 -36 t_wall
+ter -57 -35 t_wall
+ter -56 -37 t_wall
+ter -56 -35 t_wall
+ter -55 -37 t_wall
+ter -55 -36 t_wall
+ter -55 -35 t_wall
+ter -53 -37 t_wall
+ter -53 -36 t_wall
+ter -53 -35 t_wall
+ter -52 -37 t_wall
+ter -52 -35 t_wall
+ter -51 -37 t_wall
+ter -51 -36 t_wall
+ter -51 -35 t_wall
+ter -49 -37 t_wall
+ter -49 -36 t_wall
+ter -49 -35 t_wall
+ter -48 -37 t_wall
+ter -48 -35 t_wall
+ter -47 -37 t_wall
+ter -47 -36 t_wall
+ter -47 -35 t_wall
+monster -64 -4 mon_zombie
+monster -64 -1 mon_zombie
+monster -64 2 mon_zombie
+monster -61 -4 mon_zombie
+monster -61 -1 mon_zombie
+monster -61 2 mon_zombie
+monster -58 -4 mon_zombie
+monster -58 -1 mon_zombie
+monster -60 33 mon_zombie
+monster -56 33 mon_feral_maid_broom
+monster -50 -25 mon_zombie_child
+monster -46 -25 mon_zombie
+monster -60 -36 mon_zombie_crawler
+monster -56 -36 mon_zombie_gasbag_immobile
+monster -52 -36 mon_blood_sacrifice
+monster -48 -36 mon_vortex
+player 3601 72 0
+player 3751 0 0
+turns 305

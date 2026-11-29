@@ -4,7 +4,7 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/3` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/4` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
@@ -29,10 +29,20 @@
 //!    `Monsters::add_horde` in order; [`monster_groups`] of
 //!    [`RECORDED_HORDE_CONTENT`] gives their groups' average speeds, and
 //!    [`CaseWorldGeneration`] the case's cities.
-//! 2. Per recorded turn, each of the turn's [`Case::horde_passes`]:
+//! 2. Per recorded turn, each of the turn's [`Case::steps`] in BN's order:
 //!    `Monsters::move_hordes` for a move, `Monsters::signal_hordes` for a
-//!    loud sound; then [`ReplayDice::end_turn`] and compare the Hordes of
-//!    [`Snapshot::of`] with the dump's.
+//!    loud sound, `Monsters::spawn_into_submap` for a spawn unit; then
+//!    [`ReplayDice::end_turn`] and compare the Hordes of [`Snapshot::of`]
+//!    with the dump's.
+//!
+//! A replay of monsters entering and leaving the Reality bubble follows
+//! every step of [`Case::steps`]: [`TurnStep::TakeBack`] is
+//! `Monsters::take_back`, [`TurnStep::BubbleShift`] is
+//! [`CaseRealityBubble::shift`], [`TurnStep::MonsterTurn`] is
+//! `Monsters::take_turn`; it places the layout's monsters with
+//! [`CaseNeighbours::scripting`] and calls [`CaseNeighbours::end_placing`],
+//! so [`CaseScripting`] checks the spawn and loading hooks. Monster types
+//! and groups load from [`RECORDED_SPAWN_CONTENT`].
 //!
 //! A mismatch panics, naming the unit's key, the draw's index and BN's call
 //! site: that is how a replay test fails.
@@ -64,16 +74,17 @@ mod stubs;
 mod unit_log;
 
 pub use answers::{
-    CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble, CaseSpecials,
-    CaseWorldGeneration,
+    CaseCharacters, CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble,
+    CaseScripting, CaseSpecials, CaseWorldGeneration,
 };
 pub use case::{
     Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, HordePass, Placed, RecordedCall,
-    RecordedSignal, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
+    RecordedHook, RecordedSignal, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
+    SpawnSight, TurnStep,
 };
 pub use content::{
-    RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, content_dir, harness_dir, monster_groups,
-    monster_types,
+    RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, RECORDED_SPAWN_CONTENT, content_dir,
+    harness_dir, monster_groups, monster_types,
 };
 pub use dump::{DUMP_FORMAT, HeardSound, SeenDeath, SeenHorde, SeenMonster, Snapshot};
 pub use layout::layout_hordes;

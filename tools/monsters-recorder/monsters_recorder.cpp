@@ -48,6 +48,7 @@
 #include "language.h"
 #include "loading_ui.h"
 #include "map/map.h"
+#include "map/mapbuffer.h"
 #include "map/mapdata.h"
 #include "map/submap.h"
 #include "trap.h"
@@ -379,8 +380,21 @@ struct layout {
         std::optional<int> interest;
         std::optional<point> target;
         std::vector<std::string> members;
+        // A `group` directive: a group that is not a Horde (it never moves).
+        bool standing = false;
     };
     std::vector<horde> hordes;
+    // `player <turn> <x> <y>`: the player stands on layout tile (x, y) from
+    // that turn on, and BN's game::update_map shifts the bubble after it.
+    struct move {
+        int turn;
+        int x;
+        int y;
+    };
+    std::vector<move> moves;
+    // `uniform <dx> <dy> <ter_id>`: the submap (from the player's) is all
+    // that terrain, and uniform.
+    std::vector<cell> uniforms;
     // Overmap terrain set on the overmap tile holding a submap from the
     // player's (x, y: submaps).
     std::vector<cell> omts;
@@ -427,6 +441,12 @@ layout read_layout( const std::string &path )
                 layout::cell c;
                 c.x = std::stoi( a );
                 ss >> c.y >> c.id;
+                // An optional z=<n> before the id: the tile's level (a roof
+                // over a tile, at z=1, makes it indoors).
+                if( c.id.rfind( "z=", 0 ) == 0 ) {
+                    c.z = std::stoi( c.id.substr( 2 ) );
+                    ss >> c.id;
+                }
                 L.ters.push_back( c );
             }
         } else if( kw == "furn" || kw == "trap" ) {
@@ -477,8 +497,9 @@ layout read_layout( const std::string &path )
             std::getline( ss, s.description );
             s.description.erase( 0, s.description.find_first_not_of( ' ' ) );
             L.sounds.push_back( s );
-        } else if( kw == "horde" ) {
+        } else if( kw == "horde" || kw == "group" ) {
             layout::horde h;
+            h.standing = kw == "group";
             ss >> h.dx >> h.dy >> h.group >> h.population;
             std::string token;
             while( ss >> token ) {
@@ -508,6 +529,14 @@ layout read_layout( const std::string &path )
             BUBBLE_ORIGIN = point_abs_sm( x, y );
         } else if( kw == "wander_spawns" ) {
             L.wander_spawns = true;
+        } else if( kw == "player" ) {
+            layout::move mv;
+            ss >> mv.turn >> mv.x >> mv.y;
+            L.moves.push_back( mv );
+        } else if( kw == "uniform" ) {
+            layout::cell c;
+            ss >> c.x >> c.y >> c.id;
+            L.uniforms.push_back( c );
         } else {
             throw std::runtime_error( "bad layout directive: " + kw );
         }
@@ -699,6 +728,12 @@ struct horde_pass {
     size_t next = 0;
     // move: 'n' none yet, 'a' behaviour picked, 'c' wander target, 'd' move roll
     char state = 'n';
+    // The overmap's monsters taken back may join Hordes (WANDER_SPAWNS)
+    // after the moves: their unit's key and the `joining` order, and
+    // whether the unit is open yet.
+    std::string join_key;
+    std::string joining_order;
+    bool joining = false;
 };
 horde_pass H;
 
@@ -721,6 +756,13 @@ std::map<const mongroup *, int> indices_at_positions( overmap &om )
     return out;
 }
 
+void open_join_unit()
+{
+    H.joining = true;
+    draw_recorder::enter_unit( H.join_key );
+    draw_recorder::mark( "order", H.joining_order );
+}
+
 void open_next_horde()
 {
     if( H.next >= H.visits.size() ) {
@@ -731,7 +773,7 @@ void open_next_horde()
 
 void horde_draw_hook( uintptr_t pc, const char *fn )
 {
-    if( !H.active ) {
+    if( !H.active || H.joining ) {
         return;
     }
     const frame f = where->site( pc );
@@ -899,6 +941,9 @@ void write_context( const layout &L )
     for( const auto &c : L.ters ) {
         ters.insert( c.id );
     }
+    for( const auto &c : L.uniforms ) {
+        ters.insert( c.id );
+    }
     for( const auto &c : L.furns ) {
         furns.insert( c.id );
     }
@@ -916,8 +961,19 @@ void write_context( const layout &L )
     draw_recorder::mark( "area", "\"origin\":" + xyz( BUB0 ) + ",\"default_ter\":" + quote( L.default_ter ) +
                          ",\"bubble\":[" + xyz( tripoint_bub_ms( 0, 0, 0 ) ) + "," +
                          xyz( tripoint_bub_ms( g_mapsize_x - 1, g_mapsize_y - 1, 0 ) ) + "]" );
+    // A uniform submap's tiles first: the layout's `ter` tiles in it come
+    // after, as lay_out sets them.
+    const tripoint_abs_sm origin_sm = project_to<coords::sm>( bub_to_abs( BUB0 ) );
+    for( const auto &c : L.uniforms ) {
+        const tripoint_abs_ms nw = project_to<coords::ms>( origin_sm + tripoint( c.x, c.y, 0 ) );
+        for( int x = 0; x < SEEX; ++x ) {
+            for( int y = 0; y < SEEY; ++y ) {
+                draw_recorder::mark( "tile", "\"at\":" + xyz( nw + point( x, y ) ) + ",\"ter\":" + quote( c.id ) );
+            }
+        }
+    }
     for( const auto &c : L.ters ) {
-        draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + point( c.x, c.y ) ) + ",\"ter\":" + quote( c.id ) );
+        draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + tripoint( c.x, c.y, c.z ) ) + ",\"ter\":" + quote( c.id ) );
     }
     for( const auto &c : L.furns ) {
         draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + point( c.x, c.y ) ) + ",\"furn\":" + quote( c.id ) );
@@ -935,6 +991,13 @@ void write_context( const layout &L )
                                  std::to_string( c.pos.y() ) + "],\"size\":" + std::to_string( c.size ) );
         }
     }
+}
+
+// The bubble's corners, after a `player` move shifted it.
+void write_bubble()
+{
+    draw_recorder::mark( "bubble", turn_key() + ",\"corners\":[" + xyz( tripoint_bub_ms( 0, 0, 0 ) ) + "," +
+                         xyz( tripoint_bub_ms( g_mapsize_x - 1, g_mapsize_y - 1, 0 ) ) + "]" );
 }
 
 void write_characters()
@@ -983,7 +1046,10 @@ void init_headless( const std::string &bn_dir, const std::string &user_dir )
     init::load_world_modfiles( ui, g->get_active_world(), SAVE_ARTIFACTS );
     g->u = avatar();
     g->u.create( character_type::NOW );
-    g->m = map();
+    // The main map is the bubble's size, as game::setup makes it after
+    // init_bubble_config: a map() would be MAPSIZE (35) submaps wide while
+    // g_mapsize stays 11, and spawn into submaps outside the bubble.
+    g->m = map( g_mapsize );
     disable_mapgen = true;
     g->m.load( BUBBLE_ORIGIN, false );
     get_weather().update_weather();
@@ -1004,11 +1070,45 @@ int count_monsters()
     return n;
 }
 
+// Submaps around the bubble made before the first seed, so that a layout's
+// `player` move shifts the bubble onto ground laid out as the layout's
+// default terrain, with nothing generated while the case records.
+constexpr int MARGIN_SUBMAPS = 6;
+std::optional<tripoint_abs_ms> ORIGIN_ABS;
+
+void lay_out_margin( const layout &L )
+{
+    map &m = get_map();
+    mapbuffer &buffer = m.get_mapbuffer();
+    const point_abs_sm sub = m.get_abs_sub();
+    const ter_id def = ter_str_id( L.default_ter ).id();
+    for( int x = -MARGIN_SUBMAPS; x < g_mapsize + MARGIN_SUBMAPS; ++x ) {
+        for( int y = -MARGIN_SUBMAPS; y < g_mapsize + MARGIN_SUBMAPS; ++y ) {
+            if( x >= 0 && x < g_mapsize && y >= 0 && y < g_mapsize ) {
+                continue;
+            }
+            for( int z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z ) {
+                submap *sm = buffer.get_submap( tripoint_abs_sm( sub.x() + x, sub.y() + y, z ),
+                { .mode = mapbuffer_lookup_mode::load_or_generate } );
+                if( sm == nullptr || z != 0 ) {
+                    continue;
+                }
+                sm->spawns.clear();
+                sm->set_all_ter( def );
+                sm->set_all_furn( f_null );
+                sm->set_all_traps( tr_null );
+                sm->is_uniform = true;
+            }
+        }
+    }
+}
+
 void lay_out( const layout &L )
 {
     map &m = get_map();
-    // Centre the bubble on the player, as the game keeps it.
-    g->u.setpos( tripoint_bub_ms( g_mapsize_x / 2, g_mapsize_y / 2, 0 ) );
+    // Centre the bubble on the player, as the game keeps it; every seed on
+    // the same ground, though the last seed's `player` moves shifted it.
+    g->u.setpos( *ORIGIN_ABS );
     g->update_map( g->u );
     BUB0 = g->u.bub_pos();
     // Hordes: only the layout's groups, on the player's overmap.
@@ -1022,7 +1122,7 @@ void lay_out( const layout &L )
     for( const auto &h : L.hordes ) {
         const tripoint_abs_sm at = origin_sm + tripoint( h.dx, h.dy, 0 );
         mongroup mg( mongroup_id( h.group ), at, 1, h.population );
-        mg.horde = true;
+        mg.horde = !h.standing;
         mg.horde_behaviour = h.behaviour;
         if( h.interest ) {
             mg.interest = *h.interest;
@@ -1060,8 +1160,20 @@ void lay_out( const layout &L )
             m.remove_trap( p );
         }
     }
+    // A uniform submap: one terrain all over, which BN's spawning checks by
+    // its north-west tile alone (map.cpp:7868). The layout's `ter` tiles in
+    // it are set after, and the submap stays flagged uniform.
+    for( const auto &c : L.uniforms ) {
+        const tripoint_abs_sm at = origin_sm + tripoint( c.x, c.y, 0 );
+        const tripoint_bub_ms nw = abs_to_bub( project_to<coords::ms>( at ) );
+        for( int x = 0; x < SEEX; ++x ) {
+            for( int y = 0; y < SEEY; ++y ) {
+                m.ter_set( nw + point( x, y ), ter_str_id( c.id ).id() );
+            }
+        }
+    }
     for( const auto &c : L.ters ) {
-        m.ter_set( BUB0 + point( c.x, c.y ), ter_str_id( c.id ).id() );
+        m.ter_set( BUB0 + tripoint( c.x, c.y, c.z ), ter_str_id( c.id ).id() );
     }
     for( const auto &c : L.furns ) {
         m.furn_set( BUB0 + point( c.x, c.y ), furn_str_id( c.id ).id() );
@@ -1069,6 +1181,15 @@ void lay_out( const layout &L )
     for( const auto &c : L.traps ) {
         m.trap_set( BUB0 + point( c.x, c.y ), trap_str_id( c.id ).id() );
     }
+    for( const auto &c : L.uniforms ) {
+        if( submap *sm = m.get_mapbuffer().lookup_submap_in_memory( origin_sm + tripoint( c.x, c.y, 0 ) ) ) {
+            sm->is_uniform = true;
+        }
+    }
+    // The map's caches (light, outdoors, sight), as the game's earlier
+    // turns would have built them: the first turn's spawning reads them
+    // before its own turn builds them.
+    m.build_map_cache( 0, false );
 }
 
 // Places the layout's monsters, each in its own `placed` unit keyed by its
@@ -1158,12 +1279,29 @@ void one_turn( const layout &L, bool record )
             note_species_of_live_monsters();
         }
     }
-    // The player's block of game::do_turn: the layout's sounds of this turn
+    // The player's block of game::do_turn: a `player` move of this turn
+    // (BN's game::update_map shifts the bubble: monsters off it are taken
+    // back, the submaps coming in spawn), then the layout's sounds of this turn
     // are made as if by the player's action. A loud one (120 dB or more)
     // queues for the batch flood fill as a monster's does; BN would fill it
     // after this turn's monsters move, the recorder fills it now, so the
     // monsters hear it this turn. Then the player hears. (The sounds spread
     // over the map caches, which the player's turn has built in the game.)
+    for( const auto &mv : L.moves ) {
+        if( mv.turn != t ) {
+            continue;
+        }
+        draw_recorder::leave_unit();
+        g->u.setpos( *ORIGIN_ABS + tripoint( mv.x, mv.y, 0 ) );
+        g->update_map( g->u );
+        draw_recorder::leave_unit();
+        BUB0 = abs_to_bub( *ORIGIN_ABS );
+        if( record ) {
+            write_bubble();
+            write_characters();
+            note_species_of_live_monsters();
+        }
+    }
     m.build_map_cache( 0, false );
     for( const auto &s : L.sounds ) {
         if( s.turn != t ) {
@@ -1232,6 +1370,13 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
     if( cata::has_hooks( "on_creature_do_turn" ) || cata::has_hooks( "on_monster_do_turn" ) ) {
         fail( "Lua turn-start hooks are registered; the act unit's pre-loop draws aren't keyed" );
     }
+    // The ground around the bubble, made once before the seeds' draws, at
+    // the layout's clock (the map's light caches follow it).
+    calendar::turn = calendar::turn_zero + time_duration::from_turns( L.clock );
+    g->u.setpos( tripoint_bub_ms( g_mapsize_x / 2, g_mapsize_y / 2, 0 ) );
+    g->update_map( g->u );
+    ORIGIN_ABS = g->u.abs_pos();
+    lay_out_margin( L );
     for( const unsigned seed : seeds ) {
         if( seed == 0 ) {
             throw std::runtime_error( "seed 0 is ignored by rng_set_engine_seed; use >0" );
@@ -1250,7 +1395,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/3" );
+                                  "bn-monsters/4" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -1580,18 +1725,26 @@ extern "C" void __wrap__ZN7overmap11move_hordesEv( overmap *self )
         H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"move\"" ), self, entry.first } );
     }
     // Monsters joining a Horde join in the hash order of the despawned
-    // monsters (an Arbitrary order, ADR 0007).
+    // monsters (an Arbitrary order, ADR 0007), in the overmap's join unit:
+    // it opens when the first of them is asked whether it will join, or
+    // after the moves when none is.
     std::string joining;
     for( const auto &entry : despawned_of( *self ) ) {
         joining += std::string( joining.empty() ? "" : "," ) + "{\"submap\":[" + std::to_string( entry.first.x() ) +
                    "," + std::to_string( entry.first.y() ) + "," + std::to_string( entry.first.z() ) + "],\"type\":" +
-                   quote( entry.second.type->id.str() ) + ",\"at\":" + xyz( entry.second.abs_pos() ) + "}";
+                   quote( entry.second.type->id.str() ) + ",\"at\":" + xyz( entry.second.abs_pos() ) + ",\"outside\":" +
+                   b( get_map().is_outside( entry.second.bub_pos() ) ) + "}";
     }
-    if( !joining.empty() ) {
-        draw_recorder::mark( "order", "\"what\":\"joining\",\"overmap\":[" + std::to_string( self->pos().x() ) + "," +
-                             std::to_string( self->pos().y() ) + "],\"monsters\":[" + joining + "]" );
+    const std::string overmap_pos = "[" + std::to_string( self->pos().x() ) + "," + std::to_string(
+                                        self->pos().y() ) + "]";
+    if( !joining.empty() && get_option<bool>( "WANDER_SPAWNS" ) ) {
+        H.join_key = turn_key() + ",\"horde\":\"join\",\"overmap\":" + overmap_pos;
+        H.joining_order = "\"what\":\"joining\",\"overmap\":" + overmap_pos + ",\"monsters\":[" + joining + "]";
     }
     __real__ZN7overmap11move_hordesEv( self );
+    if( !H.join_key.empty() && !H.joining ) {
+        open_join_unit();
+    }
     draw_recorder::leave_unit();
     if( H.next != H.visits.size() ) {
         fail( "a Horde move pass visited " + std::to_string( H.visits.size() ) + " Hordes but " +
@@ -1660,9 +1813,84 @@ extern "C" void __wrap__ZN3map14spawn_monstersEb( map *self, bool ignore_sight )
         if( self != &get_map() ) {
             fail( "monsters spawn into a map that isn't the main map: not a recordable case" );
         }
-        open_unit( turn_key() + ",\"spawn\":true" );
     }
     __real__ZN3map14spawn_monstersEb( self, ignore_sight );
+}
+
+// The first monster taken back asked whether it will join a Horde starts
+// the overmap's join unit: its attraction to Hordes is drawn there.
+extern "C" bool __real__ZN7monster15will_join_hordeEi( monster *, int );
+extern "C" bool __wrap__ZN7monster15will_join_hordeEi( monster *self, int size )
+{
+    if( recording() && H.active && !H.signal && !H.join_key.empty() && !H.joining ) {
+        open_join_unit();
+    }
+    return __real__ZN7monster15will_join_hordeEi( self, size );
+}
+
+// map::spawn_monsters_submap starts by loading the monsters taken back out
+// of the submap (overmapbuffer::spawn_monster, called across object files,
+// unlike the submap's own function): one spawn unit per submap, opened here
+// when anything comes in, monsters taken back or a group holding monsters,
+// as Rust's `Monsters::spawn_into_submap` begins it. In it: the submap's
+// `submap` mark (whether it is uniform), the `loading` order of the
+// monsters taken back, and, where BN checks the player's sight (not on the
+// bubble's edge, on the player's level), the `spawn_sight` mark: the range
+// and every tile of the submap the player sees within it.
+extern "C" void __real__ZN13overmapbuffer13spawn_monsterERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEE(
+    overmapbuffer *, const tripoint_abs_sm & );
+extern "C" void __wrap__ZN13overmapbuffer13spawn_monsterERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEE(
+    overmapbuffer *self, const tripoint_abs_sm &p )
+{
+    if( recording() ) {
+        draw_recorder::leave_unit();
+        point_om_sm sm;
+        point_abs_om omp;
+        std::tie( omp, sm ) = project_remain<coords::om>( p.xy() );
+        auto &taken_back = despawned_of( self->get( omp ) );
+        const auto bucket = taken_back.equal_range( tripoint_om_sm( sm, p.z() ) );
+        std::string loading;
+        for( auto it = bucket.first; it != bucket.second; ++it ) {
+            loading += std::string( loading.empty() ? "" : "," ) + xyz( it->second.abs_pos() );
+        }
+        if( !loading.empty() || !self->groups_at( p ).empty() ) {
+            map &m = get_map();
+            draw_recorder::enter_unit( turn_key() + ",\"spawn\":\"submap\",\"submap\":" + xyz( p ) );
+            const submap *current = m.get_mapbuffer().lookup_submap_in_memory( p );
+            const point_abs_sm sub = m.get_abs_sub();
+            const tripoint_bub_sm gp( p.x() - sub.x(), p.y() - sub.y(), p.z() );
+            std::string indoors;
+            for( const point_sm_ms sm_ms : submap_tiles() ) {
+                const tripoint_bub_ms fp = project_combine( gp, sm_ms );
+                if( !m.is_outside( fp ) ) {
+                    indoors += std::string( indoors.empty() ? "" : "," ) + xyz( fp );
+                }
+            }
+            draw_recorder::mark( "submap", "\"at\":" + xyz( p ) + ",\"uniform\":" +
+                                 b( current != nullptr && current->is_uniform ) + ",\"indoors\":[" + indoors + "]" );
+            if( !loading.empty() ) {
+                draw_recorder::mark( "order", "\"what\":\"loading\",\"submap\":" + xyz( p ) + ",\"monsters\":[" +
+                                     loading + "]" );
+            }
+            const int size = m.getmapsize();
+            const bool edge = gp.x() == 0 || gp.y() == 0 || gp.x() + 1 == size || gp.y() + 1 == size;
+            if( !edge && gp.z() == g->u.bub_pos().z() ) {
+                T.observing = true;
+                const int s_range = std::min( g_half_mapsize_x, g->u.sight_range( g->light_level( g->u.bub_pos().z() ) ) );
+                std::string seen;
+                for( const point_sm_ms sm_ms : submap_tiles() ) {
+                    const tripoint_bub_ms fp = project_combine( gp, sm_ms );
+                    if( m.sees( g->u.bub_pos(), fp, s_range ) ) {
+                        seen += std::string( seen.empty() ? "" : "," ) + xyz( fp );
+                    }
+                }
+                T.observing = false;
+                draw_recorder::mark( "spawn_sight", "\"at\":" + xyz( p ) + ",\"range\":" + std::to_string( s_range ) +
+                                     ",\"seen\":[" + seen + "]" );
+            }
+        }
+    }
+    __real__ZN13overmapbuffer13spawn_monsterERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEE( self, p );
 }
 
 // -- Observables: messages and sounds -----------------------------------------------

@@ -11,6 +11,7 @@ struct HordeDirective {
     behaviour: Option<String>,
     interest: Option<i32>,
     target: Option<(i32, i32)>,
+    standing: bool,
 }
 
 fn number<T: std::str::FromStr>(token: Option<&str>, line: &str) -> Result<T, CaseError> {
@@ -36,6 +37,7 @@ fn directive(line: &str) -> Result<HordeDirective, CaseError> {
         behaviour: None,
         interest: None,
         target: None,
+        standing: line.split_whitespace().next() == Some("group"),
     };
     for option in tokens {
         let (name, value) = option
@@ -62,8 +64,9 @@ fn directive(line: &str) -> Result<HordeDirective, CaseError> {
 }
 
 /// The Hordes `case`'s layout (`cases/layouts/<layout>`) puts on the
-/// overmap before the first turn, in its order, which is BN's insertion
-/// order. They stand as the recorder makes them: at the layout's submap
+/// overmap before the first turn, and the groups that are not Hordes
+/// (`group` directives, `Horde::standing`), in its order, which is BN's
+/// insertion order. They stand as the recorder makes them: at the layout's submap
 /// from the player's, with the layout's behaviour (none when it gives
 /// none), heading for the layout's target from the player's submap (their
 /// own submap when it gives none), with the layout's interest (0 when it
@@ -92,7 +95,7 @@ pub fn layout_hordes(case: &Case) -> Result<Vec<Horde>, CaseError> {
     let mut hordes = Vec::new();
     for line in text.lines() {
         let line = line.split('#').next().unwrap_or_default().trim();
-        if line.split_whitespace().next() != Some("horde") {
+        if !matches!(line.split_whitespace().next(), Some("horde" | "group")) {
             continue;
         }
         let read = directive(line)?;
@@ -104,6 +107,9 @@ pub fn layout_hordes(case: &Case) -> Result<Vec<Horde>, CaseError> {
             .heading_for(target, read.interest.unwrap_or(0));
         if let Some(behaviour) = read.behaviour {
             horde = horde.with_behaviour(HordeBehaviourId(behaviour));
+        }
+        if read.standing {
+            horde = horde.standing();
         }
         hordes.push(horde);
     }

@@ -477,13 +477,23 @@ impl Dice for ReplayDice<'_> {
     }
 
     fn arbitrary_order(&mut self, what: &str, subject: &str, own: Vec<String>) -> Vec<String> {
-        if what != SPECIES {
-            self.fail(&format!(
-                "Rust asked for the {what} order of {subject}: this harness serves only {SPECIES}"
-            ));
-        }
-        let Some(recorded) = self.case.species_orders.get(subject) else {
-            self.fail(&format!("the case records no species order for {subject}"));
+        let recorded = if what == SPECIES {
+            let Some(recorded) = self.case.species_orders.get(subject) else {
+                self.fail(&format!("the case records no species order for {subject}"));
+            };
+            recorded
+        } else {
+            let unit = self.open_unit(&format!("asked for the {what} order of {subject}"));
+            let Some(recorded) =
+                self.case.units.get(unit).and_then(|recorded| {
+                    recorded.orders.get(&(what.to_owned(), subject.to_owned()))
+                })
+            else {
+                self.fail(&format!(
+                    "Rust asked for the {what} order of {subject}, which BN didn't record in this unit"
+                ));
+            };
+            recorded
         };
         let mut mine = own.clone();
         let mut theirs = recorded.clone();
@@ -491,7 +501,7 @@ impl Dice for ReplayDice<'_> {
         theirs.sort();
         if mine != theirs {
             self.fail(&format!(
-                "{subject}'s species: Rust has {own:?}, BN's order is {recorded:?}"
+                "{subject}'s {what}: Rust has {own:?}, BN's order is {recorded:?}"
             ));
         }
         recorded.clone()

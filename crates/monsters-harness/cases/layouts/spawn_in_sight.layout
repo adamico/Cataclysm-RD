@@ -1,0 +1,11 @@
+# Groups spawning into the bubble by day (the player sees 60 tiles) on the
+# first turn: a group that is not a Horde and a Horde after it on the
+# submap next to the player's, which the player sees all of (the group is
+# emptied, the Horde waits), and a group four submaps east and three south,
+# which the player sees part of (it spawns onto the tiles out of sight).
+clock 43200
+ter all t_dirt
+group 1 0 GROUP_ZOMBIE 3
+horde 1 0 GROUP_ZOMBIE 3 behaviour=roam interest=0 target=1,0
+group 4 3 GROUP_ZOMBIE 4
+turns 2

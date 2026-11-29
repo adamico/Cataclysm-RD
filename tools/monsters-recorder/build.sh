@@ -91,6 +91,8 @@ WRAPS+=(
     _ZN7monster10hear_soundERK11sound_eventssbb
     _ZN16Creature_tracker3addERKSt12__shared_ptrI7monsterLN9__gnu_cxx12_Lock_policyE0EE
     _ZN13overmapbuffer15despawn_monsterERK7monster
+    _ZN13overmapbuffer13spawn_monsterERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEE
+    _ZN7monster15will_join_hordeEi
     _ZN7overmap11move_hordesEv
     _ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEEi
     _ZN3map14spawn_monstersEb

@@ -1,0 +1,7 @@
+# A Horde spawning into the bubble at night, far from the player, on the
+# first turn: its monsters each head for a tile near the Horde's target
+# two submaps west, as long as it is far and the Horde keen, and wander
+# there over the next turns.
+ter all t_dirt
+horde 3 -2 GROUP_ZOMBIE 6 behaviour=roam interest=60 target=1,-2
+turns 20

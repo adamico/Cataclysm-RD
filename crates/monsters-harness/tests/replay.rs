@@ -5,7 +5,9 @@
 //! arrive in BN's order; then each recorded turn is one `Monsters::take_turn`
 //! with every Port answered from the case. Per turn the test checks:
 //! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`;
-//! 2. the Observables against the dump's snapshot: every monster's tile,
+//! 2. Scripting's spawn hooks for each monster placed, against the case's
+//!    (`CaseScripting`);
+//! 3. the Observables against the dump's snapshot: every monster's tile,
 //!    facing, type, hit points, shown effects and attitude, the sounds they
 //!    made, the deaths and the Hordes. Monsters' attitude rule is a constant
 //!    `Attitude::Hostile` until #39 ports it, so a case whose recorded
@@ -71,14 +73,18 @@ mod replay {
             placed.reverse();
         }
         let mut monsters = Monsters::default();
+        let mut neighbours = CaseNeighbours::of(case);
         for placing in placed {
             let monster_type = types()
                 .get(&placing.monster_type)
                 .unwrap_or_else(|| panic!("no Content for {:?}", placing.monster_type));
-            monsters.arrive(Monster::of_type(monster_type, placing.tile, dice));
+            monsters.arrive(
+                Monster::of_type(monster_type, placing.tile, dice),
+                &mut neighbours.scripting,
+            );
         }
         dice.replay().end_placing();
-        let mut neighbours = CaseNeighbours::of(case);
+        neighbours.end_placing();
         neighbours.begin_turn(case.start_turn);
         let check = |monsters: &Monsters, neighbours: &mut CaseNeighbours, number: usize| {
             let rust = Snapshot::of(

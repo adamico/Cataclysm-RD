@@ -3,19 +3,19 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    City, FieldOutcome, Fields, HandWrittenSpecials, Light, MapFlag, Neighbours, Perception,
-    RealityBubble, Scent, TrapFacts, TrapOutcome, WorldGeneration,
+    Characters, City, FieldOutcome, Fields, HandWrittenSpecials, HordeTarget, Light, MapFlag,
+    Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
+    WorldGeneration,
 };
 use monsters::{
-    CharacterId, Creature, DeathEffectId, DefenceId, EmitId, MonsterTypeId, ScentTypeId,
-    SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
+    Attitude, CharacterId, Creature, DeathEffectId, DefenceId, Effect, EmitId, HordeBehaviourId,
+    MonsterTypeId, ScentTypeId, SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
 };
-use monsters_characters_stub::StubCharacters;
 use monsters_combat_stub::StubCombat;
 use monsters_items_stub::StubItems;
 use monsters_npc_society_stub::StubNpcSociety;
 use monsters_pathfinding_stub::StubPathfinding;
-use monsters_scripting_stub::StubScripting;
+use monsters_scripting_stub::{ScriptingCall, StubScripting};
 use monsters_world_generation_stub::StubWorldGeneration;
 use serde_json::Value;
 
@@ -104,8 +104,15 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 ///   or that the creature may bash; never off the level, since the case
 ///   records no level above or below;
 /// - traps: the `tile` marks' traps;
-/// - fixed: outdoors, a floor unless `NO_FLOOR`, nothing to climb, no
-///   vehicle, every submap uniform, no door opens, nothing bashes.
+/// - inside: within the `area` mark's corners, or a `bubble` mark's once
+///   the player moved ([`CaseRealityBubble::shift`]);
+/// - uniform: as the `submap` mark of the submap BN spawned into says; a
+///   submap BN never spawned into isn't asked;
+/// - outdoors: as BN's map answered where the case records it (the tiles
+///   of a submap BN spawned into, a monster that may join a Horde), else
+///   outdoors;
+/// - fixed: a floor unless `NO_FLOOR`, nothing to climb, no vehicle, no
+///   door opens, nothing bashes.
 ///
 /// Springing a trap answers from the case's `map::creature_on_trap` call,
 /// through [`Dice::foreign`]; its outcome is not read yet (nothing).
@@ -117,9 +124,16 @@ pub struct CaseRealityBubble {
     terrain: HashMap<Tile, String>,
     furniture: HashMap<Tile, String>,
     traps: HashMap<Tile, TrapFacts>,
+    uniform: HashMap<SubmapPosition, bool>,
+    outdoors: HashMap<Tile, bool>,
 }
 
 impl CaseRealityBubble {
+    /// The player moved and the bubble shifted: it now spans `corners`.
+    pub fn shift(&mut self, corners: (Tile, Tile)) {
+        self.corners = corners;
+    }
+
     /// The Reality bubble of `case`.
     pub fn of(case: &Case) -> Self {
         let mut bubble = Self {
@@ -131,6 +145,8 @@ impl CaseRealityBubble {
                 .chain(&case.furniture)
                 .map(|definition| (definition.id.clone(), definition.clone()))
                 .collect(),
+            uniform: case.uniform_submaps.clone(),
+            outdoors: case.outdoors.clone(),
             ..Self::default()
         };
         for tile in &case.tiles {
@@ -200,8 +216,8 @@ impl RealityBubble for CaseRealityBubble {
         next && from.z == to.z && (self.move_cost(to) != 0 || (bash && self.is_inside(to)))
     }
 
-    fn is_outside(&self, _tile: Tile) -> bool {
-        true
+    fn is_outside(&self, tile: Tile) -> bool {
+        self.outdoors.get(&tile).copied().unwrap_or(true)
     }
 
     fn has_floor(&self, tile: Tile) -> bool {
@@ -228,8 +244,17 @@ impl RealityBubble for CaseRealityBubble {
         false
     }
 
-    fn is_uniform(&self, _submap: SubmapPosition) -> bool {
-        true
+    /// # Panics
+    ///
+    /// When BN never spawned into `submap`.
+    fn is_uniform(&self, submap: SubmapPosition) -> bool {
+        *self.uniform.get(&submap).unwrap_or_else(|| {
+            panic!(
+                "replay mismatch: Rust asked whether submap ({},{},{}) is uniform, \
+                 where BN never spawned",
+                submap.x, submap.y, submap.z
+            )
+        })
     }
 
     fn can_open_door(&self, _tile: Tile, _from_inside: bool) -> bool {
@@ -579,29 +604,202 @@ impl WorldGeneration for CaseWorldGeneration {
     }
 }
 
+/// Characters as the case records them: the player alone, where the
+/// turn's `character` mark puts it, and what the player sees for
+/// spawning, from the turn's `spawn_sight` marks.
+#[derive(Clone, Debug, Default)]
+pub struct CaseCharacters {
+    /// The player's character.
+    pub player: CharacterId,
+    /// Where the player stands.
+    pub at: Tile,
+    turn: Turns,
+    sights: HashMap<SubmapPosition, Vec<Tile>>,
+}
+
+impl Characters for CaseCharacters {
+    fn player(&self) -> CharacterId {
+        self.player
+    }
+
+    fn characters(&self) -> Vec<(CharacterId, Tile)> {
+        vec![(self.player, self.at)]
+    }
+
+    /// # Panics
+    ///
+    /// When BN didn't check the player's sight on `tile`'s submap this turn.
+    fn player_sees_for_spawning(&self, tile: Tile) -> bool {
+        let submap = tile.submap();
+        self.sights.get(&submap).map_or_else(
+            || {
+                panic!(
+                    "replay mismatch in turn {}: Rust asked whether the player sees ({},{},{}) \
+                     for spawning, but BN didn't check the player's sight on submap ({},{},{})",
+                    self.turn, tile.x, tile.y, tile.z, submap.x, submap.y, submap.z
+                )
+            },
+            |seen| seen.contains(&tile),
+        )
+    }
+}
+
+const SPAWN_HOOKS: [&str; 2] = ["on_creature_spawn", "on_monster_spawn"];
+const LOADED_HOOKS: [&str; 2] = ["on_creature_loaded", "on_monster_loaded"];
+
+/// Scripting as BN ran it: no script runs and every move is allowed, as
+/// [`StubScripting`] does, and the hooks run when a monster is placed or
+/// comes in are checked against the case's: each `monster_spawned` is BN's
+/// `on_creature_spawn` and `on_monster_spawn`, each `monster_loaded` its
+/// `on_creature_loaded` and `on_monster_loaded`, for the same monster's
+/// tile, in the placing or in the same turn ([`CaseScripting::check`]).
+#[derive(Clone, Debug, Default)]
+pub struct CaseScripting {
+    /// What Rust called, as the stub records it.
+    pub stub: StubScripting,
+    recorded: HashMap<Option<Turns>, Vec<(String, Tile)>>,
+    checked: usize,
+}
+
+impl CaseScripting {
+    /// Scripting for `case`.
+    pub fn of(case: &Case) -> Self {
+        let mut recorded: HashMap<Option<Turns>, Vec<(String, Tile)>> = HashMap::new();
+        for unit in &case.units {
+            for hook in &unit.hooks {
+                if !SPAWN_HOOKS.contains(&hook.hook.as_str())
+                    && !LOADED_HOOKS.contains(&hook.hook.as_str())
+                {
+                    continue;
+                }
+                let Some(monster) = hook.monster else {
+                    continue;
+                };
+                recorded
+                    .entry(unit.turn)
+                    .or_default()
+                    .push((hook.hook.clone(), monster));
+            }
+        }
+        for hooks in recorded.values_mut() {
+            hooks.sort();
+        }
+        Self {
+            recorded,
+            ..Self::default()
+        }
+    }
+
+    /// The hooks Rust ran since the last check are BN's of `turn` (`None`:
+    /// the placing), as a multiset.
+    ///
+    /// # Panics
+    ///
+    /// When they differ, listing both.
+    pub fn check(&mut self, turn: Option<Turns>) {
+        let mut rust: Vec<(String, Tile)> = Vec::new();
+        for call in self.stub.calls.iter().skip(self.checked) {
+            let (hooks, monster) = match call {
+                ScriptingCall::MonsterSpawned { monster } => (SPAWN_HOOKS, *monster),
+                ScriptingCall::MonsterLoaded { monster } => (LOADED_HOOKS, *monster),
+                _ => continue,
+            };
+            rust.extend(hooks.iter().map(|hook| ((*hook).to_owned(), monster)));
+        }
+        self.checked = self.stub.calls.len();
+        rust.sort();
+        let bns = self.recorded.get(&turn).cloned().unwrap_or_default();
+        let when = turn.map_or_else(|| "the placing".to_owned(), |turn| format!("turn {turn}"));
+        assert_eq!(
+            rust, bns,
+            "replay mismatch in {when}: Scripting's spawn and loading hooks differ (left: Rust, right: BN)"
+        );
+    }
+}
+
+impl Scripting for CaseScripting {
+    fn monster_does_turn(&mut self, monster: Tile) {
+        self.stub.monster_does_turn(monster);
+    }
+
+    fn ai_takes_turn(&mut self, monster: Tile) -> bool {
+        self.stub.ai_takes_turn(monster)
+    }
+
+    fn may_move(&mut self, from: Tile, to: Tile, force: bool) -> bool {
+        self.stub.may_move(from, to, force)
+    }
+
+    fn attitude(&self, monster: Tile, toward: Option<Creature>) -> Option<Attitude> {
+        self.stub.attitude(monster, toward)
+    }
+
+    fn monster_died(&mut self, monster: Tile) {
+        self.stub.monster_died(monster);
+    }
+
+    fn effect_added(&mut self, monster: Tile, effect: &Effect) {
+        self.stub.effect_added(monster, effect);
+    }
+
+    fn effect_applied(&mut self, monster: Tile, effect: &Effect) {
+        self.stub.effect_applied(monster, effect);
+    }
+
+    fn effect_removed(&mut self, monster: Tile, effect: &Effect) {
+        self.stub.effect_removed(monster, effect);
+    }
+
+    fn melee_attacked(&mut self, monster: Tile, attacker: Creature) {
+        self.stub.melee_attacked(monster, attacker);
+    }
+
+    fn tamed(&mut self, monster: Tile, owner: CharacterId) {
+        self.stub.tamed(monster, owner);
+    }
+
+    fn monster_loaded(&mut self, monster: Tile) {
+        self.stub.monster_loaded(monster);
+    }
+
+    fn monster_spawned(&mut self, monster: Tile) {
+        self.stub.monster_spawned(monster);
+    }
+
+    fn horde_behaviour(
+        &mut self,
+        behaviour: &HordeBehaviourId,
+        position: SubmapPosition,
+        target: SubmapPosition,
+    ) -> HordeTarget {
+        self.stub.horde_behaviour(behaviour, position, target)
+    }
+}
+
 /// Every Port of Monsters, answered from one recorded case (ADR 0004): what
 /// a replay test lends [`monsters::Monsters`] each turn.
 ///
 /// - Reality bubble: [`CaseRealityBubble`];
-/// - Characters: the player alone, where the turn's `character` mark puts it;
+/// - Characters: [`CaseCharacters`];
 /// - Perception and Light: [`CasePerception`], [`CaseLight`], from the turn's reads;
 /// - Fields and the hand-written specials: [`CaseFields`], [`CaseSpecials`],
 ///   from the case's calls through the dice;
-/// - Scripting: no script runs, every move is allowed. BN's hooks
-///   are recorded but no Content registers one, so they
-///   change nothing; Monsters' `monster_does_turn`, which BN doesn't record,
-///   is accepted;
+/// - Scripting: [`CaseScripting`]: no script runs, every move is allowed,
+///   and the spawn and loading hooks are BN's. BN's other hooks are
+///   recorded but no Content registers one, so they change nothing;
+///   Monsters' `monster_does_turn`, which BN doesn't record, is accepted;
 /// - Items, Combat, NPC society, the pathfinder and World generation: the
 ///   plain stubs, until a ticket ports a rule that calls them.
 ///
-/// Call [`CaseNeighbours::begin_turn`] before each turn and
+/// Call [`CaseNeighbours::end_placing`] once the layout's monsters are
+/// placed, [`CaseNeighbours::begin_turn`] before each turn and
 /// [`CaseNeighbours::end_turn`] after it.
 #[derive(Debug, Default)]
 pub struct CaseNeighbours {
     /// The Reality bubble.
     pub reality_bubble: CaseRealityBubble,
     /// Characters.
-    pub characters: StubCharacters,
+    pub characters: CaseCharacters,
     /// Items.
     pub items: StubItems,
     /// Perception.
@@ -615,7 +813,7 @@ pub struct CaseNeighbours {
     /// Fields.
     pub fields: CaseFields,
     /// Scripting.
-    pub scripting: StubScripting,
+    pub scripting: CaseScripting,
     /// The hand-written specials.
     pub specials: CaseSpecials,
     /// The pathfinder.
@@ -624,6 +822,7 @@ pub struct CaseNeighbours {
     pub world_generation: StubWorldGeneration,
     reads: HashMap<Turns, TurnReads>,
     players: HashMap<Turns, Tile>,
+    sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>>,
 }
 
 impl CaseNeighbours {
@@ -636,9 +835,21 @@ impl CaseNeighbours {
             .map_or_else(Tile::default, |recorded| recorded.player);
         Self {
             reality_bubble: CaseRealityBubble::of(case),
-            characters: StubCharacters {
+            characters: CaseCharacters {
                 player,
-                characters: vec![(player, first)],
+                at: first,
+                ..CaseCharacters::default()
+            },
+            scripting: CaseScripting::of(case),
+            sights: {
+                let mut sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>> = HashMap::new();
+                for sight in &case.spawn_sights {
+                    sights
+                        .entry(sight.turn)
+                        .or_default()
+                        .insert(sight.submap, sight.seen.clone());
+                }
+                sights
             },
             reads: case
                 .recorded_turns
@@ -658,7 +869,9 @@ impl CaseNeighbours {
     /// Perception and Light answer the turn's reads.
     pub fn begin_turn(&mut self, turn: Turns) {
         let player = self.players.get(&turn).copied().unwrap_or_default();
-        self.characters.characters = vec![(self.characters.player, player)];
+        self.characters.at = player;
+        self.characters.turn = turn;
+        self.characters.sights = self.sights.get(&turn).cloned().unwrap_or_default();
         let reads = self.reads.get(&turn).cloned().unwrap_or_default();
         self.light = CaseLight {
             turn,
@@ -679,7 +892,8 @@ impl CaseNeighbours {
     /// # Panics
     ///
     /// When BN made a read Rust didn't, naming it.
-    pub fn end_turn(&self) {
+    pub fn end_turn(&mut self) {
+        self.scripting.check(Some(self.perception.turn));
         let unasked = self.perception.unasked();
         assert!(
             unasked.is_empty(),
@@ -687,6 +901,16 @@ impl CaseNeighbours {
             self.perception.turn,
             unasked.join("; ")
         );
+    }
+
+    /// The layout's monsters are placed: Scripting's spawn hooks ran for
+    /// each, as BN's did.
+    ///
+    /// # Panics
+    ///
+    /// When the hooks differ.
+    pub fn end_placing(&mut self) {
+        self.scripting.check(None);
     }
 
     /// Lends the Ports to one call of Monsters.

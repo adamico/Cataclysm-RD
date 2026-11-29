@@ -11,8 +11,10 @@
 //! 2. the Hordes' Observables against the dump's snapshot: where each one
 //!    stands and how many it holds.
 //!
-//! The cases' monsters, and what BN spawns from a Horde into the Reality
-//! bubble, are not replayed here: their units are left out of the replay.
+//! A Horde BN spawns into the Reality bubble spawns in Rust too, in the
+//! turn's spawn units (`Monsters::spawn_into_submap`), so its population
+//! shows it; the monsters' turns, and what the monsters that came in do,
+//! are not replayed here: their units are left out of the replay.
 
 #[cfg(test)]
 mod replay {
@@ -20,26 +22,32 @@ mod replay {
     use std::path::{Path, PathBuf};
     use std::sync::OnceLock;
 
-    use monsters::{MonsterGroups, Monsters};
+    use monsters::{MonsterGroups, MonsterTypes, Monsters};
     use monsters_harness::{
-        Case, CaseNeighbours, CaseWorldGeneration, HordePass, RECORDED_HORDE_CONTENT, ReplayDice,
-        Snapshot, harness_dir, layout_hordes, monster_groups,
+        Case, CaseNeighbours, CaseRealityBubble, CaseWorldGeneration, RECORDED_SPAWN_CONTENT,
+        ReplayDice, Snapshot, TurnStep, harness_dir, layout_hordes, monster_groups, monster_types,
     };
     use monsters_scripting_stub::StubScripting;
 
     fn groups() -> &'static MonsterGroups {
         static GROUPS: OnceLock<MonsterGroups> = OnceLock::new();
-        GROUPS.get_or_init(|| monster_groups(&RECORDED_HORDE_CONTENT).unwrap())
+        GROUPS.get_or_init(|| monster_groups(&RECORDED_SPAWN_CONTENT).unwrap())
     }
 
-    /// `case` with only its Horde units: the units the replay serves and
+    fn types() -> &'static MonsterTypes {
+        static TYPES: OnceLock<MonsterTypes> = OnceLock::new();
+        TYPES.get_or_init(|| monster_types(&RECORDED_SPAWN_CONTENT).unwrap())
+    }
+
+    /// `case` with only its Horde units and the spawn units of Hordes
+    /// spawning into the Reality bubble: the units the replay serves and
     /// checks are served.
     fn hordes_only(case: &Case) -> Case {
         let mut hordes = case.clone();
         hordes.units.retain(|unit| {
             unit.key
                 .as_deref()
-                .is_some_and(|key| key.contains(" horde "))
+                .is_some_and(|key| key.contains(" horde ") || key.contains(" spawn "))
         });
         hordes
     }
@@ -69,6 +77,7 @@ mod replay {
             monsters.add_horde(horde);
         }
         let world = CaseWorldGeneration::of(case);
+        let bubble = CaseRealityBubble::of(case);
         let mut scripting = StubScripting::default();
         let mut neighbours = CaseNeighbours::of(case);
         let check = |monsters: &Monsters, neighbours: &mut CaseNeighbours, number: usize| {
@@ -89,22 +98,33 @@ mod replay {
                 .player_at(turn)
                 .unwrap_or_else(|| panic!("no player on turn {turn}"))
                 .submap();
-            for pass in case.horde_passes.iter().filter(|pass| pass.turn() == turn) {
-                match pass {
-                    HordePass::Move(_) => monsters.move_hordes(
+            neighbours.begin_turn(turn);
+            for step in &case.steps {
+                match *step {
+                    TurnStep::HordesMove(at) if at == turn => monsters.move_hordes(
                         turn,
                         player,
                         groups(),
                         &world,
+                        &bubble,
                         &mut scripting,
                         &mut dice,
                     ),
-                    HordePass::Signal(signal) => {
+                    TurnStep::Signal(signal) if signal.turn == turn => {
                         let sound = signal.sound.unwrap_or_else(|| {
                             panic!("turn {turn}: a signal from outside the turn's sounds")
                         });
                         monsters.signal_hordes(turn, sound, signal.at, signal.power, &mut dice);
                     }
+                    TurnStep::Spawn(at, submap) if at == turn => monsters.spawn_into_submap(
+                        turn,
+                        submap,
+                        types(),
+                        groups(),
+                        &mut neighbours.neighbours(),
+                        &mut dice,
+                    ),
+                    _ => {}
                 }
             }
             dice.end_turn(turn);
@@ -167,21 +187,20 @@ mod replay {
     /// Four Hordes over three moves: two at one submap (the index), one
     /// with no behaviour yet (it picks one), a roaming one with no interest
     /// left (it wanders, and steps once), and an empty Horde (it moves once,
-    /// then is gone). Seeds 2 and 3 wait on spawning (#44): the Horde with
-    /// no behaviour steps onto a submap BN spawns it from, and its
-    /// population drops to 0 in the turn's `spawn` unit.
+    /// then is gone).
     #[test]
     fn horde_moves() {
-        replay_seeds("horde_moves", &[1]);
+        replay_seeds("horde_moves", &EVERY_SEED);
     }
 
     /// A loud sound signals two Hordes on the turn it is heard: each rolls
-    /// on its interest, and heads for the sound. Seed 3 waits on spawning
-    /// (#44): BN spawns the Horde inside the Reality bubble on the first
-    /// turn.
+    /// on its interest, and heads for the sound. Before it, on the first
+    /// turn, the nearer Horde spawns into the Reality bubble where it
+    /// stands or has stepped (on the bubble's edge, in seeds 1 and 2), and
+    /// is empty after.
     #[test]
     fn horde_signal() {
-        replay_seeds("horde_signal", &[1, 2]);
+        replay_seeds("horde_signal", &EVERY_SEED);
     }
 
     /// Hordes stepping onto a submap where other groups stand, over seven
