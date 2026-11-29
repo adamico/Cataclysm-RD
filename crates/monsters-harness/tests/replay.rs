@@ -12,7 +12,9 @@
 //!    made, the deaths and the Hordes. Monsters' attitude rule is a constant
 //!    `Attitude::Hostile` until #39 ports it, so a case whose recorded
 //!    attitude isn't `hostile` fails until then; every replayed layout is
-//!    hostile for that reason.
+//!    hostile for that reason, but `dog_sees_dog_die`, whose dogs' attitude
+//!    follows their anger and morale: it compares every Observable but the
+//!    attitude, and its draws tell the dogs' moods apart.
 
 #[cfg(test)]
 mod replay {
@@ -43,6 +45,16 @@ mod replay {
         Reversed,
     }
 
+    /// Whether the snapshots' attitudes are compared.
+    #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+    enum Attitudes {
+        /// Compared, as every other Observable.
+        Compared,
+        /// Left out: the layout's monsters aren't hostile, and Monsters'
+        /// attitude is a constant `Attitude::Hostile` until #39 ports it.
+        LeftOutUntil39,
+    }
+
     /// A dice source that wraps the replay of a case.
     trait Replaying<'case>: Dice {
         fn replay(&mut self) -> &mut ReplayDice<'case>;
@@ -60,6 +72,7 @@ mod replay {
         case: &'case Case,
         snapshots: &[Snapshot],
         arrival: Arrival,
+        attitudes: Attitudes,
         dice: &mut Replay,
     ) -> u64 {
         assert!(!case.placed.is_empty(), "the case places no monster");
@@ -100,12 +113,18 @@ mod replay {
         let mut neighbours = CaseNeighbours::of(case);
         neighbours.begin_turn(case.start_turn);
         let check = |monsters: &Monsters, neighbours: &mut CaseNeighbours, number: usize| {
-            let rust = Snapshot::of(
+            let mut rust = Snapshot::of(
                 &monsters.observables(&neighbours.neighbours()),
                 i32::try_from(number).unwrap(),
             );
+            let mut bn = snapshots[number].clone();
+            if attitudes == Attitudes::LeftOutUntil39 {
+                for monster in rust.monsters.iter_mut().chain(bn.monsters.iter_mut()) {
+                    monster.attitude.clear();
+                }
+            }
             assert_eq!(
-                rust, snapshots[number],
+                rust, bn,
                 "Observables differ after turn {number} (left: Rust, right: BN)"
             );
         };
@@ -158,6 +177,12 @@ mod replay {
     /// Replays every seed of `layout`; returns how many units ran out of
     /// BN's order over all seeds.
     fn replay_layout(layout: &str, arrival: Arrival) -> u64 {
+        replay_seeds(layout, arrival, Attitudes::Compared)
+    }
+
+    /// Replays every seed of `layout`, comparing the attitudes or not;
+    /// returns how many units ran out of BN's order over all seeds.
+    fn replay_seeds(layout: &str, arrival: Arrival, attitudes: Attitudes) -> u64 {
         let cases = cases_of(layout);
         let runs: Vec<Result<u64, String>> = cases
             .iter()
@@ -165,7 +190,7 @@ mod replay {
                 let (case, snapshots) = load(case_path);
                 catch_unwind(AssertUnwindSafe(|| {
                     let mut dice = ReplayDice::new(&case);
-                    drive(&case, &snapshots, arrival, &mut dice)
+                    drive(&case, &snapshots, arrival, attitudes, &mut dice)
                 }))
                 .map_err(|payload| {
                     format!(
@@ -291,6 +316,24 @@ mod replay {
         replay_layout("fires_that_cannot_burn", Arrival::Recorded);
     }
 
+    /// Burning dogs dying as they are placed, one beside a dog and one 3
+    /// tiles from another, far from the player: each dog of their faction
+    /// that sees one die grows angry and afraid (`mon_dog`'s `FRIEND_DIED`
+    /// anger trigger, its MAMMAL species' fear trigger), so each turn after
+    /// it draws its morale and anger restoring, which a dog at rest doesn't.
+    /// The one beside is seen with no read, the one 3 tiles off through
+    /// Perception, and the other pair is past every dog's sight. The dogs'
+    /// attitude isn't compared: it follows their mood, which no Observable
+    /// shows, and Monsters' is a constant until #39.
+    #[test]
+    fn dog_sees_dog_die() {
+        replay_seeds(
+            "dog_sees_dog_die",
+            Arrival::Recorded,
+            Attitudes::LeftOutUntil39,
+        );
+    }
+
     /// ADR 0004: order between replay units is free. With the monsters
     /// arriving the other way round, every turn begins their units in
     /// another order than BN ran them, and the replay still matches BN draw
@@ -366,7 +409,13 @@ mod replay {
                 chance: 10,
                 done: false,
             };
-            drive(&case, &snapshots, Arrival::Recorded, &mut dice);
+            drive(
+                &case,
+                &snapshots,
+                Arrival::Recorded,
+                Attitudes::Compared,
+                &mut dice,
+            );
         }))
         .expect_err("a wrong draw replays");
         let message = failure_text(failure.as_ref());
