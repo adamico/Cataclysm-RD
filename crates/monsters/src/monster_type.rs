@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Deserialize;
 
-use crate::content::{MonsterTypeId, SpecialAttackId};
+use crate::content::{MonsterGroupId, MonsterTypeId, SpecialAttackId};
 
 const MONSTER: &str = "MONSTER";
 const SPECIES: &str = "SPECIES";
@@ -11,6 +11,7 @@ const DEFAULT_VISION_DAY: i32 = 40;
 const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
 const INDISTINCT_FOOTSTEPS: &str = "indistinct footsteps.";
+const NO_UPGRADE_TIME: i32 = -1;
 
 /// Why monster types could not be loaded from **Content**.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,6 +47,18 @@ pub struct MonsterType {
     pub(crate) size: Size,
     pub(crate) species: Vec<SpeciesFacts>,
     pub(crate) special_attacks: Vec<SpecialAttack>,
+    pub(crate) upgrade: Option<Upgrade>,
+    pub(crate) regenerates: i32,
+    pub(crate) materials: Vec<String>,
+    pub(crate) reproduces: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Upgrade {
+    pub(crate) half_life: i32,
+    pub(crate) age_grow: i32,
+    pub(crate) into: Option<MonsterTypeId>,
+    pub(crate) into_group: Option<MonsterGroupId>,
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -122,6 +135,14 @@ impl MonsterType {
 
     pub(crate) fn indistinct_footsteps() -> &'static str {
         INDISTINCT_FOOTSTEPS
+    }
+
+    pub(crate) fn is_made_of(&self, material: &str) -> bool {
+        self.materials.iter().any(|made_of| made_of == material)
+    }
+
+    pub(crate) fn has_species(&self, species: &str) -> bool {
+        self.species.iter().any(|facts| facts.id == species)
     }
 }
 
@@ -218,6 +239,26 @@ struct AttackObjectJson {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum UpgradesJson {
+    Switch(bool),
+    Object(UpgradeObjectJson),
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct UpgradeObjectJson {
+    half_life: Option<i32>,
+    age_grow: Option<i32>,
+    into: Option<String>,
+    into_group: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct ReproductionJson {
+    baby_timer: Option<serde::de::IgnoredAny>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 struct AttackJson {
     id: String,
     cooldown: Option<i32>,
@@ -271,6 +312,10 @@ struct MonsterJson {
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
     special_attacks: Option<Vec<SpecialAttackJson>>,
+    upgrades: Option<UpgradesJson>,
+    regenerates: Option<i32>,
+    material: Option<OneOrMany>,
+    reproduction: Option<ReproductionJson>,
     relative: Option<NumbersJson>,
     proportional: Option<NumbersJson>,
     extend: Option<ListsJson>,
@@ -289,6 +334,10 @@ struct Resolved {
     flags: BTreeSet<String>,
     species: BTreeSet<String>,
     special_attacks: BTreeMap<String, SpecialAttack>,
+    upgrade: Option<Upgrade>,
+    regenerates: i32,
+    materials: Vec<String>,
+    reproduces: bool,
 }
 
 impl Default for Resolved {
@@ -304,6 +353,10 @@ impl Default for Resolved {
             flags: BTreeSet::new(),
             species: BTreeSet::new(),
             special_attacks: BTreeMap::new(),
+            upgrade: None,
+            regenerates: 0,
+            materials: Vec::new(),
+            reproduces: false,
         }
     }
 }
@@ -394,6 +447,16 @@ impl<'json> Catalogue<'json> {
         }
         if let Some(species) = &object.species {
             resolved.species = species.names().into_iter().collect();
+        }
+        apply_upgrades(object.upgrades.as_ref(), &mut resolved.upgrade);
+        if let Some(regenerates) = object.regenerates {
+            resolved.regenerates = regenerates;
+        }
+        if let Some(materials) = &object.material {
+            resolved.materials = materials.names();
+        }
+        if let Some(reproduction) = &object.reproduction {
+            resolved.reproduces |= reproduction.baby_timer.is_some();
         }
         if let Some(attacks) = &object.special_attacks {
             resolved.special_attacks.clear();
@@ -497,6 +560,43 @@ impl<'json> Catalogue<'json> {
             size: Size::of_volume(resolved.volume_millilitres),
             species: species_facts,
             special_attacks: resolved.special_attacks.values().cloned().collect(),
+            upgrade: resolved.upgrade.clone(),
+            regenerates: resolved.regenerates,
+            materials: resolved.materials.clone(),
+            reproduces: resolved.reproduces,
+        }
+    }
+}
+
+fn apply_upgrades(upgrades: Option<&UpgradesJson>, upgrade: &mut Option<Upgrade>) {
+    match upgrades {
+        None | Some(UpgradesJson::Switch(true)) => {}
+        Some(UpgradesJson::Switch(false)) => *upgrade = None,
+        Some(UpgradesJson::Object(object)) => {
+            let upgrade = upgrade.get_or_insert_with(Upgrade::never_timed);
+            if let Some(half_life) = object.half_life {
+                upgrade.half_life = half_life;
+            }
+            if let Some(age_grow) = object.age_grow {
+                upgrade.age_grow = age_grow;
+            }
+            if let Some(into) = &object.into {
+                upgrade.into = Some(MonsterTypeId(into.clone()));
+            }
+            if let Some(into_group) = &object.into_group {
+                upgrade.into_group = Some(MonsterGroupId(into_group.clone()));
+            }
+        }
+    }
+}
+
+impl Upgrade {
+    fn never_timed() -> Self {
+        Self {
+            half_life: NO_UPGRADE_TIME,
+            age_grow: NO_UPGRADE_TIME,
+            into: None,
+            into_group: None,
         }
     }
 }

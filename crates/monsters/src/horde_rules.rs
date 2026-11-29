@@ -3,15 +3,17 @@ use std::collections::BTreeMap;
 
 use dice::Dice;
 
-use crate::content::{HordeBehaviourId, TerrainId};
+use crate::content::{HordeBehaviourId, MonsterGroupId, TerrainId};
 use crate::horde::Horde;
+use crate::monster::{HordeAttraction, Monster};
 use crate::monster_group::MonsterGroups;
-use crate::ports::{City, Scripting, WorldGeneration};
-use crate::position::{OvermapPosition, SubmapPosition, Turns};
+use crate::ports::{City, RealityBubble, Scripting, WorldGeneration};
+use crate::position::{OvermapPosition, SubmapPosition, Tile, Turns};
 use crate::quirks;
-use crate::replay_unit::HordeUnit;
+use crate::replay_unit::{HordeUnit, JoiningUnit};
 
 pub(crate) type HordeStore = BTreeMap<SubmapPosition, Vec<Horde>>;
+pub(crate) type TakenBack = BTreeMap<SubmapPosition, Vec<Monster>>;
 
 const MOVING_RADIUS: i32 = 22;
 const CITY: &str = "city";
@@ -37,15 +39,29 @@ const INTEREST_PER_SIGNAL_POWER: i32 = 15;
 const LEAST_INTEREST_IN_A_NEW_SIGNAL: i32 = 30;
 const LEAST_INTEREST_GAIN: i32 = 3;
 const PURSUED_SIGNAL_DISTANCE: i32 = 5;
+const JOINING_ORDER: &str = "joining";
+const JOINING_LEVEL: i32 = 0;
+const JOINED_GROUP: &str = "GROUP_ZOMBIE";
+const JOINING_SPECIES: &str = "ZOMBIE";
+const NEVER_JOINS: &str = "mon_jabberwock";
+const SLOWEST_TO_JOIN: i32 = 30;
+const SMALLEST_LARGE_HORDE: usize = 3;
+const ATTRACTION_ROLL: (i32, i32) = (1, 5);
+const IMMOBILE: &str = "IMMOBILE";
+const STATIONARY: &str = "STATIONARY";
+const PET: &str = "pet";
 
 pub(crate) struct HordeWorld<'world> {
     pub(crate) groups: &'world MonsterGroups,
     pub(crate) world_generation: &'world dyn WorldGeneration,
+    pub(crate) reality_bubble: &'world dyn RealityBubble,
     pub(crate) scripting: &'world mut dyn Scripting,
+    pub(crate) rejoining: bool,
 }
 
 pub(crate) fn move_hordes(
     hordes: &mut HordeStore,
+    taken_back: &mut TakenBack,
     turn: Turns,
     player: SubmapPosition,
     world: &mut HordeWorld<'_>,
@@ -61,7 +77,7 @@ pub(crate) fn move_hordes(
             };
             let mut staying = Vec::new();
             for (index, mut horde) in groups_there.into_iter().enumerate() {
-                if horde.is_nemesis() {
+                if !horde.moves() {
                     staying.push(horde);
                     continue;
                 }
@@ -85,6 +101,16 @@ pub(crate) fn move_hordes(
             .into_iter()
             .partition(|horde| horde.position.overmap() == overmap);
         place(hordes, here);
+        if world.rejoining {
+            join_hordes(
+                hordes,
+                taken_back,
+                turn,
+                overmap,
+                world.reality_bubble,
+                dice,
+            );
+        }
         handed_over.push((overmap, elsewhere));
     }
     for (overmap, mut elsewhere) in handed_over {
@@ -116,7 +142,7 @@ pub(crate) fn signal_hordes(
             };
             for (index, horde) in groups_there.iter_mut().enumerate() {
                 let distance = distance(at, horde.position);
-                if horde.is_nemesis() || power < distance {
+                if !horde.moves() || power < distance {
                     continue;
                 }
                 dice.begin_unit(&HordeUnit {
@@ -251,6 +277,138 @@ fn midpoint(from: SubmapPosition, to: SubmapPosition) -> SubmapPosition {
     }
 }
 
+fn join_hordes(
+    hordes: &mut HordeStore,
+    taken_back: &mut TakenBack,
+    turn: Turns,
+    overmap: OvermapPosition,
+    reality_bubble: &dyn RealityBubble,
+    dice: &mut dyn Dice,
+) {
+    let waiting: Vec<(SubmapPosition, Tile)> = taken_back
+        .iter()
+        .filter(|(submap, _)| submap.overmap() == overmap)
+        .flat_map(|(&submap, monsters)| monsters.iter().map(move |monster| (submap, monster.tile)))
+        .collect();
+    if waiting.is_empty() {
+        return;
+    }
+    dice.begin_unit(&JoiningUnit { turn, overmap });
+    let own: Vec<String> = waiting.iter().map(|(_, tile)| tile_text(*tile)).collect();
+    let order = dice.arbitrary_order(JOINING_ORDER, &overmap_text(overmap), own);
+    for text in order {
+        let Some(&(submap, tile)) = waiting.iter().find(|(_, tile)| tile_text(*tile) == text)
+        else {
+            continue;
+        };
+        let Some(waiting_there) = taken_back.get_mut(&submap) else {
+            continue;
+        };
+        let Some(index) = waiting_there
+            .iter()
+            .position(|monster| monster.tile == tile)
+        else {
+            continue;
+        };
+        let Some(monster) = waiting_there.get_mut(index) else {
+            continue;
+        };
+        if submap.z != JOINING_LEVEL
+            || !may_join_a_horde(monster)
+            || !will_join_horde(monster, usize::MAX, reality_bubble, dice)
+        {
+            continue;
+        }
+        let largest = hordes
+            .get(&submap)
+            .and_then(|groups_there| largest_joinable(groups_there));
+        let size = largest.map_or(0, |(_, size)| size);
+        if !will_join_horde(monster, size, reality_bubble, dice) {
+            continue;
+        }
+        let joining = waiting_there.remove(index);
+        if waiting_there.is_empty() {
+            taken_back.remove(&submap);
+        }
+        let groups_there = hordes.entry(submap).or_default();
+        match largest.and_then(|(index, _)| groups_there.get_mut(index)) {
+            Some(horde) => horde.members.push(joining),
+            None => groups_there.push(
+                Horde::new(MonsterGroupId(JOINED_GROUP.to_owned()), submap, 0).joined_by(joining),
+            ),
+        }
+    }
+}
+
+fn may_join_a_horde(monster: &Monster) -> bool {
+    monster.facts.has_species(JOINING_SPECIES)
+        && monster.kind.0 != NEVER_JOINS
+        && monster.facts.speed > SLOWEST_TO_JOIN
+        && !monster.has_flag(IMMOBILE)
+        && !monster.has_flag(STATIONARY)
+        && !monster.has_effect(PET)
+}
+
+fn largest_joinable(groups_there: &[Horde]) -> Option<(usize, usize)> {
+    let mut largest: Option<(usize, usize)> = None;
+    for (index, horde) in groups_there.iter().enumerate() {
+        let size = horde.members.len();
+        if horde.roams
+            && !horde.members.is_empty()
+            && horde.group.0 == JOINED_GROUP
+            && size > largest.map_or(0, |(_, best)| best)
+        {
+            largest = Some((index, size));
+        }
+    }
+    largest
+}
+
+fn will_join_horde(
+    monster: &mut Monster,
+    size: usize,
+    reality_bubble: &dyn RealityBubble,
+    dice: &mut dyn Dice,
+) -> bool {
+    let attraction = *monster
+        .horde_attraction
+        .get_or_insert_with(|| attraction_of(dice.rng(ATTRACTION_ROLL.0, ATTRACTION_ROLL.1)));
+    let wants_outdoors = matches!(
+        attraction,
+        HordeAttraction::Outdoors | HordeAttraction::OutdoorsAndLarge
+    );
+    let wants_large = matches!(
+        attraction,
+        HordeAttraction::Large | HordeAttraction::OutdoorsAndLarge
+    );
+    match attraction {
+        HordeAttraction::Never => false,
+        HordeAttraction::Always => true,
+        _ => {
+            (reality_bubble.is_outside(monster.tile) || !wants_outdoors)
+                && (size >= SMALLEST_LARGE_HORDE || !wants_large)
+        }
+    }
+}
+
+const fn attraction_of(roll: i32) -> HordeAttraction {
+    match roll {
+        1 => HordeAttraction::Always,
+        2 => HordeAttraction::Large,
+        3 => HordeAttraction::Outdoors,
+        4 => HordeAttraction::OutdoorsAndLarge,
+        _ => HordeAttraction::Never,
+    }
+}
+
+fn tile_text(tile: Tile) -> String {
+    format!("({},{},{})", tile.x, tile.y, tile.z)
+}
+
+fn overmap_text(overmap: OvermapPosition) -> String {
+    format!("({},{})", overmap.x, overmap.y)
+}
+
 fn place(hordes: &mut HordeStore, arriving: Vec<Horde>) {
     for horde in arriving {
         hordes.entry(horde.position).or_default().push(horde);
@@ -305,7 +463,7 @@ fn flat_distance(from: SubmapPosition, to: SubmapPosition) -> i32 {
     clippy::cast_possible_truncation,
     reason = "BN keeps a distance in a single-precision float"
 )]
-fn exact_distance(offset: &[i32]) -> f32 {
+pub(crate) fn exact_distance(offset: &[i32]) -> f32 {
     f64::from(offset.iter().map(|along| along * along).sum::<i32>()).sqrt() as f32
 }
 
@@ -313,6 +471,6 @@ fn exact_distance(offset: &[i32]) -> f32 {
     clippy::cast_possible_truncation,
     reason = "a rounded distance between positions on the overmap fits an i32"
 )]
-fn round_distance(exact: f32) -> i32 {
+pub(crate) fn round_distance(exact: f32) -> i32 {
     exact.round() as i32
 }

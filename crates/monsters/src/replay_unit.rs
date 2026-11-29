@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::position::{SubmapPosition, Tile, Turns};
+use crate::position::{OvermapPosition, SubmapPosition, Tile, Turns};
 
 /// The phases of a monster's turn (ADR 0007).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -33,6 +33,12 @@ impl fmt::Display for Phase {
 ///
 /// Placing a monster before the first turn ([`crate::Monster::of_type`]) is
 /// a unit of its own, keyed by the tile alone: `placed tile (x,y,z)`.
+///
+/// Spawning into a submap as the Reality bubble loads it
+/// ([`crate::Monsters::spawn_into_submap`]) is a unit too, keyed by the turn
+/// and the submap, in absolute submaps: `turn <turn> spawn submap (x,y,z)`.
+/// It holds the draws of every monster that comes in there: those taken
+/// back out of it, and those of its groups.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ReplayUnit {
     /// The turn, counted from the start of the game.
@@ -64,6 +70,10 @@ impl fmt::Display for ReplayUnit {
 /// worked out from the position:
 /// `turn <turn> horde move overmap (x,y) submap (x,y,z) index <index>`, or
 /// `turn <turn> horde signal sound <sound> overmap (x,y) submap (x,y,z) index <index>`.
+///
+/// Monsters taken back out of the Reality bubble joining the Hordes of an
+/// overmap, after its Hordes moved, are one unit for the overmap:
+/// `turn <turn> horde join overmap (x,y)`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct HordeUnit {
     /// The turn, counted from the start of the game.
@@ -105,6 +115,38 @@ impl fmt::Display for PlacedUnit {
             formatter,
             "placed tile ({},{},{})",
             self.tile.x, self.tile.y, self.tile.z
+        )
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct SpawnUnit {
+    pub(crate) turn: Turns,
+    pub(crate) submap: SubmapPosition,
+}
+
+impl fmt::Display for SpawnUnit {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "turn {} spawn submap ({},{},{})",
+            self.turn, self.submap.x, self.submap.y, self.submap.z
+        )
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct JoiningUnit {
+    pub(crate) turn: Turns,
+    pub(crate) overmap: OvermapPosition,
+}
+
+impl fmt::Display for JoiningUnit {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "turn {} horde join overmap ({},{})",
+            self.turn, self.overmap.x, self.overmap.y
         )
     }
 }
