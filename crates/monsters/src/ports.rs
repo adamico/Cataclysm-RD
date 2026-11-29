@@ -332,18 +332,8 @@ pub trait Combat {
     /// The swing of `hit_spread` that the monster on `attacker` landed on
     /// `target` deals `harm` (`Creature::deal_melee_hit`): Combat picks the
     /// body part, the target blocks, and the Harm lands through its armour.
-    /// The hit points it took off.
-    fn melee_hit(
-        &mut self,
-        attacker: Tile,
-        target: Creature,
-        hit_spread: i32,
-        harm: &Harm,
-        dice: &mut dyn Dice,
-    ) -> i32;
-    /// As [`Combat::melee_hit`], with what the hit dealt of each damage type
-    /// and the body part it landed on. Unless an Adapter says otherwise, it
-    /// is `melee_hit`'s hit points alone, with no damage types and no part.
+    /// What it dealt: the hit points it took off, how much of each damage
+    /// type, and the body part it landed on.
     fn melee_hit_outcome(
         &mut self,
         attacker: Tile,
@@ -351,11 +341,19 @@ pub trait Combat {
         hit_spread: i32,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> HarmOutcome {
-        HarmOutcome {
-            total: self.melee_hit(attacker, target, hit_spread, harm, dice),
-            ..HarmOutcome::default()
-        }
+    ) -> HarmOutcome;
+    /// The hit points alone of [`Combat::melee_hit_outcome`]. Monsters never
+    /// asks this: it goes once no Adapter implements it.
+    fn melee_hit(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> i32 {
+        self.melee_hit_outcome(attacker, target, hit_spread, harm, dice)
+            .total
     }
     /// The character `target` gets `effect` for `duration`, on `body_part`
     /// or on the whole of it when that is none (`Creature::add_effect`): a
@@ -513,29 +511,29 @@ pub trait Scripting {
 /// A temporary seam onto Monsters' own unported code, not a neighbouring
 /// context: it goes away once the specials are ported.
 pub trait HandWrittenSpecials {
-    /// The monster on `monster` tries `attack`. True when it was used.
+    /// The monster on `monster`, with `moves` to act with, tries `attack`.
+    /// True when it was used. The attack takes what it spends from `moves`
+    /// (a grab that lands spends its swing), and pushes onto `effects` the
+    /// effects it puts on the monster itself (`grabbing`, and the mark of a
+    /// swing at the player); Monsters puts them on as it puts on its own.
+    fn special_attack_spending(
+        &mut self,
+        attack: &SpecialAttackId,
+        monster: Tile,
+        moves: &mut i32,
+        effects: &mut Vec<Effect>,
+        dice: &mut dyn Dice,
+    ) -> bool;
+    /// [`HandWrittenSpecials::special_attack_spending`] for a monster with
+    /// no moves, its effects dropped. Monsters never asks this: it goes once
+    /// no Adapter implements it.
     fn special_attack(
         &mut self,
         attack: &SpecialAttackId,
         monster: Tile,
         dice: &mut dyn Dice,
-    ) -> bool;
-    /// As [`HandWrittenSpecials::special_attack`], for a monster with
-    /// `moves` to act with. The attack takes what it spends from `moves` (a
-    /// grab that lands spends its swing), and pushes onto `effects` the
-    /// effects it puts on the monster itself (`grabbing`, and the mark of a
-    /// swing at the player); Monsters puts them on as it puts on its own.
-    /// Unless an Adapter says otherwise, it is `special_attack`, spending
-    /// nothing and putting on nothing.
-    fn special_attack_spending(
-        &mut self,
-        attack: &SpecialAttackId,
-        monster: Tile,
-        _moves: &mut i32,
-        _effects: &mut Vec<Effect>,
-        dice: &mut dyn Dice,
     ) -> bool {
-        self.special_attack(attack, monster, dice)
+        self.special_attack_spending(attack, monster, &mut 0, &mut Vec::new(), dice)
     }
     /// The monster that died on `monster` sets off `effect`.
     fn death_effect(&mut self, effect: &DeathEffectId, monster: Tile, dice: &mut dyn Dice);

@@ -6,7 +6,7 @@
 //! attack misses, and Harm takes no hit points off.
 
 use dice::Dice;
-use monsters::ports::{Armour, Combat, Harm};
+use monsters::ports::{Armour, Combat, Harm, HarmOutcome};
 use monsters::{CharacterId, Creature, ItemTypeId, Tile};
 
 const MISSED: i32 = -1;
@@ -107,21 +107,21 @@ impl Combat for StubCombat {
         MISSED
     }
 
-    fn melee_hit(
+    fn melee_hit_outcome(
         &mut self,
         attacker: Tile,
         target: Creature,
         hit_spread: i32,
         harm: &Harm,
         _dice: &mut dyn Dice,
-    ) -> i32 {
+    ) -> HarmOutcome {
         self.calls.push(CombatCall::MeleeHit {
             attacker,
             target,
             hit_spread,
             harm: harm.clone(),
         });
-        0
+        HarmOutcome::default()
     }
 
     fn harm(
