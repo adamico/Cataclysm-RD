@@ -10,6 +10,8 @@ The Reference build runs with multithreading off and monster level of detail off
 
 These Baseline behaviours are **Approximations**, outside the gate, each to go behind its own option later: the level-of-detail tiers (throttled scent, the distant-monster macro step, skipped group morale), the action budget, the activity-skip window, and the analytic catch-up a monster gets when it comes back into the **Reality bubble**.
 
+One more **Approximation** is in the gate's rules, since no recorded case can reach it: a monster type with more than one group of death drops. The Baseline rolls every group's items first and then filters them all by the spawn rate (`monster.cpp:3748-3772`); Rusted Dawn rolls and filters one group at a time, through one Items call per group, so which items drop differs under the same draws. Only a mod reaches it: in the Baseline, only the test data's `mon_test_death_drops_append` has two groups ([#41](https://github.com/adamico/Cataclysm-RD/issues/41)).
+
 ## Plan and apply
 
 A monster's turn has three phases, as in the Baseline:
@@ -102,7 +104,7 @@ All of **Monsters** is designed now, so that its Ports and Observables are decla
 - the special attacks defined in Content by the shared actors: melee, gun and leap
 - Hordes: movement, spawning into the Reality bubble and despawning out of it
 
-The hand-written special attacks, death effects and defences come in a later Monsters piece, and so does the pathfinder. Until then each sits behind a temporary seam, a Port onto Monsters' own unported code, whose stub records each use as a foreign call. The Baseline makes a monster's corpse, and picks its death message's text, inside its death effect (`mdeath::normal`), so both stay behind the seam until that is ported: the corpse shows as the Items call nested in the death effect's foreign call, and Items' corpse call is unused until then ([#41](https://github.com/adamico/Cataclysm-RD/issues/41)). The pathfinder is the Baseline's default `Pathfinding::route`, which only monsters call, with settings from the monster type; it draws when it picks among equally good tiles, so a case records each route. When it is ported, check whether its cached distance maps can change a route, since that would matter for equivalence.
+The hand-written special attacks, death effects and defences come in a later Monsters piece, and so does the pathfinder. Until then each sits behind a temporary seam, a Port onto Monsters' own unported code, whose stub records each use as a foreign call. The Baseline makes a monster's corpse, and picks its death message's text and category, inside its death effect (`mdeath::normal`), so all three stay behind the seam until that is ported: the corpse shows as the Items call nested in the death effect's foreign call, and Items' corpse call is unused until then ([#41](https://github.com/adamico/Cataclysm-RD/issues/41)). The pathfinder is the Baseline's default `Pathfinding::route`, which only monsters call, with settings from the monster type; it draws when it picks among equally good tiles, so a case records each route. When it is ported, check whether its cached distance maps can change a route, since that would matter for equivalence.
 
 ## Ports
 
@@ -166,6 +168,6 @@ A replay test drives one turn over an area, as Fields' tests drive one pass.
 
 - The recorder for Monsters runs the Reference build single-threaded with level of detail off, tags each draw and each Arbitrary order with the keys above (a layout's placement draws under `placed` units, its hit points and effects among them, each monster type's species order, and the order of each monster's effects and each type's regeneration modifiers), and asserts that the budget never cuts, no Horde is stranded, and cases spawn only into the main map.
 - The dice source serves Arbitrary orders as well as draws ([ADR 0004](0004-replay-recorded-draws.md)): recorded in tests, Rust's own in play.
-- Stage 2's replay tests drive one turn over an area and compare Observables. Target choice and death message text are checked exactly, like every other rule.
+- Stage 2's replay tests drive one turn over an area and compare Observables. Target choice is checked exactly, like every other rule, and so are death message text and category once `mdeath::normal` is ported.
 - Level-of-detail tiers, the action budget, activity skip and catch-up are not in the gate. Each becomes an option, flagged as an Approximation, when it is ported.
 - The recorder records a death's corpse and drops as foreign calls on the Items Port, and a sprung trap's outcome as the Reality bubble's answer, which Monsters then applies.
