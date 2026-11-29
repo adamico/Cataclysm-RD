@@ -60,19 +60,32 @@ BIN=$BENCH_BIN/turn_bench
 
 # 2. One run per seed under perf: user-space cycles, dwarf call graphs, perf's
 # clock = CLOCK_MONOTONIC so samples can be cut at the turn loop. The run gets a
-# pinned environment (no ASLR, a clean environment, MALLOC_PERTURB_): see the README.
+# pinned memory layout, because BN walks each faction's monsters in heap-address
+# order (an Arbitrary order, ADR 0007): no ASLR, a fixed environment, and every
+# path it sees fixed and relative, inside a work directory, so neither --out, the
+# checkout's location nor the cache's changes the layout. See the README.
 paranoid=$(cat /proc/sys/kernel/perf_event_paranoid)
 ((paranoid <= 2)) || { echo "perf_event_paranoid is $paranoid; user-space sampling needs <= 2" >&2; exit 1; }
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/turn_bench.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+ln -s "$BN" "$WORK/bn"
+ln -s "$BIN" "$WORK/turn_bench"
+mkdir "$WORK/save"
+cp -r "$SAVE" "$WORK/save/"
+SAVE_NAME=$(basename "$SAVE")
 run_one() { # seed dir
     local seed=$1 dir=$2
     mkdir -p "$dir"
     log "seed $seed: $TURNS turns -> $dir"
-    perf record -q -e cycles:u --user-callchains --call-graph dwarf,16384 -F 199 -k mono \
+    (cd "$WORK" && perf record -q -e cycles:u --user-callchains --call-graph dwarf,16384 -F 199 -k mono \
         -o "$dir/perf.data" -- \
-        setarch -R env -i HOME="$HOME" PATH=/usr/bin:/bin MALLOC_PERTURB_=165 \
-        "$BIN" run --bn "$BN" --user-dir "$dir/userdir" --save "$SAVE" --seed "$seed" \
-        --turns "$TURNS" --out "$dir/result.json" >/dev/null 2>"$dir/stderr.log"
-    rm -rf "$dir/userdir"
+        setarch -R env -i HOME=. PATH=/usr/bin:/bin MALLOC_PERTURB_=165 \
+        ./turn_bench run --bn bn --user-dir userdir --save "save/$SAVE_NAME" --seed "$seed" \
+        --turns "$TURNS" --out result.json >/dev/null 2>"$dir/stderr.log") ||
+        { echo "seed $seed failed; see $dir/stderr.log (perf fails when another perf session holds its locked memory)" >&2; exit 1; }
+    mv "$WORK/result.json" "$dir/result.json"
+    mv "$WORK/result.json.census.json" "$dir/result.json.census.json"
+    rm -rf "$WORK/userdir"
 }
 mkdir -p "$OUT"
 IFS=, read -r -a seed_list <<<"$SEEDS"

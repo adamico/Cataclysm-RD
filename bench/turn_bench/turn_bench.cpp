@@ -71,6 +71,25 @@
 #include <tuple>
 #include <vector>
 
+// The wall clock is frozen for the whole program (issue #30): this definition
+// replaces libc's time() for every caller in the binary, BN and vendored Lua alike.
+// Lua seeds its string hashes from time(NULL) when a state is made (lstate.c,
+// luai_makeseed), so a run started a second later lays out Lua's tables, and the
+// heap they share with BN, differently, and BN walks monsters in heap-address
+// order. Frozen, not merely offset, because the state is made a variable time
+// into the run. 2026-06-01 00:00 UTC is no holiday of get_holiday_from_time().
+// Wall-clock reads through std::chrono or clock_gettime are not frozen; none
+// reaches the simulation with animations off.
+constexpr std::time_t FROZEN_WALL_CLOCK = 1780272000;
+
+extern "C" std::time_t time( std::time_t *out ) noexcept
+{
+    if( out != nullptr ) {
+        *out = FROZEN_WALL_CLOCK;
+    }
+    return FROZEN_WALL_CLOCK;
+}
+
 namespace
 {
 
