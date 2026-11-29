@@ -37,6 +37,12 @@ A ticket that runs the relay works on a **relay branch**: the last part of its n
 
 `rd-checks --roles <base>..HEAD [--branch <name>]` fails any commit whose trailer doesn't allow a file it changes. On a relay branch it also fails every commit without a trailer. Off a relay branch (the person's commits, and harness tickets) a commit without one is not checked. `--branch` defaults to the branch checked out; CI runs the check on every pull request and passes the pull request's branch. Merge commits are not checked.
 
+## Build directories
+
+Each relay runs in its own git worktree with its own `target/`. Before the first build in a fresh worktree, the conductor runs `tools/seed-target.sh`: it copies the main checkout's `target/` and `tools/rd-checks/target/` as a reflink (about a second, no extra disk space on btrfs), then touches the tracked files so that cargo rebuilds the workspace's crates once and reuses every dependency. Don't point several worktrees at one `CARGO_TARGET_DIR`: cargo locks the build directory for a whole build, so concurrent relays would wait for each other, and a workspace crate has the same artifact name in every worktree, so each relay's build would overwrite the others'. The roles build in the conductor's worktree and need nothing more.
+
+The mutation gate keeps cargo-mutants' default of building in a copy of the tree with `--jobs 2`. `--in-place` can't run more than one job, and is slower on a relay-sized diff; `--copy-target` saves only the first of the copy's builds.
+
 ## Escalating to the person
 
 A role escalates in exactly two cases. Everything else it settles itself, or hands back through the reviewer to the role whose files must change.

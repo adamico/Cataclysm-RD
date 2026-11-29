@@ -4,6 +4,9 @@
 # (the soak tests are a milestone check, not the gate; the filter also leaves
 # the contexts' own tests out). A test-writer gating one context passes
 # `--package <context> --test-package <context>-harness`.
+# Mutants build in a copy of the tree, not `--in-place` (one job only, slower
+# on a relay-sized diff) and without `copy_target` (saves only the copy's first
+# build): measured in docs/stage-2/log.md, "Relay tooling speed-ups".
 examine_globs = ["crates/fields/src/**/*.rs", "crates/monsters/src/**/*.rs"]
 test_package = ["fields-harness", "monsters-harness"]
 additional_cargo_test_args = ["--", "replay::"]
