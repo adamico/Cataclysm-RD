@@ -41,6 +41,7 @@ Result: runs of one seed repeat once the run's memory layout is pinned, now sett
 
 | kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                                         |
 | ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| profiling    | 0           | about 35 min     |                  | a divergence loop, a draw-logging diagnosis build to find the first differing draw, pinning the clock, paths and environment |
+| profiling    | 0           | about 35 min     | 189,863          | a divergence loop, a draw-logging diagnosis build to find the first differing draw, pinning the clock, paths and environment |
+| harness      | 0           |                  |                  | merging into the integration branch and re-running the checks                                                                |
 
 The first differing draw had the same engine state in both runs and a different caller. Two causes moved the layout. Lua seeds its string hashes from `time(NULL)` and shares BN's heap, so runs started a second apart diverged from turn 4, while runs started together agreed: that is what looked like one run in four diverging, and why `profile.sh`'s re-run diverged. And the length of any path or of the environment the run sees moved it too. A second `profile.sh` at the same time fails, because two `perf` sessions with DWARF call graphs exceed perf's locked memory; it now says so.
