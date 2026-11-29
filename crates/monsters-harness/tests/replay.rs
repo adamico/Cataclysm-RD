@@ -272,7 +272,6 @@ mod replay {
     /// Zombies slowed by their effects, one decaying on the hour, one added
     /// twice and growing.
     #[test]
-    #[ignore = "Rust draws for a speed modifier that has only a least value (#41 test-writer finding)"]
     fn slowed_zombies() {
         replay_layout("slowed_zombies", Arrival::Recorded);
     }
@@ -288,7 +287,6 @@ mod replay {
     /// armour takes all of the burn: BN puts each fire out on a copy of the
     /// effect as it is added, so it still shows at its intensity.
     #[test]
-    #[ignore = "Rust puts the fire out on the effect it keeps (#41 test-writer finding)"]
     fn fires_that_cannot_burn() {
         replay_layout("fires_that_cannot_burn", Arrival::Recorded);
     }
