@@ -67,3 +67,26 @@ Result: on an idle machine the Benchmark save runs at 18.8 turns/s (stdev 1.4%) 
 | harness      | 0           | about 1 min      | 48,657           | merging into the integration branch and re-running the checks                                                      |
 
 The implementer ran from about 15:17 to 15:25 CET on 2026-11-29, agent only; the profile run took 4 min (15:18:29 to 15:22:35). The 1-minute load average was 0.52 just before it and 0.5 to 1.3 during it, the run's own thread included; no other agent ran.
+
+## #38 Replay an idle monster's turn
+
+Result: the first Monsters relay. An idle monster's turn is ported: lifecycle's timers, moves and the fields on its tile, the move loop, planning with no target, stumbling in place, footsteps and triggers. It is driven turn by turn through `Monsters::take_turn` by replay tests over five recorded idle layouts and three seeds, comparing Observables each turn. `crates/monsters-harness` now has keyed replay dice (a mismatch names the unit key, the draw index and BN's call site), stubs that answer each Port from the case, and a reordered-units test. The recorder writes `bn-monsters/2`, with `placed` units and each type's species order, and every case is re-recorded; recording twice still gives identical files. Monsters is in the mutation gate, and its first [COVERAGE.md](../../crates/monsters/COVERAGE.md) holds 88 known gaps. The in-diff gate passes with no new survivor.
+
+The person made five decisions, all on [#38](https://github.com/adamico/Cataclysm-RD/issues/38):
+
+1. A layout's placement draws go under a `placed` unit.
+2. A type's species order is an Arbitrary order ([ADR 0007](../adr/0007-monsters-design.md)).
+3. The gate's survivors become Monsters' known-gap backlog.
+4. Lifecycle's effects and regeneration move to [#41](https://github.com/adamico/Cataclysm-RD/issues/41).
+5. How far a monster sees moves to [#39](https://github.com/adamico/Cataclysm-RD/issues/39).
+
+Removing the unused `MonsterType::id` was decided alongside the third.
+
+| kind of work         | human hours  | agent wall clock | tokens (harness) | what                                                                                                         |
+| -------------------- | ------------ | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| Monsters translation | five answers | about 46 min     |                  | translator, four sessions: the idle turn, placing and species order, coverage, removing `MonsterType::id`    |
+| Monsters harness     | 0            | about 52 min     |                  | test-writer, four sessions: the recorder change and re-recording, the replay harness and gate, re-gate, docs |
+| review               | 0            | about 12 min     |                  | reviewer, two sessions, each ending in an escalation                                                         |
+| conducting           | 0            | about 15 min     |                  | the mutation gate config, ADR 0007, briefs, notes and this entry                                             |
+
+The relay ran from 14:50 to 18:00 CET on 2026-11-29, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the five decisions; its timestamps are on the issue's comments and aren't measured here.
