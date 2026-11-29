@@ -17,6 +17,7 @@ On **changes**, the conductor starts a fresh session of the named role with the 
 | translator  | context and adapter crates (their `src/` and `tests/`)   | the oracle: a harness crate's `tests/` and `cases/` |
 | test-writer | harness crates (`*-harness`): replay tests, harness code | context and adapter crates                          |
 | reviewer    | nothing; it reports                                      | any file                                            |
+| conductor   | files outside the crates: the log, notes                 | any crate                                           |
 
 Recorded cases come only from the Reference build. No role edits a case file by hand: the test-writer adds a case by writing a layout and recording it with the recorder.
 
@@ -26,7 +27,13 @@ Every commit a role makes ends with an `Agent-Role:` trailer naming it, above th
 Agent-Role: translator
 ```
 
-`rd-checks --roles <base>..HEAD` fails any commit whose trailer doesn't allow a file it changes, and CI runs it on every pull request. Commits without the trailer (the person's, and harness tickets) are not checked, so the reviewer also fails a role's work that lacks it.
+The conductor's own commits on the branch (the ticket's log entry, notes) carry `Agent-Role: conductor`; the conductor may change any file outside the workspace's crates.
+
+## Relay branches
+
+A ticket that runs the relay works on a **relay branch**: the last part of its name, after the ticket number, starts with `relay-`, as in `stage-2/40-relay-monster-turn`. Any other name (`stage-2/32-require-role-trailers`, `stage-2/monsters`) is not a relay branch.
+
+`rd-checks --roles <base>..HEAD [--branch <name>]` fails any commit whose trailer doesn't allow a file it changes. On a relay branch it also fails every commit without a trailer. Off a relay branch (the person's commits, and harness tickets) a commit without one is not checked. `--branch` defaults to the branch checked out; CI runs the check on every pull request and passes the pull request's branch. Merge commits are not checked.
 
 ## Escalating to the person
 

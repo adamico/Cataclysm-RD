@@ -14,3 +14,11 @@ Result: [ADR 0007](../adr/0007-monsters-design.md) changed on every part it re-r
 The session ran from 12:01 to about 12:15 CET on 2026-11-29. The person's time comes from that window, not a timer: about 5.5 min of it was spent waiting on the fact-finding agents, before the first question. That leaves at most 8 min for reading and deciding, over two rounds, so 0.1 h is an upper bound. All 18 recommendations were accepted as drafted. The main session's own tokens have no harness count here, so that field is empty. Reviewing the ADR diff is not counted yet.
 
 What changed, in short: target choice and death message text are no longer statistical-only (the first is an Arbitrary order, recorded; the second the `SnippetPick` Quirk). The draw key gains `hear`, `death` and a newborn's identity. The Horde key gains the overmap, a pass-start index and a `signal` unit. Seven Quirks and two recorder assertions are new.
+
+## #32 Require role trailers on relay branches
+
+Result: `rd-checks --roles` fails every commit without an `Agent-Role` trailer on a relay branch, one whose name after the ticket number starts with `relay-` ([roles.md](../agents/roles.md#relay-branches)). A `conductor` role covers the conductor's own commits outside the crates. CI passes the pull request's branch.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                         |
+| ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------ |
+| harness      | 0           | about 12 min     |                  | test-first change to `rd-checks`, CI step, roles.md, the log |
