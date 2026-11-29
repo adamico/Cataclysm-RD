@@ -1039,11 +1039,11 @@ void lay_out( const layout &L )
 // Places the layout's monsters, each in its own `placed` unit keyed by its
 // tile: BN's monster constructor draws each special attack's starting
 // cooldown there (`monster.cpp:387`), and the spawn hooks run. The layout's
-// own settings (hit points, friendliness, moves, effects) are the case's
-// setup, not BN's placing: they are set after it in an `outside` unit that
-// a replay doesn't serve (it starts from the monster as the turn-0 dump
-// shows it), and are no foreign call. Adding an effect processes it at once
-// (`monster::process_one_effect`), which draws.
+// own settings (hit points, friendliness, moves, effects) follow in the same
+// unit (#41), after a `layout` mark that names them: a replay places the
+// monster with them, and adding an effect processes it at once
+// (`monster::process_one_effect`), which draws. They are the case's setup,
+// not BN's placing, so no foreign call is recorded while they are set.
 void place_monsters( const layout &L )
 {
     for( const auto &mon : L.mons ) {
@@ -1051,7 +1051,6 @@ void place_monsters( const layout &L )
         note_species( mtype_id( mon.at.id ).obj() );
         open_unit( "\"placed\":" + xyz( at ) );
         monster *z = g->place_critter_at( mtype_id( mon.at.id ), at );
-        draw_recorder::leave_unit();
         if( z == nullptr ) {
             throw std::runtime_error( "cannot place " + mon.at.id );
         }
@@ -1060,9 +1059,22 @@ void place_monsters( const layout &L )
                   xyz( at ) );
         }
         if( !mon.hp && !mon.friendly && !mon.moves && mon.effects.empty() ) {
+            draw_recorder::leave_unit();
             continue;
         }
-        open_unit( "\"outside\":\"layout\",\"at\":" + xyz( at ) );
+        std::string settings = "\"hp\":" + std::to_string( mon.hp ? *mon.hp : z->get_hp() );
+        if( mon.friendly ) {
+            settings += ",\"friendly\":" + std::to_string( *mon.friendly );
+        }
+        if( mon.moves ) {
+            settings += ",\"moves\":" + std::to_string( *mon.moves );
+        }
+        std::string effects;
+        for( const auto &e : mon.effects ) {
+            effects += std::string( effects.empty() ? "" : "," ) + "[" + quote( e.id ) + "," +
+                       std::to_string( e.turns ) + "," + std::to_string( e.intensity ) + "]";
+        }
+        draw_recorder::mark( "layout", settings + ",\"effects\":[" + effects + "]" );
         T.observing = true;
         if( mon.hp ) {
             z->set_hp( *mon.hp );
@@ -1215,7 +1227,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/2" );
+                                  "bn-monsters/3" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -2052,6 +2064,55 @@ std::string damage_json( const damage_instance &d )
     return "[" + out + "]";
 }
 
+// The Arbitrary orders a monster's lifecycle walks (ADR 0007, #41), recorded
+// in its lifecycle unit when its effects are processed: its effects, in the
+// hash order of BN's effects map (`monster::process_effects_internal`,
+// monster.cpp:3898), when it has two or more not removed; and its type's
+// regeneration modifiers, in the order of BN's std::map of them (interned id
+// order, monster.cpp:3910), when the type has two or more.
+using process_effects_fn = void ( * )( monster * );
+process_effects_fn real_process_effects_internal = nullptr;
+void note_lifecycle_orders( const monster &m )
+{
+    if( T.phase != turn_phase::lifecycle || T.lifecycle_current != &m ) {
+        fail( "a " + m.type->id.str() + "'s effects are processed outside its lifecycle unit: not a "
+              "recordable case" );
+    }
+    std::string effects;
+    std::set<std::string> seen;
+    for( const auto &by_type : m.get_effects() ) {
+        for( const auto &on : by_type.second ) {
+            if( on.second.is_removed() ) {
+                continue;
+            }
+            if( !seen.insert( by_type.first.str() ).second ) {
+                fail( "a " + m.type->id.str() + " has " + by_type.first.str() + " on two body parts: not a "
+                      "recordable case" );
+            }
+            effects += std::string( effects.empty() ? "" : "," ) + quote( by_type.first.str() );
+        }
+    }
+    if( seen.size() >= 2 ) {
+        draw_recorder::mark( "order", "\"what\":\"effects\",\"at\":" + xyz( m.abs_pos() ) + ",\"effects\":[" +
+                             effects + "]" );
+    }
+    if( m.type->regeneration_modifiers.size() >= 2 ) {
+        std::string modifiers;
+        for( const auto &modifier : m.type->regeneration_modifiers ) {
+            modifiers += std::string( modifiers.empty() ? "" : "," ) + quote( modifier.first.str() );
+        }
+        draw_recorder::mark( "order", "\"what\":\"regeneration_modifiers\",\"type\":" + quote( m.type->id.str() ) +
+                             ",\"effects\":[" + modifiers + "]" );
+    }
+}
+void wrap_process_effects_internal( monster *self )
+{
+    if( recording() ) {
+        note_lifecycle_orders( *self );
+    }
+    real_process_effects_internal( self );
+}
+
 int wrap_deal_melee_attack( Creature *self, Creature *source, int hitroll )
 {
     foreign_call( "Combat", "Creature::deal_melee_attack", "\"target\":" + creature_ref( self ) + ",\"source\":" +
@@ -2102,6 +2163,7 @@ extern "C" char _ZN8Creature17deal_melee_attackEPS_i[];
 extern "C" char _ZN8Creature14deal_melee_hitEPS_ibRK15damage_instanceR21dealt_damage_instance[];
 extern "C" char _ZN8Creature11deal_damageEPS_6int_idI14body_part_typeERK15damage_instance[];
 extern "C" char _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance[];
+extern "C" char _ZN7monster24process_effects_internalEv[];
 
 namespace
 {
@@ -2154,6 +2216,9 @@ void patch_vtables()
                    &wrap_character_deal_damage, real_character_deal_damage );
     // monster::die is virtual too: the cleanup (Creature_tracker) calls it
     // through the vtable, so its --wrap wrapper goes into the slot as well.
+    // Creature::process_effects calls it through the vtable.
+    patch_virtual( "monster::process_effects_internal", _ZN7monster24process_effects_internalEv,
+                   &wrap_process_effects_internal, real_process_effects_internal );
     die_fn real_die = nullptr;
     patch_virtual( "monster::die", reinterpret_cast<char *>( &__real__ZN7monster3dieEP8Creature ),
                    &__wrap__ZN7monster3dieEP8Creature, real_die );

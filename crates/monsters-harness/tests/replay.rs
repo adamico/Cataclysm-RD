@@ -1,8 +1,10 @@
 //! Replay tests of Monsters (ADR 0004, ADR 0007): each replays every seed
 //! of a recorded layout in `cases/recorded` through Monsters' public
-//! interface. The layout's monsters are placed with `Monster::of_type`,
-//! which draws their starting cooldowns from the case's `placed` units, and
-//! arrive in BN's order; then each recorded turn is one `Monsters::take_turn`
+//! interface. The layout's monsters are placed with `Monster::of_type`, or
+//! `Monster::of_type_with` when the layout sets their hit points and
+//! effects, which draw their starting cooldowns and their effects taking
+//! hold from the case's `placed` units, and arrive in BN's order; then each
+//! recorded turn is one `Monsters::take_turn`
 //! with every Port answered from the case. Per turn the test checks:
 //! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`;
 //! 2. the Observables against the dump's snapshot: every monster's tile,
@@ -75,7 +77,24 @@ mod replay {
             let monster_type = types()
                 .get(&placing.monster_type)
                 .unwrap_or_else(|| panic!("no Content for {:?}", placing.monster_type));
-            monsters.arrive(Monster::of_type(monster_type, placing.tile, dice));
+            let monster = match &placing.settings {
+                None => Monster::of_type(monster_type, placing.tile, dice),
+                Some(settings) => {
+                    assert!(
+                        settings.friendly.is_none() && settings.moves.is_none(),
+                        "the layout sets a monster's friendliness or moves, which Monsters \
+                         can't place with yet: {settings:?}"
+                    );
+                    Monster::of_type_with(
+                        monster_type,
+                        placing.tile,
+                        settings.hit_points,
+                        &settings.effects,
+                        dice,
+                    )
+                }
+            };
+            monsters.arrive(monster);
         }
         dice.replay().end_placing();
         let mut neighbours = CaseNeighbours::of(case);
@@ -206,6 +225,72 @@ mod replay {
     #[test]
     fn zombies_by_water() {
         replay_layout("zombies_by_water", Arrival::Recorded);
+    }
+
+    /// A zombie at 1 hit point that bleeds to death in its lifecycle and one
+    /// that burns to death while it is placed: each dies at a turn's cleanup
+    /// (`death` unit), its death drops rolled through Items, its corpse made
+    /// inside its death effect, `mdeath::normal`, and the death an
+    /// Observable.
+    #[test]
+    fn dying_zombie() {
+        replay_layout("dying_zombie", Arrival::Recorded);
+    }
+
+    /// Zombies bleeding and burning at once: their effects take hold each
+    /// turn in BN's Arbitrary order over them, the fire wears off, and some
+    /// burn and bleed to death.
+    #[test]
+    fn burning_bleeding_zombies() {
+        replay_layout("burning_bleeding_zombies", Arrival::Recorded);
+    }
+
+    /// Hurt sludge crawlers regenerating while they burn and corrode: the
+    /// type's regeneration modifiers apply in BN's Arbitrary order, and a
+    /// fire of intensity 3 makes the rounding follow the order.
+    #[test]
+    fn regenerating_crawlers() {
+        replay_layout("regenerating_crawlers", Arrival::Recorded);
+    }
+
+    /// Zombies harmed by effects whose harm follows their intensity: venom,
+    /// heat that never wears off, blisters, a fire set longer than a fire
+    /// lasts, a bleeding made more intense.
+    #[test]
+    fn venom_and_heat() {
+        replay_layout("venom_and_heat", Arrival::Recorded);
+    }
+
+    /// Sludge crawlers burning and corroding longer than a fire or acid
+    /// lasts, as added once or twice: each effect is cut to its most, so
+    /// the fire's intensity falls and the acid wears off on time.
+    #[test]
+    fn long_fires() {
+        replay_layout("long_fires", Arrival::Recorded);
+    }
+
+    /// Zombies slowed by their effects, one decaying on the hour, one added
+    /// twice and growing.
+    #[test]
+    #[ignore = "Rust draws for a speed modifier that has only a least value (#41 test-writer finding)"]
+    fn slowed_zombies() {
+        replay_layout("slowed_zombies", Arrival::Recorded);
+    }
+
+    /// Monsters of many kinds given effects as they are placed: immune to
+    /// some, given some twice, a fire burning a plant hard.
+    #[test]
+    fn effects_on_kinds() {
+        replay_layout("effects_on_kinds", Arrival::Recorded);
+    }
+
+    /// Fires set on a skeleton, which doesn't burn, and on a fireman, whose
+    /// armour takes all of the burn: BN puts each fire out on a copy of the
+    /// effect as it is added, so it still shows at its intensity.
+    #[test]
+    #[ignore = "Rust puts the fire out on the effect it keeps (#41 test-writer finding)"]
+    fn fires_that_cannot_burn() {
+        replay_layout("fires_that_cannot_burn", Arrival::Recorded);
     }
 
     /// ADR 0004: order between replay units is free. With the monsters

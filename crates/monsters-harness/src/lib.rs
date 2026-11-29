@@ -4,14 +4,16 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/2` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/3` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
 //!    each replay unit's draws by its key, whatever order Rust begins the
 //!    units in, the species orders, and the recorded foreign calls.
 //! 3. Place the layout's monsters: for each of [`Case::placed`],
-//!    `Monster::of_type` with the replay dice (the `placed` unit), then
+//!    `Monster::of_type` with the replay dice (the `placed` unit), or
+//!    `Monster::of_type_with` and its [`Placed::settings`] when the layout
+//!    sets its hit points or effects, then
 //!    `Monsters::arrive`; [`ReplayDice::end_placing`].
 //! 4. A [`CaseNeighbours`] answers every Port from the case. Per recorded
 //!    turn: [`CaseNeighbours::begin_turn`], `Monsters::take_turn` with
@@ -51,11 +53,12 @@ mod stubs;
 mod unit_log;
 
 pub use answers::{
-    CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble, CaseSpecials,
+    CaseFields, CaseItems, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble,
+    CaseSpecials,
 };
 pub use case::{
-    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, Placed, RecordedCall,
-    RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
+    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, LayoutSettings, Placed,
+    RecordedCall, RecordedOrder, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
 };
 pub use content::{RECORDED_MONSTER_CONTENT, content_dir, harness_dir, monster_types};
 pub use dump::{DUMP_FORMAT, HeardSound, SeenDeath, SeenHorde, SeenMonster, Snapshot};
