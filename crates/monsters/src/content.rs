@@ -50,3 +50,7 @@ pub struct DefenceId(pub String);
 /// A Horde's behaviour script, by its **Content** id.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct HordeBehaviourId(pub String);
+
+/// A kind of overmap terrain, by its **Content** id, such as `forest`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct TerrainId(pub String);

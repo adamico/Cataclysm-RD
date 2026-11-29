@@ -1,0 +1,15 @@
+# Hordes stepping onto a submap where other groups stand, recorded over seven
+# moves: once it arrives, each comes after the groups already there (its
+# index on the next move), whether a nemesis Horde (which never moves) or a
+# slow one. A slow Horde before a nemesis one keeps its place while its roll
+# fails.
+ter all t_dirt
+horde -20 0 GROUP_ZOMBIE 3 behaviour=nemesis
+horde -21 0 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-20,0
+horde -21 1 GROUP_ZOMBIE 5 behaviour=city interest=100 target=-20,0
+horde -20 -12 GROUP_ZOMBIE 6 behaviour=roam interest=18 target=-20,-30
+horde -20 -12 GROUP_ZOMBIE 3 behaviour=nemesis
+horde -21 -12 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-20,-12
+horde -30 8 GROUP_ZOMBIE 4 behaviour=roam interest=90 target=-30,9
+horde -30 8 GROUP_ZOMBIE 4 behaviour=roam interest=90 target=-30,9
+turns 901

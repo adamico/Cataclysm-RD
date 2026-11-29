@@ -60,7 +60,7 @@ A death from an attack happens inside the attacker's `act` unit (`monster.cpp:25
 
 A Horde's unit is (turn, `move` or `signal` with the sound's index, overmap, overmap-local submap position, index at that position). The index is counted on a snapshot of the overmap's groups taken when its pass starts, and counts every group at the position: non-hordes, nemesis hordes and empty groups too. Overmap-local positions repeat across overmaps, so the overmap is part of the key.
 
-Hordes move in the Baseline's order, since the order decides which draws go to which Horde: only the Hordes on overmaps near the player (`overmapbuffer.cpp:630-645`), overmap by overmap in order of distance, with ties in the x-then-y order they are collected in (`overmapbuffer.cpp:1649-1681`); within an overmap, by overmap-local position (x, then y, then z: `point.h:241-250`), and at one position in insertion order. A Horde that moves is re-inserted at the end of its new position's groups after the whole overmap has moved (`overmap.cpp:3923-3930`), so it is never visited twice in a pass; one moving onto another existing overmap is handed over once every overmap has moved (`overmapbuffer.cpp:194-219`). Nemesis Hordes and groups that are not hordes are skipped; empty Hordes are not. A loud sound signals the Hordes in range in the same order (`overmap.cpp:4080-4120`), drawing for each. The skeleton still walks every Horde by absolute position; Stage 2 ports the order.
+Hordes move in the Baseline's order, since the order decides which draws go to which Horde: only the Hordes on overmaps near the player (`overmapbuffer.cpp:630-645`), overmap by overmap in order of distance, with ties in the x-then-y order they are collected in (`overmapbuffer.cpp:1649-1681`); within an overmap, by overmap-local position (x, then y, then z: `point.h:241-250`), and at one position in insertion order. A Horde that moves is re-inserted at the end of its new position's groups after the whole overmap has moved (`overmap.cpp:3923-3930`), so it is never visited twice in a pass; one moving onto another existing overmap is handed over once every overmap has moved (`overmapbuffer.cpp:194-219`). Nemesis Hordes and groups that are not hordes are skipped; empty Hordes are not. A loud sound signals the Hordes in range in the same order (`overmap.cpp:4080-4120`), drawing for each. A Horde stands on level 0, but a sound, and so the target it gives, may not: the distance to a sound and the midpoint toward it count the level, as the Baseline's do (`line.h:184-192`, `coordinates.h:823-827`), while the distance to a city does not (`overmap.cpp:3798-3799`) ([#43](https://github.com/adamico/Cataclysm-RD/issues/43)).
 
 ## Arbitrary orders
 
@@ -94,7 +94,7 @@ None. Choosing among equally rated targets is an **Arbitrary order**, above. The
 
 ## Hordes
 
-Monsters owns Hordes, both their state and their movement, in its own store keyed by overmap submap position. This resolves the Tangle of hordes stored on the overmap ([ADR 0002](0002-contexts-by-language.md)). **World generation** hands newly generated groups to Monsters, and the Reality bubble asks Monsters to spawn monsters into a submap as it loads and to take back monsters that leave it. Monsters reaches World generation only through a Port, for the city locations hordes wander toward.
+Monsters owns Hordes, both their state and their movement, in its own store keyed by overmap submap position. This resolves the Tangle of hordes stored on the overmap ([ADR 0002](0002-contexts-by-language.md)). **World generation** hands newly generated groups to Monsters, and the Reality bubble asks Monsters to spawn monsters into a submap as it loads and to take back monsters that leave it. Monsters reaches World generation only through a Port, for the city locations hordes wander toward and the overmap terrain that slows them.
 
 ## Scope of the month 2 gate
 
@@ -118,7 +118,7 @@ Monsters declares twelve Ports in its own language ([ADR 0006](0006-consumer-own
 - **Combat**: a melee attack on a creature, a ranged attack for the gun actor, and **Harm** received.
 - **NPC society**: attitude between a monster faction and an NPC or the player's faction, aggro triggers, pets, bonding, riding and leashing.
 - **Fields**: the fields on a monster's tile acting on it, and emitting a field.
-- **World generation**: city locations, for hordes to wander toward.
+- **World generation**: city locations, for hordes to wander toward, and overmap terrain, which slows them.
 - **Scripting**: the Baseline's Lua hooks on monsters and Hordes: a monster's turn starting, a scripted AI taking the turn, allowing a move, a scripted attitude, a Horde's behaviour choosing its target, and notifications of death, effects added, applied and removed, melee attacks, taming, loading and spawning. Mods' Lua hooks are inside the Baseline, so their calls are part of equivalence. The stub runs no script.
 - **Hand-written specials**, a temporary seam: the special attacks, death effects and defences not yet ported. A stub records each use as a foreign call. It goes away once they are ported.
 - **Pathfinding**, a temporary seam: the routes monsters walk, asked where the Baseline re-plans a path. A stub records each route as a foreign call. It goes away once the pathfinder is ported.

@@ -1,0 +1,22 @@
+# Hordes that reach their target or lose interest, recorded over seven moves:
+# a city Horde in a city wanders about inside it, one that loses interest
+# heads for the nearest city, roaming ones wander close by, one with no
+# behaviour picks one first, and Hordes on a forest, a thick forest and a
+# river move less often.
+ter all t_dirt
+horde 66 70 GROUP_ZOMBIE 5 behaviour=city interest=50 target=66,70
+horde -30 -20 GROUP_ZOMBIE 5 behaviour=city interest=16 target=-40,-20
+horde -15 -30 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-15,-30
+horde -35 25 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-35,25
+horde -25 35 GROUP_ZOMBIE 5 interest=100
+horde -40 -40 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-60,-40
+omt -40 -40 forest
+omt -42 -40 forest
+omt -44 -40 forest
+horde -40 40 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-60,40
+omt -40 40 forest_thick
+omt -42 40 forest_thick
+horde -50 0 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-70,0
+omt -50 0 river_center
+omt -52 0 river_center
+turns 901

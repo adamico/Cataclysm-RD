@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use monsters::{LoadError, MonsterTypes};
+use monsters::{LoadError, MonsterGroups, MonsterTypes};
 
 /// The Content files that define the monster types of the recorded cases:
 /// the species, the special attacks, the effects, and the files of the
@@ -16,6 +16,26 @@ pub const RECORDED_MONSTER_CONTENT: [&str; 10] = [
     "json/monsters/zed_misc.json",
     "json/monsters/mammal.json",
     "json/monsters/zed_soldiers.json",
+];
+
+/// The Content files that define the recorded cases' Horde groups and every
+/// monster type in them, whose speeds make a group's average speed.
+pub const RECORDED_HORDE_CONTENT: [&str; 15] = [
+    "json/species.json",
+    "json/monstergroups/zombies.json",
+    "json/monsters/feral_humans.json",
+    "json/monsters/zed-animal.json",
+    "json/monsters/zed-classic.json",
+    "json/monsters/zed-winged.json",
+    "json/monsters/zed_acid.json",
+    "json/monsters/zed_children.json",
+    "json/monsters/zed_command.json",
+    "json/monsters/zed_electric.json",
+    "json/monsters/zed_medical.json",
+    "json/monsters/zed_misc.json",
+    "json/monsters/zed_skeletal.json",
+    "json/monsters/zed_soldiers.json",
+    "json/monsters/zed_survivor.json",
 ];
 
 /// BN's Content directory (`data/` of the Baseline): `$RD_CONTENT_DIR`,
@@ -35,18 +55,35 @@ pub fn content_dir() -> Option<PathBuf> {
 ///
 /// When there is no Content, a file can't be read, or the types don't load.
 pub fn monster_types(files: &[&str]) -> Result<MonsterTypes, LoadError> {
+    let documents = read_content(files)?;
+    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
+    MonsterTypes::load_json(&documents)
+}
+
+/// The monster groups the Content `files` define, with the monster types
+/// the same files define for their average speeds.
+///
+/// # Errors
+///
+/// As [`monster_types`], and when the groups don't load.
+pub fn monster_groups(files: &[&str]) -> Result<MonsterGroups, LoadError> {
+    let documents = read_content(files)?;
+    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
+    let types = MonsterTypes::load_json(&documents)?;
+    MonsterGroups::load_json(&documents, &types)
+}
+
+fn read_content(files: &[&str]) -> Result<Vec<String>, LoadError> {
     let dir = content_dir().ok_or_else(|| {
         LoadError("no BN Content: set RD_CONTENT_DIR to the Baseline's data/ directory".to_owned())
     })?;
-    let documents = files
+    files
         .iter()
         .map(|file| {
             std::fs::read_to_string(dir.join(file))
                 .map_err(|error| LoadError(format!("{}: {error}", dir.join(file).display())))
         })
-        .collect::<Result<Vec<String>, LoadError>>()?;
-    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
-    MonsterTypes::load_json(&documents)
+        .collect::<Result<Vec<String>, LoadError>>()
 }
 
 /// This crate's directory, which holds `cases/`.

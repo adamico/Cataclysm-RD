@@ -3,12 +3,12 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Corpse, FieldOutcome, Fields, HandWrittenSpecials, Items, Light, MapFlag, Neighbours,
-    Perception, RealityBubble, Scent, TrapFacts, TrapOutcome,
+    City, Corpse, FieldOutcome, Fields, HandWrittenSpecials, Items, Light, MapFlag, Neighbours,
+    Perception, RealityBubble, Scent, TrapFacts, TrapOutcome, WorldGeneration,
 };
 use monsters::{
     CharacterId, Creature, DeathEffectId, DefenceId, EmitId, ItemGroupId, ItemTypeId,
-    MonsterTypeId, ScentTypeId, SpecialAttackId, SubmapPosition, Tile, Turns,
+    MonsterTypeId, ScentTypeId, SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_combat_stub::StubCombat;
@@ -17,10 +17,12 @@ use monsters_npc_society_stub::StubNpcSociety;
 use monsters_pathfinding_stub::StubPathfinding;
 use monsters_scripting_stub::StubScripting;
 use monsters_world_generation_stub::StubWorldGeneration;
+use serde_json::Value;
 
-use crate::case::{Case, Definition, RecordedCall};
+use crate::case::{Case, Definition, Event, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, RecordedCall};
 
 const NO_FURNITURE: &str = "f_null";
+const TERRAIN_READ: &str = "overmap::ter";
 
 fn flag_name(flag: MapFlag) -> &'static str {
     match flag {
@@ -556,6 +558,83 @@ impl HandWrittenSpecials for CaseSpecials {
         dice: &mut dyn Dice,
     ) {
         dice.foreign(&special_name("mdefense", &defence.0));
+    }
+}
+
+/// World generation as the case records it: the cities of each overmap
+/// near the player (`city` marks), in World generation's order, and the
+/// overmap terrain under each Horde BN moved, read before its move roll
+/// (`overmap::ter` reads).
+#[derive(Clone, Debug, Default)]
+pub struct CaseWorldGeneration {
+    /// Every recorded city.
+    pub cities: Vec<City>,
+    /// The overmap terrain BN read, by overmap tile (absolute, in overmap
+    /// tiles of two submaps).
+    pub terrain: HashMap<(i32, i32), String>,
+}
+
+impl CaseWorldGeneration {
+    /// The World generation `case` recorded.
+    pub fn of(case: &Case) -> Self {
+        let mut terrain = HashMap::new();
+        for unit in &case.units {
+            for event in &unit.events {
+                let Event::Call(call) = event else {
+                    continue;
+                };
+                if call.function != TERRAIN_READ {
+                    continue;
+                }
+                let at = call.input_tile("at");
+                let read = call.inputs.get("r").and_then(Value::as_str);
+                if let (Some(at), Some(read)) = (at, read) {
+                    terrain.insert(overmap_tile_of(at.x, at.y), read.to_owned());
+                }
+            }
+        }
+        Self {
+            cities: case.cities.clone(),
+            terrain,
+        }
+    }
+}
+
+fn overmap_of(position: SubmapPosition) -> (i32, i32) {
+    (
+        position.x.div_euclid(OVERMAP_SUBMAPS),
+        position.y.div_euclid(OVERMAP_SUBMAPS),
+    )
+}
+
+fn overmap_tile_of(x: i32, y: i32) -> (i32, i32) {
+    (
+        x.div_euclid(OVERMAP_TILE_SUBMAPS),
+        y.div_euclid(OVERMAP_TILE_SUBMAPS),
+    )
+}
+
+impl WorldGeneration for CaseWorldGeneration {
+    fn cities(&self, on: SubmapPosition) -> Vec<City> {
+        self.cities
+            .iter()
+            .filter(|city| overmap_of(city.centre) == overmap_of(on))
+            .copied()
+            .collect()
+    }
+
+    /// # Panics
+    ///
+    /// When BN never read the terrain of the overmap tile `at` lies in.
+    fn terrain(&self, at: SubmapPosition) -> TerrainId {
+        let tile = overmap_tile_of(at.x, at.y);
+        TerrainId(self.terrain.get(&tile).cloned().unwrap_or_else(|| {
+            panic!(
+                "replay mismatch: Rust read the overmap terrain under submap ({},{},{}), \
+                 which BN never read",
+                at.x, at.y, at.z
+            )
+        }))
     }
 }
 

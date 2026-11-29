@@ -11,10 +11,12 @@
 //! the traits in [`ports`] (ADR 0006).
 //!
 //! A monster's facts come from its [`MonsterType`], loaded from **Content**
-//! into [`MonsterTypes`]. Ported so far: a lone monster with nothing to
-//! chase, wandering where it stands; its effects taking hold and wearing
-//! off, and its regeneration; and its death, outside an attack, at a turn's
-//! cleanup. Attitude reads as hostile until its rule is ported.
+//! into [`MonsterTypes`], and a Horde's from its [`MonsterGroup`], in
+//! [`MonsterGroups`]. Ported so far: a lone monster with nothing to chase,
+//! wandering where it stands; its effects taking hold and wearing off, and
+//! its regeneration; its death, outside an attack, at a turn's cleanup; and
+//! Hordes moving and answering loud sounds. Attitude reads as hostile until
+//! its rule is ported.
 
 mod content;
 mod creature;
@@ -22,12 +24,15 @@ mod death;
 mod effect_type;
 mod effects;
 mod horde;
+mod horde_rules;
 mod monster;
+mod monster_group;
 mod monster_type;
 mod observables;
 mod phases;
 pub mod ports;
 mod position;
+mod quirks;
 mod replay_unit;
 mod rules;
 mod store;
@@ -35,10 +40,12 @@ mod store;
 pub use content::{
     DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
     ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId, ScentTypeId, SpecialAttackId,
+    TerrainId,
 };
 pub use creature::{CharacterId, Creature};
 pub use horde::Horde;
 pub use monster::{Attitude, Effect, Facing, Monster};
+pub use monster_group::{MonsterGroup, MonsterGroups};
 pub use monster_type::{LoadError, MonsterType, MonsterTypes};
 pub use observables::{
     Death, EffectIntensity, HordeObservable, MonsterMessage, MonsterObservable, Observables, Sound,

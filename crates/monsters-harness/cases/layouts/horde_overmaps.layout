@@ -1,0 +1,16 @@
+# The player near the corner of four overmaps, recorded over seven moves:
+# the Hordes on each move overmap by overmap, the nearest first; a Horde
+# crossing onto the overmap to the west comes after the groups there once
+# every overmap has moved, an empty one there being gone by then; and late
+# on, a loud sound signals the Hordes on all four overmaps.
+origin 5 5
+ter all t_dirt
+horde -15 -10 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-15,-10
+horde -10 -15 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-10,-15
+horde -14 -14 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-14,-14
+horde -8 8 GROUP_ZOMBIE 5 behaviour=roam interest=100 target=-8,8
+horde -10 5 GROUP_ZOMBIE 6 behaviour=roam interest=100 target=-30,5
+horde -11 5 GROUP_ZOMBIE 3 behaviour=nemesis
+horde -11 5 GROUP_ZOMBIE 0 behaviour=roam interest=50 target=-20,5
+sound 4400 -60 0 140 combat a loud explosion
+turns 901

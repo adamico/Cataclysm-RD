@@ -20,12 +20,15 @@ crate monsters
     struct MonsterTypeId
     struct ScentTypeId
     struct SpecialAttackId
+    struct TerrainId
   mod creature (private)
     struct CharacterId
     enum Creature
   mod horde (private)
     struct Horde
+      fn heading_for
       fn new
+      fn with_behaviour
   mod monster (private)
     enum Attitude
     struct Effect
@@ -34,6 +37,11 @@ crate monsters
       fn new
       fn of_type
       fn of_type_with
+  mod monster_group (private)
+    struct MonsterGroup
+    struct MonsterGroups
+      fn get
+      fn load_json
   mod monster_type (private)
     struct LoadError
     struct MonsterType
@@ -203,7 +211,8 @@ pub trait Fields {
 }
 
 pub trait WorldGeneration {
-    fn nearest_city(&self, from: SubmapPosition) -> Option<City>;
+    fn cities(&self, on: SubmapPosition) -> Vec<City>;
+    fn terrain(&self, at: SubmapPosition) -> TerrainId;
 }
 
 pub trait Scripting {
