@@ -31,6 +31,6 @@ Result: `cargo xtask new-survivors mutants.out` matches an in-diff run's survivo
 | kind of work | human hours | agent wall clock | tokens (harness) | what                                                             |
 | ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------- |
 | harness      | 0           | about 6 min      | 127,330          | the `new-survivors` task test-first, CI step, role and gate docs |
-| harness      | 0           |                  |                  | merging into the integration branch and re-running the checks    |
+| harness      | 0           | about 2 min      | 52,904           | merging into the integration branch and re-running the checks    |
 
-The session ran from about 13:30 to about 13:50 CET on 2026-11-29, agent-only.
+The implementer ran for about 6 min from about 13:45 CET on 2026-11-29, agent-only.
