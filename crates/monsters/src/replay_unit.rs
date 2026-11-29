@@ -55,26 +55,41 @@ impl fmt::Display for ReplayUnit {
     }
 }
 
-/// A Horde's replay unit: one Horde's move. Several Hordes can stand at one
-/// position, so it is keyed by its index among them too.
+/// A Horde's replay unit (ADR 0007): one Horde's move, or one Horde
+/// answering a loud sound. Several groups can stand at one position, so it
+/// is keyed by its index among every group there when its overmap's pass
+/// began.
 ///
-/// Its text is the key: `turn <turn> horde (x,y,z) index <index>`.
+/// Its text is the key, with the overmap and the submap on that overmap
+/// worked out from the position:
+/// `turn <turn> horde move overmap (x,y) submap (x,y,z) index <index>`, or
+/// `turn <turn> horde signal sound <sound> overmap (x,y) submap (x,y,z) index <index>`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct HordeUnit {
     /// The turn, counted from the start of the game.
     pub turn: Turns,
-    /// The Horde's overmap position.
+    /// For a Horde answering a loud sound, the sound's index among the
+    /// turn's sounds; none for a Horde's move.
+    pub sound: Option<usize>,
+    /// The Horde's position, in absolute submaps.
     pub position: SubmapPosition,
-    /// Its index among the Hordes at that position.
+    /// Its index among the groups at that position.
     pub index: usize,
 }
 
 impl fmt::Display for HordeUnit {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "turn {} horde ", self.turn)?;
+        match self.sound {
+            None => formatter.write_str("move")?,
+            Some(sound) => write!(formatter, "signal sound {sound}")?,
+        }
+        let overmap = self.position.overmap();
+        let on_overmap = self.position.on_overmap();
         write!(
             formatter,
-            "turn {} horde ({},{},{}) index {}",
-            self.turn, self.position.x, self.position.y, self.position.z, self.index
+            " overmap ({},{}) submap ({},{},{}) index {}",
+            overmap.x, overmap.y, on_overmap.x, on_overmap.y, on_overmap.z, self.index
         )
     }
 }

@@ -331,7 +331,8 @@ bool called_from( void *ret_addr, const char *function_prefix )
 // centred on them: bubble tile BUB0 + (x, y). Horde positions are submaps
 // from the player's submap.
 tripoint_bub_ms BUB0{ 66, 66, 0 };
-const point_abs_sm BUBBLE_ORIGIN{ 175, 175 };
+// The bubble's north-west submap; a layout's `origin` moves it.
+point_abs_sm BUBBLE_ORIGIN{ 175, 175 };
 
 struct layout {
     int clock = 3600;
@@ -363,6 +364,7 @@ struct layout {
         int turn;
         int x;
         int y;
+        int z = 0;
         int volume;
         std::string category;
         std::string description;
@@ -379,6 +381,9 @@ struct layout {
         std::vector<std::string> members;
     };
     std::vector<horde> hordes;
+    // Overmap terrain set on the overmap tile holding a submap from the
+    // player's (x, y: submaps).
+    std::vector<cell> omts;
     bool wander_spawns = false;
 };
 
@@ -459,7 +464,16 @@ layout read_layout( const std::string &path )
             L.mons.push_back( m );
         } else if( kw == "sound" ) {
             layout::sound s;
-            ss >> s.turn >> s.x >> s.y >> s.volume >> s.category;
+            ss >> s.turn >> s.x >> s.y;
+            // An optional z=<n> after the tile: the sound's level (default 0).
+            std::string volume;
+            ss >> volume;
+            if( volume.rfind( "z=", 0 ) == 0 ) {
+                s.z = std::stoi( volume.substr( 2 ) );
+                ss >> volume;
+            }
+            s.volume = std::stoi( volume );
+            ss >> s.category;
             std::getline( ss, s.description );
             s.description.erase( 0, s.description.find_first_not_of( ' ' ) );
             L.sounds.push_back( s );
@@ -483,6 +497,15 @@ layout read_layout( const std::string &path )
                 }
             }
             L.hordes.push_back( h );
+        } else if( kw == "omt" ) {
+            layout::cell c;
+            ss >> c.x >> c.y >> c.id;
+            L.omts.push_back( c );
+        } else if( kw == "origin" ) {
+            int x = 0;
+            int y = 0;
+            ss >> x >> y;
+            BUBBLE_ORIGIN = point_abs_sm( x, y );
         } else if( kw == "wander_spawns" ) {
             L.wander_spawns = true;
         } else {
@@ -666,6 +689,8 @@ void check_budget()
 // Horde's unit at the draw that opens a Horde's turn, told by its call site.
 struct horde_visit {
     std::string key;
+    overmap *om = nullptr;
+    tripoint_om_sm local;
 };
 struct horde_pass {
     bool active = false;
@@ -731,6 +756,12 @@ void horde_draw_hook( uintptr_t pc, const char *fn )
                 open_next_horde();
             }
             H.state = 'd';
+            // The move roll's chance comes from the overmap terrain under
+            // the Horde (World generation's), read just before it.
+            const horde_visit &v = H.visits[H.next - 1];
+            draw_recorder::mark( "call", "\"port\":\"WorldGeneration\",\"fn\":\"overmap::ter\",\"at\":" +
+                                 xyz( project_combine( v.om->pos(), v.local ) ) + ",\"r\":" +
+                                 quote( v.om->ter( project_to<coords::omt>( v.local ) ).id().str() ) );
         } else if( helper == "rng" && f.line == 3907 && H.state == 'd' ) {
             // the move roll's interest and speed draws
         } else {
@@ -1003,6 +1034,10 @@ void lay_out( const layout &L )
         overmap &om = buffer.get( project_to<coords::om>( at.xy() ) );
         ( om.*get( add_mon_group_tag() ) )( mg );
     }
+    for( const auto &c : L.omts ) {
+        const tripoint_abs_sm at = origin_sm + tripoint( c.x, c.y, 0 );
+        buffer.ter_set( project_to<coords::omt>( at ), oter_id( c.id ) );
+    }
     // Nothing but the layout's monsters: no spawn points left in the bubble's
     // submaps, at any level, and no monster from making the overmap.
     for( const tripoint_bub_sm &gp : ( m.*get( bubble_submaps_tag() ) )() ) {
@@ -1136,7 +1171,7 @@ void one_turn( const layout &L, bool record )
         }
         sound_event e;
         e.volume = static_cast<short>( s.volume );
-        e.origin = BUB0 + point( s.x, s.y );
+        e.origin = BUB0 + tripoint( s.x, s.y, s.z );
         e.category = sound_category( s.category );
         e.description = s.description;
         sounds::sound( e );
@@ -1215,7 +1250,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/2" );
+                                  "bn-monsters/3" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -1542,7 +1577,7 @@ extern "C" void __wrap__ZN7overmap11move_hordesEv( overmap *self )
         if( !mg.horde || mg.horde_behaviour == "nemesis" ) {
             continue;
         }
-        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"move\"" ) } );
+        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"move\"" ), self, entry.first } );
     }
     // Monsters joining a Horde join in the hash order of the despawned
     // monsters (an Arbitrary order, ADR 0007).
@@ -1602,7 +1637,8 @@ extern "C" void __wrap__ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripo
         if( !mg.horde || mg.horde_behaviour == "nemesis" || sig_power < rl_dist( p, mg.abs_pos ) ) {
             continue;
         }
-        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"signal\",\"sound\":" + source ) } );
+        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"signal\",\"sound\":" + source ),
+                              self, entry.first } );
     }
     draw_recorder::mark( "signal", "\"at\":" + xyz( p ) + ",\"power\":" + std::to_string( sig_power ) + ",\"sound\":" +
                          source );

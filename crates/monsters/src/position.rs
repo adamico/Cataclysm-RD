@@ -3,6 +3,13 @@
 pub type Turns = i32;
 
 pub(crate) const SUBMAP_WIDTH: i32 = 12;
+pub(crate) const OVERMAP_WIDTH_IN_SUBMAPS: i32 = 360;
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct OvermapPosition {
+    pub(crate) x: i32,
+    pub(crate) y: i32,
+}
 
 /// A tile, in absolute map squares. A tile holds at most one monster, so a
 /// monster is known by its tile.
@@ -37,4 +44,21 @@ pub struct SubmapPosition {
     pub y: i32,
     /// Levels up.
     pub z: i32,
+}
+
+impl SubmapPosition {
+    pub(crate) fn overmap(self) -> OvermapPosition {
+        OvermapPosition {
+            x: self.x.div_euclid(OVERMAP_WIDTH_IN_SUBMAPS),
+            y: self.y.div_euclid(OVERMAP_WIDTH_IN_SUBMAPS),
+        }
+    }
+
+    pub(crate) fn on_overmap(self) -> Self {
+        Self {
+            x: self.x.rem_euclid(OVERMAP_WIDTH_IN_SUBMAPS),
+            y: self.y.rem_euclid(OVERMAP_WIDTH_IN_SUBMAPS),
+            z: self.z,
+        }
+    }
 }

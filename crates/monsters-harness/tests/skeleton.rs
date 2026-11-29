@@ -4,7 +4,8 @@
 
 use dice::{BaselineDice, SplitMix64};
 use monsters::{
-    Horde, Monster, MonsterGroupId, MonsterTypeId, MonsterTypes, Monsters, SubmapPosition, Tile,
+    Horde, Monster, MonsterGroupId, MonsterGroups, MonsterTypeId, MonsterTypes, Monsters,
+    SubmapPosition, Tile,
 };
 use monsters_harness::{StubbedNeighbours, UnitLog};
 use monsters_scripting_stub::ScriptingCall;
@@ -120,20 +121,27 @@ fn moving_the_hordes_starts_one_unit_per_horde_keyed_by_position_and_index() {
             10,
         ));
     }
-    let stubs = StubbedNeighbours::default();
+    let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));
     let mut dice = UnitLog::new(&mut engine);
 
-    monsters.move_hordes(900, &stubs.world_generation, &mut dice);
+    monsters.move_hordes(
+        900,
+        SubmapPosition { x: 0, y: 0, z: 0 },
+        &MonsterGroups::default(),
+        &stubs.world_generation,
+        &mut stubs.scripting,
+        &mut dice,
+    );
 
     let mut units = dice.units;
     units.sort();
     assert_eq!(
         units,
         vec![
-            "turn 900 horde (-2,9,0) index 0",
-            "turn 900 horde (5,5,0) index 0",
-            "turn 900 horde (5,5,0) index 1",
+            "turn 900 horde move overmap (-1,0) submap (358,9,0) index 0",
+            "turn 900 horde move overmap (0,0) submap (5,5,0) index 0",
+            "turn 900 horde move overmap (0,0) submap (5,5,0) index 1",
         ]
     );
 }

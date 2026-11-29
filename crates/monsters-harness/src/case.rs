@@ -2,11 +2,15 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::Path;
 
-use monsters::{MonsterTypeId, Tile, Turns};
+use monsters::ports::City;
+use monsters::{MonsterTypeId, SubmapPosition, Tile, Turns};
 use serde_json::{Map, Value};
 
+pub(crate) const OVERMAP_SUBMAPS: i32 = 360;
+pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
+
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/2";
+pub const CASE_FORMAT: &str = "bn-monsters/3";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -160,13 +164,49 @@ pub struct RecordedUnit {
     pub events: Vec<Event>,
 }
 
-/// A recorded Monsters case, `bn-monsters/2`.
+/// A loud sound signalling the Hordes (`signal` marks): one per sound,
+/// however many overmaps BN signalled it on.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct RecordedSignal {
+    /// The turn it was heard on.
+    pub turn: Turns,
+    /// Where it comes from, in absolute submaps.
+    pub at: SubmapPosition,
+    /// How far it reaches, in submaps.
+    pub power: i32,
+    /// Its index among the turn's sounds; `None` for a signal from outside
+    /// them (`"other"`), which has no Horde key.
+    pub sound: Option<usize>,
+}
+
+/// One pass over the Hordes, in the order BN made them.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum HordePass {
+    /// The Hordes move (`move_hordes` mark) on this turn.
+    Move(Turns),
+    /// A loud sound signals them.
+    Signal(RecordedSignal),
+}
+
+impl HordePass {
+    /// The turn it happens on.
+    pub fn turn(&self) -> Turns {
+        match self {
+            Self::Move(turn) => *turn,
+            Self::Signal(signal) => signal.turn,
+        }
+    }
+}
+
+/// A recorded Monsters case, `bn-monsters/3`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
     pub name: String,
     /// The seed.
     pub seed: u64,
+    /// The layout file it was recorded from (`horde_moves.layout`).
+    pub layout: String,
     /// The first recorded turn.
     pub start_turn: Turns,
     /// How many turns it recorded.
@@ -187,6 +227,12 @@ pub struct Case {
     pub species_orders: BTreeMap<String, Vec<String>>,
     /// Every replay unit, in the order BN ran them.
     pub units: Vec<RecordedUnit>,
+    /// The cities of the overmaps near the player (`city` marks), each
+    /// centred on the north-west submap of its central overmap tile, in
+    /// World generation's order.
+    pub cities: Vec<City>,
+    /// The Hordes' moves and signals, in BN's order.
+    pub horde_passes: Vec<HordePass>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -227,7 +273,37 @@ fn integer(line: &Value, name: &str) -> Option<i32> {
         .and_then(|value| i32::try_from(value).ok())
 }
 
+fn pair_of(value: &Value) -> Option<(i32, i32)> {
+    let coordinates = value.as_array()?;
+    let coordinate = |index: usize| {
+        coordinates
+            .get(index)
+            .and_then(Value::as_i64)
+            .and_then(|number| i32::try_from(number).ok())
+    };
+    Some((coordinate(0)?, coordinate(1)?))
+}
+
+fn horde_key(line: &Value, kind: &str) -> Option<String> {
+    let turn = integer(line, "turn")?;
+    let what = match kind {
+        "move" => "move".to_owned(),
+        "signal" => format!("signal sound {}", line.get("sound")?.as_u64()?),
+        _ => return None,
+    };
+    let (overmap_x, overmap_y) = pair_of(line.get("overmap")?)?;
+    let submap = tile_of(line.get("submap")?)?;
+    let index = integer(line, "index")?;
+    Some(format!(
+        "turn {turn} horde {what} overmap ({overmap_x},{overmap_y}) submap {} index {index}",
+        tile_text(submap)
+    ))
+}
+
 fn unit_key(line: &Value) -> Option<String> {
+    if let Some(kind) = line.get("horde").and_then(Value::as_str) {
+        return horde_key(line, kind);
+    }
     if let Some(at) = line.get("placed") {
         return Some(format!("placed tile {}", tile_text(tile_of(at)?)));
     }
@@ -307,6 +383,7 @@ impl Reader {
             )));
         }
         self.case.name = text(line, "case").unwrap_or_default();
+        self.case.layout = text(line, "layout").unwrap_or_default();
         self.case.seed = line.get("seed").and_then(Value::as_u64).unwrap_or(0);
         self.case.start_turn = integer(line, "start_turn").unwrap_or(0);
         self.case.turns = integer(line, "turns").unwrap_or(0);
@@ -432,6 +509,13 @@ impl Reader {
             }
             "call" => self.read_call(line),
             "ret" => self.read_ret(line)?,
+            "city" => self.read_city(line),
+            "move_hordes" => {
+                if let Some(turn) = integer(line, "turn") {
+                    self.case.horde_passes.push(HordePass::Move(turn));
+                }
+            }
+            "signal" => self.read_signal(line),
             _ => {}
         }
         Ok(())
@@ -463,6 +547,49 @@ impl Reader {
                 avoidance: integer(line, "avoidance").unwrap_or(0),
             }),
         });
+    }
+
+    fn read_city(&mut self, line: &Value) {
+        let overmap = line.get("overmap").and_then(pair_of);
+        let tile = line.get("omt").and_then(pair_of);
+        if let (Some((overmap_x, overmap_y)), Some((tile_x, tile_y))) = (overmap, tile) {
+            self.case.cities.push(City {
+                centre: SubmapPosition {
+                    x: overmap_x * OVERMAP_SUBMAPS + tile_x * OVERMAP_TILE_SUBMAPS,
+                    y: overmap_y * OVERMAP_SUBMAPS + tile_y * OVERMAP_TILE_SUBMAPS,
+                    z: 0,
+                },
+                size: integer(line, "size").unwrap_or(0),
+            });
+        }
+    }
+
+    fn read_signal(&mut self, line: &Value) {
+        let (Some(turn), Some(at)) = (
+            self.case
+                .recorded_turns
+                .last()
+                .map(|recorded| recorded.turn),
+            line.get("at").and_then(tile_of),
+        ) else {
+            return;
+        };
+        let signal = RecordedSignal {
+            turn,
+            at: SubmapPosition {
+                x: at.x,
+                y: at.y,
+                z: at.z,
+            },
+            power: integer(line, "power").unwrap_or(0),
+            sound: line
+                .get("sound")
+                .and_then(Value::as_u64)
+                .and_then(|sound| usize::try_from(sound).ok()),
+        };
+        if self.case.horde_passes.last() != Some(&HordePass::Signal(signal)) {
+            self.case.horde_passes.push(HordePass::Signal(signal));
+        }
     }
 
     fn read_spawned(&mut self, line: &Value) {
