@@ -1,0 +1,27 @@
+{
+  "outcomes": [
+    { "scenario": "Baseline", "summary": "Success" },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:8:25: replace - with / in decay",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "decay" }
+        }
+      },
+      "summary": "Timeout"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:15: replace > with >= in spread_fire",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": { "function_name": "spread_fire" }
+        }
+      },
+      "summary": "MissedMutant"
+    }
+  ]
+}

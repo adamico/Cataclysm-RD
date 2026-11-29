@@ -26,6 +26,11 @@
 //!   `Cargo.toml`, and stubbed
 //!   rules from the traits in its `ports` module and the crates that
 //!   implement them.
+//! - `new-survivors` matches an in-diff run's survivors to the last full run
+//!   by file and mutant description (rule and mutated expression), not by
+//!   line, because a change that touches a line brings its old survivors into
+//!   the diff. The last full run is the survivor list in each context's
+//!   committed `COVERAGE.md`; each listed survivor answers for one in the diff.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write as _;
@@ -72,6 +77,7 @@ usage: cargo xtask <task>
   clippy-config        rewrite each crate's generated clippy.toml
   interface            rewrite each library's INTERFACE.md
   coverage <dir>       write each context's COVERAGE.md from a `cargo mutants` output dir
+  new-survivors <dir>  fail on survivors of an in-diff `cargo mutants` run that the last full run (COVERAGE.md) lacks
 ";
 
 type Outcome = Result<(), String>;
@@ -94,6 +100,12 @@ fn main() -> ExitCode {
             Some(dir) => with_metadata(|metadata| oracle::coverage(metadata, Path::new(&dir))),
             None => Err(format!(
                 "coverage needs a `cargo mutants` output dir\n\n{HELP}"
+            )),
+        },
+        "new-survivors" => match env::args().nth(2) {
+            Some(dir) => with_metadata(|metadata| oracle::new_survivors(metadata, Path::new(&dir))),
+            None => Err(format!(
+                "new-survivors needs an in-diff `cargo mutants` output dir\n\n{HELP}"
             )),
         },
         "clippy-config" => with_metadata(|metadata| clippy_config(metadata, Mode::Write)),

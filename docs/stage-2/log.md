@@ -23,3 +23,13 @@ Result: `rd-checks --roles` fails every commit without an `Agent-Role` trailer o
 | ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------- |
 | harness      | 0           | about 5 min      | 84,757           | test-first change to `rd-checks`, CI step, roles.md, the log  |
 | harness      | 0           | about 1 min      | 48,848           | merging into the integration branch and re-running the checks |
+
+## #33 Block the in-diff mutation gate only on new survivors
+
+Result: `cargo xtask new-survivors mutants.out` matches an in-diff run's survivors to the last full run, the survivor list in each context's committed `COVERAGE.md`, by file and mutant description (rule and mutated expression) instead of line. A match is a known gap and is listed; a survivor without one fails. Tested on a rename that moves an old survivor to a new line and column. CI's pull request step, the test-writer, the reviewer, `roles.md` and `crates/README.md` use it.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                             |
+| ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------- |
+| harness      | 0           | about 20 min     |                  | the `new-survivors` task test-first, CI step, role and gate docs |
+
+The session ran from about 13:30 to about 13:50 CET on 2026-11-29, agent-only.
