@@ -63,6 +63,7 @@ Result: on an idle machine the Benchmark save runs at 18.8 turns/s (stdev 1.4%) 
 
 | kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                               |
 | ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| profiling    | 0           | about 8 min      |                  | rebuilding `turn_bench`, one `profile.sh` (5 seeds x 500 turns and a re-run) with the load sampled every 5 s, docs |
+| profiling    | 0           | about 8 min      | 83,545           | rebuilding `turn_bench`, one `profile.sh` (5 seeds x 500 turns and a re-run) with the load sampled every 5 s, docs |
+| harness      | 0           | about 1 min      | 48,657           | merging into the integration branch and re-running the checks                                                      |
 
 The implementer ran from about 15:17 to 15:25 CET on 2026-11-29, agent only; the profile run took 4 min (15:18:29 to 15:22:35). The 1-minute load average was 0.52 just before it and 0.5 to 1.3 during it, the run's own thread included; no other agent ran.
