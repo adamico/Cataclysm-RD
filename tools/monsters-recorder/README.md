@@ -10,7 +10,7 @@
 
 Single-threaded, with monster level of detail off (ADR 0007, "Reference build settings"). The player doesn't act; no NPC is placed. The layout's monsters are placed once the case is open, each in a `placed` unit, so the draws BN makes placing a monster (its special attacks' starting cooldowns) are in the case, and each monster type's species order is recorded before its monsters first move ([#38](https://github.com/adamico/Cataclysm-RD/issues/38)).
 
-Each draw is filed under its replay unit, each Arbitrary order is recorded in the unit that walks it, and each call out of Monsters is a foreign call on one of its twelve Ports: [CASE_FORMAT.md](CASE_FORMAT.md) (`bn-monsters/2`). The Observables after every turn go to the dump: [DUMP_FORMAT.md](DUMP_FORMAT.md).
+Each draw is filed under its replay unit, each Arbitrary order is recorded in the unit that walks it, and each call out of Monsters is a foreign call on one of its twelve Ports: [CASE_FORMAT.md](CASE_FORMAT.md) (`bn-monsters/3`). The Observables after every turn go to the dump: [DUMP_FORMAT.md](DUMP_FORMAT.md).
 
 The recorder asserts ADR 0007's three conditions for a recordable case, and aborts (exit 3) with the reason otherwise: the action budget can't cut (no more monsters than the budget, newborns included), no Horde is stranded on an overmap it isn't on, and monsters spawn only into the main map. It also aborts when Lua's turn-start hooks are registered, when a Horde pass draws from a source line it doesn't know, and when a monster hears a sound that isn't in the turn's sounds.
 

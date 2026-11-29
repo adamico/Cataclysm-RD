@@ -4,7 +4,7 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/2` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/3` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
@@ -18,6 +18,9 @@
 //!    [`CaseNeighbours::neighbours`], [`ReplayDice::end_turn`] and
 //!    [`CaseNeighbours::end_turn`], then compare [`Snapshot::of`] the
 //!    Observables with the dump's snapshot. [`ReplayDice::finish`] at the end.
+//!    Before each `take_turn`, push [`Case::sounds_in_turn`] into
+//!    `Monsters::hear_sound`, in order: the `hear` units, keyed
+//!    `turn T tile (x,y,z) hear sound N`, are served like any other.
 //!
 //! Monster types load from [`RECORDED_MONSTER_CONTENT`]; a layout with a
 //! type from another file adds the file there.
@@ -51,11 +54,12 @@ mod stubs;
 mod unit_log;
 
 pub use answers::{
-    CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble, CaseSpecials,
+    CaseCombat, CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble,
+    CaseSpecials,
 };
 pub use case::{
     Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, Placed, RecordedCall,
-    RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
+    RecordedSound, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
 };
 pub use content::{RECORDED_MONSTER_CONTENT, content_dir, harness_dir, monster_types};
 pub use dump::{DUMP_FORMAT, HeardSound, SeenDeath, SeenHorde, SeenMonster, Snapshot};

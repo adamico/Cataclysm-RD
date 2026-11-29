@@ -7,6 +7,7 @@ Lists every `pub` item at the module where it is defined. Modules marked
 ```text
 crate monsters_harness
   mod answers (private)
+    struct CaseCombat
     struct CaseFields
     struct CaseLight
     struct CaseNeighbours
@@ -25,6 +26,7 @@ crate monsters_harness
       fn load
       fn parse
       fn player_at
+      fn sounds_in_turn
     struct CaseError
     struct Definition
     struct Draw
@@ -33,6 +35,7 @@ crate monsters_harness
     struct RecordedCall
       fn draws_inside
       fn input_tile
+    struct RecordedSound
     struct RecordedTile
     struct RecordedTrap
     struct RecordedTurn

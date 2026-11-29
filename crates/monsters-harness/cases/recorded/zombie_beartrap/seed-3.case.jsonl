@@ -1,4 +1,4 @@
-{"k":"header","format":"bn-monsters/2","baseline":"e7b4976","case":"zombie_beartrap","seed":3,"turns":20,"layout":"zombie_beartrap.layout","start_turn":3600}
+{"k":"header","format":"bn-monsters/3","baseline":"e7b4976","case":"zombie_beartrap","seed":3,"turns":20,"layout":"zombie_beartrap.layout","start_turn":3600}
 {"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
 {"k":"mark","before":0,"label":"area","origin":[2166,2166,0],"default_ter":"t_dirt","bubble":[[2100,2100,0],[2231,2231,0]]}
@@ -39,8 +39,8 @@
 {"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":3.700000047683716,"pc":"0x3821441","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
 {"k":"unit","before":3,"u":5,"turn":3600,"monster":[2172,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":3,"label":"call","port":"Perception","fn":"scent_map::get","at":[2172,2166,0],"r":0,"pc":"0x4205514","u":5,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
-{"k":"mark","before":3,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"pc":"0x4206424","u":5,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":3,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":5}
+{"k":"mark","before":3,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"moves":140,"pc":"0x4206424","u":5,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":3,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":140,"u":5}
 {"k":"draw","i":4,"d":1,"fn":"rng","args":[0,9],"r":0,"u":5}
 {"k":"draw","i":3,"d":0,"fn":"one_in","args":[10],"r":true,"pc":"0x4207eaf","u":5,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":5,"d":0,"fn":"rng","args":[0,7],"r":3,"pc":"0x4208438","u":5,"src":"src/rng.h:185 (monster::stumble)"}
@@ -60,8 +60,8 @@
 {"k":"mark","before":9,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":3.700000047683716,"pc":"0x3821441","u":6,"src":"src/creature.cpp:485 (Creature::sees)"}
 {"k":"mark","before":9,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"zombie","r":2,"pc":"0x4202ab7","u":6,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"mark","before":9,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2166,0],"r":0,"pc":"0x4205514","u":6,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
-{"k":"mark","before":9,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"pc":"0x4206424","u":6,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":9,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":6}
+{"k":"mark","before":9,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"moves":40,"pc":"0x4206424","u":6,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":9,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":40,"u":6}
 {"k":"draw","i":10,"d":1,"fn":"rng","args":[0,9],"r":6,"u":6}
 {"k":"draw","i":9,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":6,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":11,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0f1ec","u":6,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -74,6 +74,7 @@
 {"k":"draw","i":13,"d":1,"fn":"rng","args":[0,99],"r":3,"u":7}
 {"k":"draw","i":12,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724256","u":7,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
 {"k":"draw","i":14,"d":0,"fn":"rng","args":[0,8],"r":0,"pc":"0x4724b66","u":7,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"mark","before":15,"label":"turn_sound","turn":3601,"index":0,"at":[2171,2166,0],"volume":50,"category":"movement","description":"shuffling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":15,"label":"monmove","turn":3601}
 {"k":"unit","before":15,"u":8,"turn":3601,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":15,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":80,"pc":"0x3a0d224","u":8,"src":"src/game.cpp:6312 (game::monmove)"}
@@ -85,8 +86,8 @@
 {"k":"unit","before":15,"u":10,"turn":3601,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":15,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2166,0],"r":0,"pc":"0x4205514","u":10,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":15,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420640b","u":10,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":16,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"pc":"0x4206424","u":10,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":16,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":10}
+{"k":"mark","before":16,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"moves":10,"pc":"0x4206424","u":10,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":16,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":10,"u":10}
 {"k":"draw","i":17,"d":1,"fn":"rng","args":[0,9],"r":1,"u":10}
 {"k":"draw","i":16,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":10,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":18,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":80,"pc":"0x3a0f1ec","u":10,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -114,8 +115,8 @@
 {"k":"unit","before":18,"u":16,"turn":3603,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":18,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2166,0],"r":0,"pc":"0x4205514","u":16,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":18,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420640b","u":16,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":19,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"pc":"0x4206424","u":16,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":19,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":16}
+{"k":"mark","before":19,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"moves":50,"pc":"0x4206424","u":16,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":19,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":50,"u":16}
 {"k":"draw","i":20,"d":1,"fn":"rng","args":[0,9],"r":4,"u":16}
 {"k":"draw","i":19,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":16,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":21,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":80,"pc":"0x3a0f1ec","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -135,8 +136,8 @@
 {"k":"unit","before":21,"u":20,"turn":3604,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":21,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2166,0],"r":0,"pc":"0x4205514","u":20,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":21,"d":0,"fn":"rng","args":[0,2],"r":0,"pc":"0x420640b","u":20,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":22,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"pc":"0x4206424","u":20,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":22,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":20}
+{"k":"mark","before":22,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"moves":20,"pc":"0x4206424","u":20,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":22,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":20,"u":20}
 {"k":"draw","i":22,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":20,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":24,"d":1,"fn":"rng","args":[0,9],"r":5,"u":20}
 {"k":"draw","i":23,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":20,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -165,8 +166,8 @@
 {"k":"unit","before":25,"u":26,"turn":3606,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":25,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2166,0],"r":0,"pc":"0x4205514","u":26,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":25,"d":0,"fn":"rng","args":[0,2],"r":0,"pc":"0x420640b","u":26,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":26,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"pc":"0x4206424","u":26,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":26,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":26}
+{"k":"mark","before":26,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"moves":60,"pc":"0x4206424","u":26,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":26,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":60,"u":26}
 {"k":"draw","i":26,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":26,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":28,"d":1,"fn":"rng","args":[0,9],"r":1,"u":26}
 {"k":"draw","i":27,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":26,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -187,8 +188,8 @@
 {"k":"unit","before":29,"u":30,"turn":3607,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":29,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2166,0],"r":0,"pc":"0x4205514","u":30,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":29,"d":0,"fn":"rng","args":[0,2],"r":0,"pc":"0x420640b","u":30,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":30,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"pc":"0x4206424","u":30,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":30,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":30}
+{"k":"mark","before":30,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2166,0]},"moves":30,"pc":"0x4206424","u":30,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":30,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":30,"u":30}
 {"k":"draw","i":30,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":30,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":32,"d":1,"fn":"rng","args":[0,9],"r":0,"u":30}
 {"k":"draw","i":31,"d":0,"fn":"one_in","args":[10],"r":true,"pc":"0x4207eaf","u":30,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -211,6 +212,7 @@
 {"k":"draw","i":39,"d":1,"fn":"rng","args":[0,99],"r":96,"u":31}
 {"k":"draw","i":38,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724256","u":31,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
 {"k":"draw","i":40,"d":0,"fn":"rng","args":[0,8],"r":2,"pc":"0x4724b66","u":31,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"mark","before":41,"label":"turn_sound","turn":3608,"index":0,"at":[2171,2167,0],"volume":50,"category":"movement","description":"gasping","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":41,"label":"monmove","turn":3608}
 {"k":"unit","before":41,"u":32,"turn":3608,"monster":[2171,2167,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":41,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0d224","u":32,"src":"src/game.cpp:6312 (game::monmove)"}
@@ -230,8 +232,8 @@
 {"k":"unit","before":41,"u":36,"turn":3609,"monster":[2171,2167,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":41,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":36,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":41,"d":0,"fn":"rng","args":[0,2],"r":0,"pc":"0x420640b","u":36,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":42,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":36,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":42,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":36}
+{"k":"mark","before":42,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":70,"pc":"0x4206424","u":36,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":42,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":36}
 {"k":"draw","i":42,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420640b","u":36,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":44,"d":1,"fn":"rng","args":[0,9],"r":2,"u":36}
 {"k":"draw","i":43,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":36,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -253,8 +255,8 @@
 {"k":"mark","before":45,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":40,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":45,"d":0,"fn":"rng","args":[0,2],"r":2,"pc":"0x420640b","u":40,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":46,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":40,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":47,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":40,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":47,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":40}
+{"k":"mark","before":47,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":40,"pc":"0x4206424","u":40,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":47,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":40,"u":40}
 {"k":"draw","i":48,"d":1,"fn":"rng","args":[0,9],"r":2,"u":40}
 {"k":"draw","i":47,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":40,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":49,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0f1ec","u":40,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -275,8 +277,8 @@
 {"k":"mark","before":49,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":44,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":49,"d":0,"fn":"rng","args":[0,2],"r":2,"pc":"0x420640b","u":44,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":50,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420640b","u":44,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":51,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":44,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":51,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":44}
+{"k":"mark","before":51,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":10,"pc":"0x4206424","u":44,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":51,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":10,"u":44}
 {"k":"draw","i":52,"d":1,"fn":"rng","args":[0,9],"r":2,"u":44}
 {"k":"draw","i":51,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":44,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":53,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0f1ec","u":44,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -305,8 +307,8 @@
 {"k":"mark","before":53,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":50,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":53,"d":0,"fn":"rng","args":[0,2],"r":2,"pc":"0x420640b","u":50,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":54,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":50,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":55,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":50,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":55,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":50}
+{"k":"mark","before":55,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":50,"pc":"0x4206424","u":50,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":55,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":50,"u":50}
 {"k":"draw","i":56,"d":1,"fn":"rng","args":[0,9],"r":7,"u":50}
 {"k":"draw","i":55,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":50,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":57,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0f1ec","u":50,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -327,8 +329,8 @@
 {"k":"mark","before":57,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":54,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":57,"d":0,"fn":"rng","args":[0,2],"r":2,"pc":"0x420640b","u":54,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":58,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":54,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":59,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":54,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":59,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":54}
+{"k":"mark","before":59,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":20,"pc":"0x4206424","u":54,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":59,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":20,"u":54}
 {"k":"draw","i":60,"d":1,"fn":"rng","args":[0,9],"r":2,"u":54}
 {"k":"draw","i":59,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":54,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":61,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0f1ec","u":54,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -357,8 +359,8 @@
 {"k":"mark","before":61,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":60,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":61,"d":0,"fn":"rng","args":[0,2],"r":2,"pc":"0x420640b","u":60,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":62,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":60,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":63,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":60,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":63,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":60}
+{"k":"mark","before":63,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":60,"pc":"0x4206424","u":60,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":63,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":60,"u":60}
 {"k":"draw","i":64,"d":1,"fn":"rng","args":[0,9],"r":8,"u":60}
 {"k":"draw","i":63,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":60,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":65,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0f1ec","u":60,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -379,8 +381,8 @@
 {"k":"mark","before":65,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":64,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":65,"d":0,"fn":"rng","args":[0,2],"r":1,"pc":"0x420640b","u":64,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":66,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420640b","u":64,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":67,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":64,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":67,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":64}
+{"k":"mark","before":67,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":30,"pc":"0x4206424","u":64,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":67,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":30,"u":64}
 {"k":"draw","i":68,"d":1,"fn":"rng","args":[0,9],"r":3,"u":64}
 {"k":"draw","i":67,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":64,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":69,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2167,0]},"hp":80,"pc":"0x3a0f1ec","u":64,"src":"src/game.cpp:6668 (game::monmove)"}
@@ -408,8 +410,8 @@
 {"k":"unit","before":69,"u":70,"turn":3619,"monster":[2171,2167,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
 {"k":"mark","before":69,"label":"call","port":"Perception","fn":"scent_map::get","at":[2171,2167,0],"r":0,"pc":"0x4205514","u":70,"src":"src/monmove.cpp:2030 (monster::scent_move)"}
 {"k":"draw","i":69,"d":0,"fn":"rng","args":[0,2],"r":0,"pc":"0x420640b","u":70,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":70,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"pc":"0x4206424","u":70,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":70,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"u":70}
+{"k":"mark","before":70,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2171,2167,0]},"moves":70,"pc":"0x4206424","u":70,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":70,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":70}
 {"k":"draw","i":70,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420640b","u":70,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
 {"k":"draw","i":72,"d":1,"fn":"rng","args":[0,9],"r":7,"u":70}
 {"k":"draw","i":71,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207eaf","u":70,"src":"src/monmove.cpp:2790 (monster::stumble)"}

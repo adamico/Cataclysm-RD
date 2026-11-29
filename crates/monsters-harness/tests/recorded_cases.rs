@@ -1,9 +1,11 @@
-//! The Monsters recorder's cases (`bn-monsters/2`, issues #36 and #38):
-//! every draw is filed under ADR 0007's key (a layout's placing under
+//! The Monsters recorder's cases (`bn-monsters/3`, issues #36, #38 and
+//! #39): every draw is filed under ADR 0007's key (a layout's placing under
 //! `placed`), Hordes under the Horde key, each monster type's species order
-//! is recorded, and every call out of Monsters is a foreign call on one of
-//! its Ports. Read as JSON lines from `cases/recorded`, as the recorder
-//! wrote them from the Reference build.
+//! is recorded, the sounds each `hear` unit names are recorded, and every
+//! call out of Monsters is a foreign call on one of its Ports, a monster's
+//! reaction to a hit being the one call back into Monsters. Read as JSON
+//! lines from `cases/recorded`, as the recorder wrote them from the
+//! Reference build.
 
 #[cfg(test)]
 mod recorded_cases {
@@ -73,7 +75,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/2", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/3", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -294,6 +296,9 @@ mod recorded_cases {
         assert_eq!(corpses, 2, "each death leaves its corpse through Items");
     }
 
+    /// The one call back into Monsters: a monster hit reacting.
+    const MONSTERS_CALL_BACK: &str = "monster::on_hit";
+
     #[test]
     fn every_call_out_of_monsters_is_on_one_of_its_ports() {
         let mut seen = std::collections::BTreeSet::new();
@@ -301,6 +306,10 @@ mod recorded_cases {
             for line in &lines {
                 if label(line) == "call" {
                     let port = line["port"].as_str().unwrap();
+                    if port == "Monsters" {
+                        assert_eq!(line["fn"], MONSTERS_CALL_BACK, "{}: {line}", path.display());
+                        continue;
+                    }
                     assert!(PORTS.contains(&port), "{}: {line}", path.display());
                     seen.insert(port.to_owned());
                 }
@@ -319,6 +328,74 @@ mod recorded_cases {
         ] {
             assert!(seen.contains(port), "no case calls {port}: {seen:?}");
         }
+    }
+
+    /// A zombie's hit on a dog (`zombies_and_dogs` seed 1): Combat's
+    /// `deal_melee_hit` holds the dog's own reaction, `monster::on_hit`,
+    /// recorded as a call back into Monsters with its draws inside, after
+    /// Combat's body part and damage draws.
+    #[test]
+    fn a_monster_hit_in_melee_reacts_inside_combats_hit_as_a_call_back() {
+        let lines = case("zombies_and_dogs");
+        let hit = lines
+            .iter()
+            .position(|line| label(line) == "call" && line["fn"] == "Creature::deal_melee_hit")
+            .expect("a melee hit");
+        let unit = &lines[hit]["u"];
+        let ret = hit
+            + lines[hit..]
+                .iter()
+                .position(|line| label(line) == "ret" && line["fn"] == "Creature::deal_melee_hit")
+                .unwrap();
+        let inside = &lines[hit..ret];
+        let reaction = inside
+            .iter()
+            .position(|line| label(line) == "call" && line["fn"] == MONSTERS_CALL_BACK)
+            .expect("the dog's reaction inside the hit");
+        assert_eq!(inside[reaction]["port"], "Monsters");
+        assert!(
+            inside[..reaction]
+                .iter()
+                .any(|line| kind(line) == "draw" && line["fn"] == "rng_bits"),
+            "Combat picks the body part before the reaction"
+        );
+        assert!(
+            inside[reaction..].iter().any(|line| kind(line) == "draw"
+                && line["d"] == 0
+                && line["src"].as_str().unwrap().contains("monster::on_hit")),
+            "the reaction draws inside its call back"
+        );
+        assert!(inside.iter().all(|line| line["u"] == *unit));
+    }
+
+    /// Every `hear` unit names one of its turn's sounds, recorded before the
+    /// monsters hear them (`turn_sound` marks).
+    #[test]
+    fn every_heard_sound_is_one_of_the_turns_recorded_sounds() {
+        let mut heard = 0;
+        for (path, lines) in every_case() {
+            let sounds: std::collections::BTreeSet<(i64, i64)> = lines
+                .iter()
+                .filter(|line| label(line) == "turn_sound")
+                .map(|line| {
+                    (
+                        line["turn"].as_i64().unwrap(),
+                        line["index"].as_i64().unwrap(),
+                    )
+                })
+                .collect();
+            for unit in units(&lines) {
+                if unit["phase"] == "hear" {
+                    heard += 1;
+                    let sound = (
+                        unit["turn"].as_i64().unwrap(),
+                        unit["sound"].as_i64().unwrap(),
+                    );
+                    assert!(sounds.contains(&sound), "{}: {unit}", path.display());
+                }
+            }
+        }
+        assert!(heard > 0, "no case has a monster hear a sound");
     }
 
     #[test]

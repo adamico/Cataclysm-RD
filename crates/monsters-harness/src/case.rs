@@ -6,7 +6,7 @@ use monsters::{MonsterTypeId, Tile, Turns};
 use serde_json::{Map, Value};
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/2";
+pub const CASE_FORMAT: &str = "bn-monsters/3";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,6 +85,30 @@ pub struct RecordedTurn {
     pub player: Tile,
 }
 
+/// One of the sounds the monsters hear before a turn (`turn_sound` marks):
+/// an entry of BN's sound cache when `sounds::process_sounds` runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedSound {
+    /// The turn it is heard in.
+    pub turn: Turns,
+    /// Its index in the turn's sounds, which the `hear` units name.
+    pub index: u32,
+    /// Where it comes from.
+    pub source: Tile,
+    /// How loud it is at its source.
+    pub volume: i32,
+    /// Its category, BN's `sounds::sound_t` name (`movement`, `combat`, ...).
+    pub category: String,
+    /// What it sounds like.
+    pub description: String,
+    /// Whether it is the noise of something moving.
+    pub movement: bool,
+    /// Whether a monster made it.
+    pub from_monster: bool,
+    /// The monster faction that made it (empty: none).
+    pub monster_faction: String,
+}
+
 /// A top-level (`d == 0`) draw.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draw {
@@ -156,11 +180,20 @@ pub struct RecordedUnit {
     pub turn: Option<Turns>,
     /// How many units with the same key came before it in the turn.
     pub visit: u32,
-    /// Its draws and calls.
+    /// Its draws and calls. A call back into Monsters from inside another
+    /// context's call (`"port":"Monsters"`, such as `monster::on_hit` inside
+    /// Combat's melee hit) is not a call: its draws and calls are
+    /// Monsters' own, so they follow the call they were made inside.
     pub events: Vec<Event>,
+    /// The Arbitrary orders the unit walks (`order` marks with a `u`), by
+    /// their `what` (`plan_factions`, `live_factions`) and then by the
+    /// subject Rust asks for: `hostile <faction>` (the factions hostile to
+    /// it), `members <faction>` (its monsters, each by its identity
+    /// `(x,y,z)`), `factions` (the live faction map's factions).
+    pub orders: BTreeMap<String, BTreeMap<String, Vec<String>>>,
 }
 
-/// A recorded Monsters case, `bn-monsters/2`.
+/// A recorded Monsters case, `bn-monsters/3`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -187,6 +220,8 @@ pub struct Case {
     pub species_orders: BTreeMap<String, Vec<String>>,
     /// Every replay unit, in the order BN ran them.
     pub units: Vec<RecordedUnit>,
+    /// The sounds the monsters hear before each turn, by turn and index.
+    pub sounds: Vec<RecordedSound>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -234,6 +269,13 @@ fn unit_key(line: &Value) -> Option<String> {
     let tile = tile_of(line.get("monster")?)?;
     let turn = integer(line, "turn")?;
     let phase = text(line, "phase")?;
+    if phase == "hear" {
+        let sound = integer(line, "sound")?;
+        return Some(format!(
+            "turn {turn} tile {} hear sound {sound}",
+            tile_text(tile)
+        ));
+    }
     if !matches!(phase.as_str(), "lifecycle" | "plan" | "act") {
         return None;
     }
@@ -273,11 +315,58 @@ fn definition(line: &Value) -> Result<Definition, CaseError> {
     })
 }
 
+const MONSTERS_PORT: &str = "Monsters";
+
+fn identity_text(member: &Value) -> Option<String> {
+    if let Some(tile) = member.get("monster").and_then(tile_of) {
+        return Some(tile_text(tile));
+    }
+    member
+        .get("born")
+        .and_then(tile_of)
+        .map(|tile| format!("born {}", tile_text(tile)))
+}
+
+fn strings(value: Option<&Value>) -> Vec<String> {
+    value.and_then(Value::as_array).map_or_default(|items| {
+        items
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    })
+}
+
+fn identities(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .map_or_default(|items| items.iter().filter_map(identity_text).collect())
+}
+
+fn named_lists(
+    line: &Value,
+    list: &str,
+    prefix: &str,
+    read: fn(Option<&Value>) -> Vec<String>,
+    into: &mut BTreeMap<String, Vec<String>>,
+) {
+    let Some(entries) = line.get(list).and_then(Value::as_array) else {
+        return;
+    };
+    for entry in entries {
+        let Some(name) = entry.get(0).and_then(Value::as_str) else {
+            continue;
+        };
+        into.insert(format!("{prefix} {name}"), read(entry.get(1)));
+    }
+}
+
 #[derive(Default)]
 struct Reader {
     case: Case,
     unit_of: HashMap<u64, usize>,
     open_calls: HashMap<usize, Vec<RecordedCall>>,
+    after_calls: HashMap<(usize, usize), Vec<Event>>,
 }
 
 impl Reader {
@@ -327,6 +416,7 @@ impl Reader {
                 .and_then(|visit| u32::try_from(visit).ok())
                 .unwrap_or(0),
             events: Vec::new(),
+            orders: BTreeMap::new(),
         });
     }
 
@@ -389,9 +479,79 @@ impl Reader {
                 call.function
             )));
         }
+        let depth = self.open_calls.get(&unit).map_or(0, Vec::len);
+        if call.port == MONSTERS_PORT {
+            if let Some(enclosing) = depth.checked_sub(1) {
+                self.after_calls
+                    .entry((unit, enclosing))
+                    .or_default()
+                    .extend(call.inside);
+            } else {
+                for event in call.inside {
+                    self.push_event(unit, event);
+                }
+            }
+            return Ok(());
+        }
         call.outputs = Some(own_members(line));
         self.push_event(unit, Event::Call(call));
+        for event in self.after_calls.remove(&(unit, depth)).unwrap_or_default() {
+            self.push_event(unit, event);
+        }
         Ok(())
+    }
+
+    fn read_order(&mut self, line: &Value) {
+        let what = text(line, "what").unwrap_or_default();
+        if what == "species" {
+            self.case.species_orders.insert(
+                text(line, "type").unwrap_or_default(),
+                strings(line.get("species")),
+            );
+            return;
+        }
+        let Some(unit) = self.unit_of(line) else {
+            return;
+        };
+        let mut lists = BTreeMap::new();
+        named_lists(line, "hostile", "hostile", strings, &mut lists);
+        if what == "plan_factions" {
+            named_lists(line, "members", "members", identities, &mut lists);
+        } else {
+            named_lists(line, "factions", "members", identities, &mut lists);
+            let factions = line
+                .get("factions")
+                .and_then(Value::as_array)
+                .map_or_default(|entries| {
+                    entries
+                        .iter()
+                        .filter_map(|entry| entry.get(0).and_then(Value::as_str))
+                        .map(str::to_owned)
+                        .collect()
+                });
+            lists.insert("factions".to_owned(), factions);
+        }
+        if let Some(recorded) = self.case.units.get_mut(unit) {
+            recorded.orders.insert(what, lists);
+        }
+    }
+
+    fn read_turn_sound(&mut self, line: &Value) {
+        self.case.sounds.push(RecordedSound {
+            turn: integer(line, "turn").unwrap_or(0),
+            index: line
+                .get("index")
+                .and_then(Value::as_u64)
+                .and_then(|index| u32::try_from(index).ok())
+                .unwrap_or(0),
+            source: line.get("at").and_then(tile_of).unwrap_or_default(),
+            volume: integer(line, "volume").unwrap_or(0),
+            category: text(line, "category").unwrap_or_default(),
+            description: text(line, "description").unwrap_or_default(),
+            movement: line.get("movement").and_then(Value::as_bool) == Some(true),
+            from_monster: line.get("from_monster").and_then(Value::as_bool) == Some(true),
+            monster_faction: text(line, "monfaction").unwrap_or_default(),
+        });
     }
 
     fn read_mark(&mut self, line: &Value) -> Result<(), CaseError> {
@@ -400,21 +560,8 @@ impl Reader {
             "furn_def" => self.case.furniture.push(definition(line)?),
             "area" => self.read_area(line),
             "tile" => self.read_tile(line),
-            "order" if line.get("what").and_then(Value::as_str) == Some("species") => {
-                let species = line
-                    .get("species")
-                    .and_then(Value::as_array)
-                    .map_or_default(|species| {
-                        species
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    });
-                self.case
-                    .species_orders
-                    .insert(text(line, "type").unwrap_or_default(), species);
-            }
+            "order" => self.read_order(line),
+            "turn_sound" => self.read_turn_sound(line),
             "spawned" if line.get("turn").is_none() => self.read_spawned(line),
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {
@@ -537,6 +684,14 @@ impl Case {
             .iter()
             .find(|recorded| recorded.turn == turn)
             .map(|recorded| recorded.player)
+    }
+
+    /// The sounds the monsters hear before `turn`, in BN's order.
+    pub fn sounds_in_turn(&self, turn: Turns) -> Vec<&RecordedSound> {
+        self.sounds
+            .iter()
+            .filter(|sound| sound.turn == turn)
+            .collect()
     }
 
     /// Every call BN made in the units of `turn`, those made inside other

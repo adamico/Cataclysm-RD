@@ -11,15 +11,19 @@ const RECENT_DRAWS_KEPT: usize = 4;
 const SPECIES: &str = "species";
 const NO_TRAP: &str = "tr_null";
 
-const ANSWERED_WITH_THE_DICE: [&str; 11] = [
+const ANSWERED_WITH_THE_DICE: [&str; 15] = [
     "map::creature_in_field",
     "map::emit_field",
     "map::bash",
     "map::creature_on_trap",
     "item::make_corpse",
     "item_group::items_from",
+    "melee::melee_hit_range",
     "Creature::deal_melee_attack",
+    "Creature::deal_melee_hit",
+    "Creature::select_body_part",
     "Creature::deal_damage",
+    "Character::on_hit",
     "projectile_attack",
     "Pathfinding::route",
     "map::route",
@@ -29,8 +33,9 @@ const SPECIALS_ANSWERED_WITH_THE_DICE: [&str; 3] = ["mattack::", "mdeath::", "md
 /// Whether Monsters' Ports answer BN's recorded `call` through
 /// [`Dice::foreign`]: the calls of the Port methods that take the dice
 /// (the fields acting on a monster and emitting, bashing and springing a
-/// trap, a corpse and item groups, Combat's attacks and Harm, routes, and
-/// the hand-written specials). Calls it doesn't (reads such as the scent
+/// trap, a corpse and item groups, Combat's hit roll, attacks, hits, body
+/// parts, Harm and a character's reaction to a hit, routes, and the
+/// hand-written specials). Calls it doesn't (reads such as the scent
 /// on a tile, the scripting hooks, the attitude between factions) are
 /// answered without the dice, and a replay steps over them. So is a
 /// sprung trap on a tile with no trap: BN calls it on every step and it
@@ -148,7 +153,10 @@ pub fn foreign_call(call: &RecordedCall, unit: &str) -> ForeignCall {
 ///   and it consumes every draw BN made inside it. Recorded calls answered
 ///   without the dice are stepped over, if BN drew nothing inside them.
 /// - [`Dice::arbitrary_order`] serves a monster type's `species` from the
-///   case's `order` marks; it must be a permutation of Rust's own.
+///   case's `order` marks, and the open unit's faction orders
+///   (`plan_factions`, `live_factions`) by subject (see
+///   [`RecordedUnit::orders`](crate::RecordedUnit)); it must be a
+///   permutation of Rust's own.
 /// - [`ReplayDice::end_placing`], [`ReplayDice::end_turn`] and
 ///   [`ReplayDice::finish`] fail on a draw or a call left unserved.
 ///
@@ -477,23 +485,48 @@ impl Dice for ReplayDice<'_> {
     }
 
     fn arbitrary_order(&mut self, what: &str, subject: &str, own: Vec<String>) -> Vec<String> {
-        if what != SPECIES {
-            self.fail(&format!(
-                "Rust asked for the {what} order of {subject}: this harness serves only {SPECIES}"
-            ));
-        }
-        let Some(recorded) = self.case.species_orders.get(subject) else {
-            self.fail(&format!("the case records no species order for {subject}"));
+        let recorded = if what == SPECIES {
+            let Some(recorded) = self.case.species_orders.get(subject) else {
+                self.fail(&format!("the case records no species order for {subject}"));
+            };
+            recorded
+        } else {
+            let unit = self.open_unit(&format!("asked for the {what} order of {subject}"));
+            let Some(orders) = self
+                .case
+                .units
+                .get(unit)
+                .and_then(|recorded| recorded.orders.get(what))
+            else {
+                self.fail(&format!(
+                    "Rust asked for the {what} order of {subject} (its own: {own:?}); BN walked \
+                     no {what} in this unit"
+                ));
+            };
+            let Some(recorded) = orders.get(subject) else {
+                self.fail(&format!(
+                    "Rust asked for the {what} order of {subject} (its own: {own:?}); BN's \
+                     {what} holds only {:?}",
+                    orders.keys().collect::<Vec<_>>()
+                ));
+            };
+            recorded
         };
         let mut mine = own.clone();
         let mut theirs = recorded.clone();
         mine.sort();
         theirs.sort();
         if mine != theirs {
+            let order = if what == SPECIES {
+                format!("{subject}'s species")
+            } else {
+                format!("the {what} order of {subject}")
+            };
             self.fail(&format!(
-                "{subject}'s species: Rust has {own:?}, BN's order is {recorded:?}"
+                "{order}: Rust has {own:?}, BN's order is {recorded:?}"
             ));
         }
+        self.remember(format!("{what} {subject}"));
         recorded.clone()
     }
 }

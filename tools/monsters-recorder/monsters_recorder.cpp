@@ -1097,6 +1097,27 @@ void check_no_stranded_horde()
     }
 }
 
+// The turn's sounds as the monsters hear them (`sounds::process_sounds`):
+// one `turn_sound` mark per entry of the map's sound cache, by its index,
+// which the `hear` units name.
+void note_turn_sounds( map &m )
+{
+    if( !recording() ) {
+        return;
+    }
+    const auto &sounds = m.m_sound_cache.sound_instances;
+    for( size_t i = 0; i < sounds.size(); ++i ) {
+        const sound_event &e = sounds[i].sound;
+        draw_recorder::mark( "turn_sound", "\"turn\":" + std::to_string( turn_now() ) + ",\"index\":" +
+                             std::to_string( i ) + ",\"at\":" + xyz( e.origin ) + ",\"volume\":" +
+                             std::to_string( e.volume ) + ",\"category\":" + quote( sound_category_name( e.category ) ) +
+                             ",\"description\":" + quote( e.description ) + ",\"id\":" + quote( e.id ) +
+                             ",\"movement\":" + b( e.movement_noise ) + ",\"from_player\":" + b( e.from_player ) +
+                             ",\"from_monster\":" + b( e.from_monster ) + ",\"monfaction\":" +
+                             quote( e.monfaction.str() ) );
+    }
+}
+
 void one_turn( const layout &L, bool record )
 {
     map &m = get_map();
@@ -1156,6 +1177,7 @@ void one_turn( const layout &L, bool record )
     T.visits.clear();
     T.last_signal_sound = 0;
     m.cull_heard_sounds();
+    note_turn_sounds( m );
     T.in_process_sounds = true;
     sounds::process_sounds();
     T.in_process_sounds = false;
@@ -1215,7 +1237,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/2" );
+                                  "bn-monsters/3" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -1491,6 +1513,9 @@ extern "C" void __wrap__ZN7monster10hear_soundERK11sound_eventssbb( monster *sel
             fail( "a monster heard a sound that isn't in the turn's sounds" );
         }
         open_unit( turn_key() + "," + unit_identity( *self ) + ",\"phase\":\"hear\",\"sound\":" + std::to_string( index ) );
+        draw_recorder::mark( "hears", "\"heard_vol\":" + std::to_string( heard_vol ) + ",\"ambient\":" +
+                             std::to_string( ambient ) + ",\"reinforce\":" + b( reinforce ) + ",\"afraid\":" +
+                             b( afraid ) );
     }
     __real__ZN7monster10hear_soundERK11sound_eventssbb( self, source, heard_vol, ambient, reinforce, afraid );
     if( recording() && T.in_process_sounds ) {
@@ -2005,9 +2030,11 @@ __wrap__ZNK3map5routeERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scal
 #define SPECIAL_ATTACK( sym, name ) \
     extern "C" bool __real_##sym( monster * ); \
     extern "C" bool __wrap_##sym( monster *z ) { \
-        foreign_call( "HandWrittenSpecials", "mattack::" name, "\"monster\":" + identity_object( *z ), RA ); \
+        foreign_call( "HandWrittenSpecials", "mattack::" name, "\"monster\":" + identity_object( *z ) + \
+                      ",\"moves\":" + std::to_string( z->moves ), RA ); \
         const bool r = __real_##sym( z ); \
-        foreign_ret( "HandWrittenSpecials", "mattack::" name, "\"r\":" + b( r ) ); \
+        foreign_ret( "HandWrittenSpecials", "mattack::" name, "\"r\":" + b( r ) + ",\"moves\":" + \
+                     std::to_string( z->moves ) ); \
         return r; \
     }
 #define DEATH_EFFECT( sym, name ) \
@@ -2047,7 +2074,7 @@ std::string damage_json( const damage_instance &d )
     std::string out;
     for( const damage_unit &u : d.damage_units ) {
         out += std::string( out.empty() ? "" : "," ) + "[" + quote( name_by_dt( u.type ) ) + "," + num( u.amount ) + "," +
-               num( u.res_pen ) + "]";
+               num( u.res_pen ) + "," + num( u.damage_multiplier ) + "]";
     }
     return "[" + out + "]";
 }
@@ -2091,7 +2118,56 @@ dealt_damage_instance wrap_character_deal_damage( Creature *self, Creature *sour
 {
     return deal_damage_with( real_character_deal_damage, self, source, bp, d, RA );
 }
+
+// A creature hit reacts (`Creature::on_hit`, virtual): a character's
+// reaction is Combat's, a monster's is Monsters' own rule. A monster's is
+// recorded as a call back into Monsters (`"port":"Monsters"`), so a replay
+// can tell its draws from the Combat call they sit in (`deal_melee_hit`).
+using on_hit_fn = void ( * )( Creature *, Creature *, bodypart_id, const dealt_projectile_attack * );
+on_hit_fn real_character_on_hit = nullptr;
+on_hit_fn real_monster_on_hit = nullptr;
+void wrap_character_on_hit( Creature *self, Creature *source, bodypart_id bp, const dealt_projectile_attack *proj )
+{
+    foreign_call( "Combat", "Character::on_hit", "\"target\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"projectile\":" +
+                  b( proj != nullptr ), RA );
+    real_character_on_hit( self, source, bp, proj );
+    foreign_ret( "Combat", "Character::on_hit", "\"hp\":" + std::to_string( self->get_hp() ) );
+}
+void wrap_monster_on_hit( Creature *self, Creature *source, bodypart_id bp, const dealt_projectile_attack *proj )
+{
+    foreign_call( "Monsters", "monster::on_hit", "\"monster\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"projectile\":" +
+                  b( proj != nullptr ), RA );
+    real_monster_on_hit( self, source, bp, proj );
+    const monster *m = dynamic_cast<const monster *>( self );
+    foreign_ret( "Monsters", "monster::on_hit", "\"hp\":" + std::to_string( self->get_hp() ) +
+                 ( m == nullptr ? std::string() : ",\"anger\":" + std::to_string( m->anger ) + ",\"morale\":" +
+                   std::to_string( m->morale ) ) );
+}
 } // namespace
+
+// -- Ports: Combat through link-time wrappers --------------------------------------------
+
+extern "C" float __real__ZN5melee15melee_hit_rangeEf( float );
+extern "C" float __wrap__ZN5melee15melee_hit_rangeEf( float accuracy )
+{
+    foreign_call( "Combat", "melee::melee_hit_range", "\"accuracy\":" + num( accuracy ), RA );
+    const float r = __real__ZN5melee15melee_hit_rangeEf( accuracy );
+    foreign_ret( "Combat", "melee::melee_hit_range", "\"r\":" + num( r ) );
+    return r;
+}
+
+extern "C" const bodypart_str_id &__real__ZNK8Creature16select_body_partEPS_i( const Creature *, Creature *, int );
+extern "C" const bodypart_str_id &__wrap__ZNK8Creature16select_body_partEPS_i( const Creature *self,
+        Creature *source, int hit_roll )
+{
+    foreign_call( "Combat", "Creature::select_body_part", "\"creature\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"hit_roll\":" + std::to_string( hit_roll ), RA );
+    const bodypart_str_id &r = __real__ZNK8Creature16select_body_partEPS_i( self, source, hit_roll );
+    foreign_ret( "Combat", "Creature::select_body_part", "\"bp\":" + quote( r.str() ) );
+    return r;
+}
 
 extern "C" char _ZTV7monster[];
 extern "C" char _ZTV9Character[];
@@ -2102,6 +2178,8 @@ extern "C" char _ZN8Creature17deal_melee_attackEPS_i[];
 extern "C" char _ZN8Creature14deal_melee_hitEPS_ibRK15damage_instanceR21dealt_damage_instance[];
 extern "C" char _ZN8Creature11deal_damageEPS_6int_idI14body_part_typeERK15damage_instance[];
 extern "C" char _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance[];
+extern "C" char _ZN9Character6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
+extern "C" char _ZN7monster6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
 
 namespace
 {
@@ -2152,6 +2230,12 @@ void patch_vtables()
     patch_virtual( "Character::deal_damage",
                    _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance,
                    &wrap_character_deal_damage, real_character_deal_damage );
+    patch_virtual( "Character::on_hit",
+                   _ZN9Character6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack,
+                   &wrap_character_on_hit, real_character_on_hit );
+    patch_virtual( "monster::on_hit",
+                   _ZN7monster6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack,
+                   &wrap_monster_on_hit, real_monster_on_hit );
     // monster::die is virtual too: the cleanup (Creature_tracker) calls it
     // through the vtable, so its --wrap wrapper goes into the slot as well.
     die_fn real_die = nullptr;

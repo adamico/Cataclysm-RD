@@ -39,6 +39,9 @@ fn shows_every_monster_in_arrival_order() {
     );
 }
 
+/// A monster made without Content has no faction relation to the player,
+/// and BN's attitude between unrelated factions is friendly
+/// (`monfaction.cpp`, `resolve_attitude_map`), so it shows as friendly.
 #[test]
 fn shows_a_monster_as_it_arrived_facing_right_with_no_effects() {
     let mut monsters = Monsters::default();
@@ -52,7 +55,7 @@ fn shows_a_monster_as_it_arrived_facing_right_with_no_effects() {
             facing: Facing::Right,
             hit_points: 80,
             effects: Vec::new(),
-            attitude: Attitude::Hostile,
+            attitude: Attitude::Friendly,
         }]
     );
 }
