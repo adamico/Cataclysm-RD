@@ -334,6 +334,14 @@ mod replay {
         );
     }
 
+    /// A burning dog dying as it is placed, 3 tiles from a zombie, far from
+    /// the player: the zombie isn't of the dog's faction, so BN never asks
+    /// whether it sees the death, and its mood doesn't change.
+    #[test]
+    fn zombie_sees_dog_die() {
+        replay_layout("zombie_sees_dog_die", Arrival::Recorded);
+    }
+
     /// ADR 0004: order between replay units is free. With the monsters
     /// arriving the other way round, every turn begins their units in
     /// another order than BN ran them, and the replay still matches BN draw
