@@ -580,6 +580,42 @@ void open_unit( const std::string &key )
     const int visit = T.visits[key]++;
     draw_recorder::enter_unit( key + ",\"visit\":" + std::to_string( visit ) );
 }
+// The Arbitrary order of a monster type's species (ADR 0007): BN keeps them
+// in a std::set ordered by interned string id, which follows the order the
+// ids were first interned, not their text. Recorded once per case for each
+// type, outside any unit, before any unit names a monster of the type.
+std::set<std::string> species_noted;
+void note_species( const mtype &type )
+{
+    if( !draw_recorder::active() || !species_noted.insert( type.id.str() ).second ) {
+        return;
+    }
+    std::string order;
+    for( const species_id &s : type.species ) {
+        order += ( order.empty() ? "" : "," ) + quote( s.str() );
+    }
+    draw_recorder::mark( "order", "\"what\":\"species\",\"type\":" + quote( type.id.str() ) +
+                         ",\"species\":[" + order + "]" );
+}
+void note_species_of_live_monsters()
+{
+    for( monster &z : g->all_monsters() ) {
+        if( !z.is_dead() ) {
+            note_species( *z.type );
+        }
+    }
+}
+// A monster unit's identity, once its type's species order is in the case.
+// A monster whose type first shows up inside a unit (one born in lifecycle,
+// of a new type) could walk its species before the order is recorded: abort.
+std::string unit_identity( const monster &m )
+{
+    if( draw_recorder::active() && species_noted.count( m.type->id.str() ) == 0 ) {
+        fail( "a " + m.type->id.str() + " is in a unit before its species order is recorded: not a "
+              "recordable case" );
+    }
+    return identity( m );
+}
 std::string turn_key()
 {
     return "\"turn\":" + std::to_string( turn_now() );
@@ -605,7 +641,7 @@ void open_lifecycle( const monster &m )
         return;
     }
     T.lifecycle_current = &m;
-    open_unit( turn_key() + "," + identity( m ) + ",\"phase\":\"lifecycle\"" );
+    open_unit( turn_key() + "," + unit_identity( m ) + ",\"phase\":\"lifecycle\"" );
 }
 
 // ADR 0007's assertion: the action budget never cuts. Eligible monsters are
@@ -998,11 +1034,36 @@ void lay_out( const layout &L )
     for( const auto &c : L.traps ) {
         m.trap_set( BUB0 + point( c.x, c.y ), trap_str_id( c.id ).id() );
     }
+}
+
+// Places the layout's monsters, each in its own `placed` unit keyed by its
+// tile: BN's monster constructor draws each special attack's starting
+// cooldown there (`monster.cpp:387`), and the spawn hooks run. The layout's
+// own settings (hit points, friendliness, moves, effects) are the case's
+// setup, not BN's placing: they are set after it in an `outside` unit that
+// a replay doesn't serve (it starts from the monster as the turn-0 dump
+// shows it), and are no foreign call. Adding an effect processes it at once
+// (`monster::process_one_effect`), which draws.
+void place_monsters( const layout &L )
+{
     for( const auto &mon : L.mons ) {
-        monster *z = g->place_critter_at( mtype_id( mon.at.id ), BUB0 + point( mon.at.x, mon.at.y ) );
+        const tripoint_bub_ms at = BUB0 + point( mon.at.x, mon.at.y );
+        note_species( mtype_id( mon.at.id ).obj() );
+        open_unit( "\"placed\":" + xyz( at ) );
+        monster *z = g->place_critter_at( mtype_id( mon.at.id ), at );
+        draw_recorder::leave_unit();
         if( z == nullptr ) {
             throw std::runtime_error( "cannot place " + mon.at.id );
         }
+        if( z->abs_pos() != bub_to_abs( at ) ) {
+            fail( "a " + mon.at.id + " was placed at " + xyz( z->abs_pos() ) + ", not its layout tile " +
+                  xyz( at ) );
+        }
+        if( !mon.hp && !mon.friendly && !mon.moves && mon.effects.empty() ) {
+            continue;
+        }
+        open_unit( "\"outside\":\"layout\",\"at\":" + xyz( at ) );
+        T.observing = true;
         if( mon.hp ) {
             z->set_hp( *mon.hp );
         }
@@ -1016,7 +1077,10 @@ void lay_out( const layout &L )
             z->add_effect( efftype_id( e.id ), time_duration::from_turns( e.turns ), bodypart_str_id::NULL_ID(),
                            e.intensity );
         }
+        T.observing = false;
+        draw_recorder::leave_unit();
     }
+    T.visits.clear();
 }
 
 // ADR 0007's assertion: no Horde is stranded on an overmap it isn't on.
@@ -1055,6 +1119,9 @@ void one_turn( const layout &L, bool record )
         }
         m.spawn_monsters( false );
         draw_recorder::leave_unit();
+        if( record ) {
+            note_species_of_live_monsters();
+        }
     }
     // The player's block of game::do_turn: the layout's sounds of this turn
     // are made as if by the player's action. A loud one (120 dB or more)
@@ -1139,6 +1206,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
         get_options().get_option( "WANDER_SPAWNS" ).setValue( L.wander_spawns ? "true" : "false" );
         rng_set_engine_seed( seed );
         lay_out( L );
+        species_noted.clear();
         const std::string stem = out_dir + "/seed-" + std::to_string( seed );
         dump_out = std::fopen( ( stem + ".dump.jsonl" ).c_str(), "w" );
         if( record ) {
@@ -1147,9 +1215,11 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/1" );
+                                  "bn-monsters/2" );
             write_context( L );
         }
+        // After the header, so that the placing draws are in the case.
+        place_monsters( L );
         write_observables( 0 );
         rng_set_engine_seed( seed );
         for( int t = 1; t <= turns; ++t ) {
@@ -1157,6 +1227,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                 draw_recorder::mark( "turn", "\"turn\":" + std::to_string( turn_now() ) + ",\"n\":" +
                                      std::to_string( t ) );
                 write_characters();
+                note_species_of_live_monsters();
             }
             one_turn( L, record );
             if( record ) {
@@ -1320,7 +1391,7 @@ extern "C" monster_plan_t __wrap__ZNK7monster12compute_planERKNS_20compute_plan_
             check_budget();
         }
         T.phase = turn_phase::plan;
-        open_unit( turn_key() + "," + identity( *self ) + ",\"phase\":\"plan\"" );
+        open_unit( turn_key() + "," + unit_identity( *self ) + ",\"phase\":\"plan\"" );
         // The Arbitrary order the plan walks (ADR 0007): the factions hostile
         // to each faction, in the hash order of the plan pass's table, and
         // each faction's monsters in snapshot order.
@@ -1359,7 +1430,7 @@ void open_act( const monster &m, const char *how )
     }
     T.phase = turn_phase::act;
     const int iteration = T.iterations[&m]++;
-    open_unit( turn_key() + "," + identity( m ) + ",\"phase\":\"act\",\"iteration\":" + std::to_string( iteration ) +
+    open_unit( turn_key() + "," + unit_identity( m ) + ",\"phase\":\"act\",\"iteration\":" + std::to_string( iteration ) +
                ",\"how\":" + quote( how ) );
 }
 
@@ -1419,7 +1490,7 @@ extern "C" void __wrap__ZN7monster10hear_soundERK11sound_eventssbb( monster *sel
         if( index < 0 ) {
             fail( "a monster heard a sound that isn't in the turn's sounds" );
         }
-        open_unit( turn_key() + "," + identity( *self ) + ",\"phase\":\"hear\",\"sound\":" + std::to_string( index ) );
+        open_unit( turn_key() + "," + unit_identity( *self ) + ",\"phase\":\"hear\",\"sound\":" + std::to_string( index ) );
     }
     __real__ZN7monster10hear_soundERK11sound_eventssbb( self, source, heard_vol, ambient, reinforce, afraid );
     if( recording() && T.in_process_sounds ) {

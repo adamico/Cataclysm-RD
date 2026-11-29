@@ -1,8 +1,9 @@
-//! The Monsters recorder's cases (`bn-monsters/1`, issue #36): every draw is
-//! filed under ADR 0007's key, Hordes under the Horde key, and every call
-//! out of Monsters is a foreign call on one of its Ports. Read as JSON lines
-//! from `cases/recorded`, as the recorder wrote them from the Reference
-//! build.
+//! The Monsters recorder's cases (`bn-monsters/2`, issues #36 and #38):
+//! every draw is filed under ADR 0007's key (a layout's placing under
+//! `placed`), Hordes under the Horde key, each monster type's species order
+//! is recorded, and every call out of Monsters is a foreign call on one of
+//! its Ports. Read as JSON lines from `cases/recorded`, as the recorder
+//! wrote them from the Reference build.
 
 #[cfg(test)]
 mod recorded_cases {
@@ -72,7 +73,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/1", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/2", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -114,6 +115,122 @@ mod recorded_cases {
                 "[2216,2166,0] \"act\" 1 0",
             ]
         );
+    }
+
+    fn first_turn(lines: &[Value]) -> usize {
+        lines.iter().position(|line| label(line) == "turn").unwrap()
+    }
+
+    fn draws_in<'a>(lines: &'a [Value], unit: &Value) -> Vec<&'a Value> {
+        lines
+            .iter()
+            .filter(|line| kind(line) == "draw" && line["d"] == 0 && line["u"] == unit["u"])
+            .collect()
+    }
+
+    #[test]
+    fn a_layouts_monster_is_placed_before_the_first_turn_drawing_its_cooldowns() {
+        let lines = case("idle_zombie");
+        let before_play = &lines[..first_turn(&lines)];
+        let placed = units(before_play);
+        assert_eq!(placed.len(), 1, "one unit, the zombie's placing");
+        assert_eq!(placed[0]["placed"], serde_json::json!([2216, 2166, 0]));
+        assert!(
+            placed[0].get("turn").is_none(),
+            "placing is before any turn"
+        );
+        // One starting cooldown per special attack, in BN's map order of
+        // the attacks' names: GRAB (7), bite (5), scratch (20).
+        let cooldowns: Vec<String> = draws_in(&lines, placed[0])
+            .iter()
+            .map(|draw| format!("{} {} {}", draw["fn"], draw["args"], draw["src"]))
+            .collect();
+        assert_eq!(
+            cooldowns,
+            vec![
+                "\"rng\" [0,7] \"src/monster.cpp:387 (monster::monster)\"",
+                "\"rng\" [0,5] \"src/monster.cpp:387 (monster::monster)\"",
+                "\"rng\" [0,20] \"src/monster.cpp:387 (monster::monster)\"",
+            ]
+        );
+    }
+
+    #[test]
+    fn every_layout_monster_has_a_placed_unit_and_only_placing_draws_there() {
+        for (path, lines) in every_case() {
+            let before_play = &lines[..first_turn(&lines)];
+            let (placed, setup): (Vec<&Value>, Vec<&Value>) = units(before_play)
+                .into_iter()
+                .partition(|unit| unit.get("placed").is_some());
+            // The layout's own settings (hit points, effects...) are its
+            // setup, not BN's placing: a replay starts from the turn-0 dump.
+            for unit in setup {
+                assert_eq!(unit["outside"], "layout", "{}: {unit}", path.display());
+            }
+            let spawned = before_play
+                .iter()
+                .filter(|line| label(line) == "spawned")
+                .count();
+            assert_eq!(placed.len(), spawned, "{}", path.display());
+            for unit in placed {
+                assert!(unit["placed"].is_array(), "{}: {unit}", path.display());
+                for draw in draws_in(&lines, unit) {
+                    let src = draw["src"].as_str().unwrap();
+                    assert!(
+                        src.starts_with("src/monster.cpp:"),
+                        "{}: {draw}",
+                        path.display()
+                    );
+                }
+            }
+            for unit in units(&lines[first_turn(&lines)..]) {
+                assert!(unit.get("placed").is_none(), "{}: {unit}", path.display());
+            }
+        }
+    }
+
+    #[test]
+    fn a_monster_types_species_are_recorded_in_bns_set_order() {
+        let lines = case("idle_zombie");
+        let orders: Vec<&Value> = lines
+            .iter()
+            .filter(|line| label(line) == "order" && line["what"] == "species")
+            .collect();
+        assert_eq!(orders.len(), 1, "one type in the case, recorded once");
+        assert_eq!(orders[0]["type"], "mon_zombie");
+        assert_eq!(orders[0]["species"], serde_json::json!(["HUMAN", "ZOMBIE"]));
+        assert!(
+            orders[0].get("u").is_none(),
+            "a fact of the case, in no unit"
+        );
+        let first_unit = lines.iter().position(|line| kind(line) == "unit").unwrap();
+        let order = lines.iter().position(|line| *line == *orders[0]).unwrap();
+        assert!(order < first_unit, "before the zombie is placed");
+    }
+
+    #[test]
+    fn every_type_in_a_case_has_its_species_order_before_its_monsters_move() {
+        for (path, lines) in every_case() {
+            let mut recorded = std::collections::BTreeSet::new();
+            let mut waiting = std::collections::BTreeSet::new();
+            for line in &lines {
+                if label(line) == "order" && line["what"] == "species" {
+                    let fresh = recorded.insert(line["type"].as_str().unwrap().to_owned());
+                    assert!(fresh, "{}: recorded twice: {line}", path.display());
+                    assert!(line["species"].is_array(), "{}: {line}", path.display());
+                    waiting.remove(line["type"].as_str().unwrap());
+                }
+                if label(line) == "spawned" {
+                    let monster_type = line["type"].as_str().unwrap();
+                    if !recorded.contains(monster_type) {
+                        waiting.insert(monster_type.to_owned());
+                    }
+                }
+                if label(line) == "monmove" {
+                    assert!(waiting.is_empty(), "{}: {waiting:?}", path.display());
+                }
+            }
+        }
     }
 
     #[test]
