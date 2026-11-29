@@ -15,6 +15,37 @@ The session ran from 12:01 to about 12:15 CET on 2026-11-29. The person's time c
 
 What changed, in short: target choice and death message text are no longer statistical-only (the first is an Arbitrary order, recorded; the second the `SnippetPick` Quirk). The draw key gains `hear`, `death` and a newborn's identity. The Horde key gains the overmap, a pass-start index and a `signal` unit. Seven Quirks and two recorder assertions are new.
 
+## #32 Require role trailers on relay branches
+
+Result: `rd-checks --roles` fails every commit without an `Agent-Role` trailer on a relay branch, one whose name after the ticket number starts with `relay-` ([roles.md](../agents/roles.md#relay-branches)). A `conductor` role covers the conductor's own commits outside the crates. CI passes the pull request's branch.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                          |
+| ------------ | ----------- | ---------------- | ---------------- | ------------------------------------------------------------- |
+| harness      | 0           | about 5 min      | 84,757           | test-first change to `rd-checks`, CI step, roles.md, the log  |
+| harness      | 0           | about 1 min      | 48,848           | merging into the integration branch and re-running the checks |
+
+## #33 Block the in-diff mutation gate only on new survivors
+
+Result: `cargo xtask new-survivors mutants.out` matches an in-diff run's survivors to the last full run, the survivor list in each context's committed `COVERAGE.md`, by file and mutant description (rule and mutated expression) instead of line. A match is a known gap and is listed; a survivor without one fails. Tested on a rename that moves an old survivor to a new line and column. CI's pull request step, the test-writer, the reviewer, `roles.md` and `crates/README.md` use it.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                             |
+| ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------- |
+| harness      | 0           | about 6 min      | 127,330          | the `new-survivors` task test-first, CI step, role and gate docs |
+| harness      | 0           | about 2 min      | 52,904           | merging into the integration branch and re-running the checks    |
+
+The implementer ran for about 6 min from about 13:45 CET on 2026-11-29, agent-only.
+
+## #30 Find out why the Benchmark save's runs don't repeat
+
+Result: runs of one seed repeat once the run's memory layout is pinned, now settings of the Reference build's runs in [bench/README.md](../../bench/README.md#same-seed-same-work): a frozen wall clock in `turn_bench`, ASLR off, a fixed environment and fixed relative paths. Layout matters because a monster's plan walks each hostile faction's monsters in heap-address order, ADR 0007's **Arbitrary order** of candidate targets, already recorded; no Quirk or ADR change. The idle-machine throughput re-measurement is left to #37.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                                         |
+| ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| profiling    | 0           | about 35 min     | 189,863          | a divergence loop, a draw-logging diagnosis build to find the first differing draw, pinning the clock, paths and environment |
+| harness      | 0           |                  |                  | merging into the integration branch and re-running the checks                                                                |
+
+The first differing draw had the same engine state in both runs and a different caller. Two causes moved the layout. Lua seeds its string hashes from `time(NULL)` and shares BN's heap, so runs started a second apart diverged from turn 4, while runs started together agreed: that is what looked like one run in four diverging, and why `profile.sh`'s re-run diverged. And the length of any path or of the environment the run sees moved it too. A second `profile.sh` at the same time fails, because two `perf` sessions with DWARF call graphs exceed perf's locked memory; it now says so.
+
 ## #36 Monsters recorder and its repeatability check
 
 Result: `tools/monsters-recorder` records `bn-monsters/1` cases from the Reference build, every draw keyed by ADR 0007's units (Hordes by the Horde key), the Arbitrary orders in the units that walk them, and the calls out of Monsters as foreign calls on its twelve Ports. A first set of eight layouts is recorded over three seeds. Recording the set twice gives identical files (48), once the recorder runs from a work directory of fixed path length: before that, one live faction order differed with the path's length, [#30](https://github.com/adamico/Cataclysm-RD/issues/30)'s third cause.

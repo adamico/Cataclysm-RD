@@ -216,6 +216,77 @@ pub(crate) fn coverage(metadata: &Metadata, mutants_out: &Path) -> Result<(), St
     Ok(())
 }
 
+fn rule_and_expression(name: &str) -> String {
+    let mut parts = name.splitn(4, ':');
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some(file), Some(line), Some(column), Some(description))
+            if line.parse::<u32>().is_ok() && column.parse::<u32>().is_ok() =>
+        {
+            format!("{file}: {}", description.trim())
+        }
+        _ => name.to_owned(),
+    }
+}
+
+fn last_full_run_survivors(package: &Package) -> BTreeMap<String, usize> {
+    let path = crate_dir(package).join(COVERAGE_FILE);
+    let mut survivors = BTreeMap::new();
+    let Ok(page) = fs::read_to_string(&path) else {
+        return survivors;
+    };
+    let not_replayed = page
+        .split("\n## ")
+        .find(|section| section.starts_with("Not replayed"))
+        .unwrap_or_default();
+    for line in not_replayed.lines() {
+        if let Some(name) = line
+            .strip_prefix("- `")
+            .and_then(|rest| rest.strip_suffix('`'))
+        {
+            *survivors.entry(rule_and_expression(name)).or_default() += 1;
+        }
+    }
+    survivors
+}
+
+pub(crate) fn new_survivors(metadata: &Metadata, mutants_out: &Path) -> Result<(), String> {
+    let all = outcomes(mutants_out)?;
+    let mut known = Vec::new();
+    let mut new = Vec::new();
+    for package in contexts(metadata) {
+        let mut baseline = last_full_run_survivors(package);
+        for outcome in all.iter().filter(|outcome| {
+            outcome.package == package.name.as_str()
+                && matches!(outcome.summary.as_str(), "MissedMutant" | "Timeout")
+        }) {
+            let remaining = baseline
+                .get_mut(&rule_and_expression(&outcome.name))
+                .filter(|count| **count > 0);
+            if let Some(count) = remaining {
+                *count -= 1;
+                known.push(outcome.name.clone());
+            } else {
+                new.push(outcome.name.clone());
+            }
+        }
+    }
+    if !known.is_empty() {
+        println!(
+            "known gaps (the last full run had these survivors too; list them, don't block on them):\n  {}",
+            known.join("\n  ")
+        );
+    }
+    if new.is_empty() {
+        println!("no new survivors");
+        Ok(())
+    } else {
+        Err(format!(
+            "new survivors (no survivor of the same rule and mutated expression in the last full run's COVERAGE.md):\n  {}",
+            new.join("\n  ")
+        ))
+    }
+}
+
 struct Port {
     name: String,
     rules: Vec<String>,

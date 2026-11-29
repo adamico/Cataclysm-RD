@@ -14,6 +14,6 @@ pub use bn_provenance::{BnSymbols, check_bn_provenance};
 pub use error::Error;
 pub use finding::{Check, Finding};
 pub use quirks::check_quirks;
-pub use roles::{Commit, check_roles, commits_in};
+pub use roles::{Commit, check_roles, commits_in, current_branch, is_relay_branch};
 pub use vocabulary::{Vocabulary, check_vocabulary};
 pub use workspace::{Crate, Workspace};
