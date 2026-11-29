@@ -54,7 +54,14 @@ impl Monsters {
         self.deaths.clear();
         self.messages.clear();
         self.sounds.clear();
-        phases::take_turn(&mut self.in_bubble, turn, neighbours, pool, dice);
+        phases::take_turn(
+            &mut self.in_bubble,
+            turn,
+            neighbours,
+            pool,
+            &mut self.sounds,
+            dice,
+        );
     }
 
     /// Moves every Horde, as every 2.5 minutes of game time. Each Horde's

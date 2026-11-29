@@ -1,0 +1,103 @@
+//! Loading monster types from **Content**, and placing a monster of a type.
+
+use std::path::PathBuf;
+
+use dice::Dice;
+use monsters::{Monster, MonsterTypeId, MonsterTypes, Tile};
+
+#[cfg(test)]
+mod helpers {
+    use super::{Dice, PathBuf};
+
+    /// Dice that keep every `rng` call and answer each with its low bound.
+    #[derive(Default)]
+    pub(super) struct Calls {
+        pub(super) rng: Vec<(i32, i32)>,
+    }
+
+    impl Dice for Calls {
+        fn rng(&mut self, low: i32, high: i32) -> i32 {
+            self.rng.push((low, high));
+            low
+        }
+        fn rng_float(&mut self, low: f64, _high: f64) -> f64 {
+            low
+        }
+        fn one_in(&mut self, _chance: i32) -> bool {
+            false
+        }
+        fn x_in_y(&mut self, _x: f64, _y: f64) -> bool {
+            false
+        }
+        fn dice(&mut self, number: i32, _sides: i32) -> i32 {
+            number
+        }
+        fn roll_remainder(&mut self, _value: f64) -> i32 {
+            0
+        }
+    }
+
+    pub(super) fn content_file(relative: &str) -> String {
+        let root = std::env::var_os("RD_CONTENT_DIR").map_or_else(
+            || {
+                PathBuf::from(std::env::var_os("HOME").expect("HOME"))
+                    .join(".cache/cataclysm-rd/bn/data")
+            },
+            PathBuf::from,
+        );
+        std::fs::read_to_string(root.join(relative)).expect("BN Content")
+    }
+}
+
+use helpers::{Calls, content_file};
+
+const TILE: Tile = Tile { x: 3, y: 4, z: 0 };
+
+#[test]
+fn placing_a_zombie_draws_each_special_attack_cooldown_in_the_order_of_their_names() {
+    let documents = [
+        content_file("json/species.json"),
+        content_file("json/monster_attacks.json"),
+        content_file("json/monsters/zed-classic.json"),
+    ];
+    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
+    let types = MonsterTypes::load_json(&documents).unwrap();
+    let zombie = types.get(&MonsterTypeId("mon_zombie".to_owned())).unwrap();
+    let mut dice = Calls::default();
+
+    Monster::of_type(zombie, TILE, &mut dice);
+
+    assert_eq!(dice.rng, vec![(0, 7), (0, 5), (0, 20)]);
+}
+
+#[test]
+fn a_type_that_copies_another_keeps_its_attacks_and_extends_them() {
+    let document = r#"[
+        { "type": "monster_attack", "attack_type": "melee", "id": "claw", "cooldown": 4 },
+        { "type": "MONSTER", "abstract": "base", "special_attacks": [ [ "SHRIEK", 9 ] ] },
+        { "type": "MONSTER", "id": "child", "copy-from": "base",
+          "extend": { "special_attacks": [ { "id": "claw" } ] } }
+    ]"#;
+    let types = MonsterTypes::load_json(&[document]).unwrap();
+    let child = types.get(&MonsterTypeId("child".to_owned())).unwrap();
+    let mut dice = Calls::default();
+
+    Monster::of_type(child, TILE, &mut dice);
+
+    assert_eq!(dice.rng, vec![(0, 9), (0, 4)]);
+}
+
+#[test]
+fn an_abstract_type_is_not_a_monster_type() {
+    let document = r#"[ { "type": "MONSTER", "abstract": "base" } ]"#;
+    let types = MonsterTypes::load_json(&[document]).unwrap();
+
+    assert!(types.get(&MonsterTypeId("base".to_owned())).is_none());
+}
+
+#[test]
+fn copying_from_an_undefined_type_fails_to_load() {
+    let document = r#"[ { "type": "MONSTER", "id": "orphan", "copy-from": "nobody" } ]"#;
+
+    assert!(MonsterTypes::load_json(&[document]).is_err());
+}
