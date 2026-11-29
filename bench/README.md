@@ -37,8 +37,9 @@ Re-creating the save does not give identical files (save timestamps and map deta
 - **Approximations off:** `MONSTER_LOD_ENABLED` false (every monster at full detail); the shrinking bubbles (`ACTIVITY_MOBILE_BUBBLE_SIZE`, `ACTIVITY_IDLE_BUBBLE_SIZE`, `UNDERGROUND_BUBBLE_SIZE`, `VEHICLE_BUBBLE_SIZE`, `COMBAT_BUBBLE_SIZE`) at 0; the sleep skips (`SLEEP_SKIP_*`) and `ACTIVITY_SKIP_VISIBILITY` false. The activity fixed-window skip and the batch catch-up on load never trigger here (no activity, no time away).
 - **Not switchable, noted:** fields are processed per submap on every loaded submap in `game::world_tick()`, and items and vehicles only on batch-eligible submaps (batch field decay). Out-of-bubble fire spread is forced off by BN itself.
 - **Loading and drawing kept out:** `LAZY_BORDER` false (no border preloading during the turn loop), `AUTOSAVE` false, `ANIMATIONS` false, `COMPUTE_ACCELERATION` cpu, `SAFEMODE` false. No UI is ever drawn: Content loads headlessly, as in BN's test runner.
+- **Memory layout pinned:** each run has a frozen wall clock (`turn_bench` defines `time()`), ASLR off, a fixed environment and fixed relative paths, so that one seed does the same work (see [Same seed, same work](#same-seed-same-work)).
 
-`turn_bench` is a harness built from the untouched Baseline sources: it links every BN object except `main.cpp.o`. To call the private `game::start_game()` it opens access with a macro around one include; no BN file changes.
+`turn_bench` is a harness built from the untouched Baseline sources: it links every BN object except `main.cpp.o`. To call the private `game::start_game()` it opens access with a macro around one include, and it replaces libc's `time()` with a frozen clock; no BN file changes.
 
 ## The profile
 
@@ -56,7 +57,13 @@ Files go to contexts by the estimate's file-stem rule, each to its main context 
 
 `result.json` holds a fingerprint of the end state (every monster's type, position and hit points, every field, the item counts, the clock). The re-run of the first seed must give the same fingerprint.
 
-The Baseline is not fully deterministic run to run: two plain runs of one seed usually diverge after about 15 turns. Not the cause: the engine seed (set before any draw; BN's static distributions keep state), threads (one thread), ASLR alone. A layout-sensitive cause is likely (uninitialised memory or address-ordered containers): runs became much more repeatable with ASLR off (`setarch -R`), a clean environment and `MALLOC_PERTURB_`, and so the runs use all three. Even so, about one run in four still diverged in testing, and under `perf` the first full run's re-run diverged too. The re-run line says which happened. When the work differs, compare throughput only within the reported spread.
+The Baseline repeats only when its memory layout does ([issue #30](https://github.com/adamico/Cataclysm-RD/issues/30)). When a monster plans, it walks each hostile faction's monsters in heap-address order (`Creature_tracker`'s faction sets compare monster pointers, `creature_tracker.h:23-33`, walked at `monmove.cpp:781-793`), and that order decides its target and how many tie-break draws it makes: the **Arbitrary order** of ADR 0007's candidate targets. Two runs with different layouts first part at such a walk, with the same engine state and a different number of `one_in` draws. Three things moved the layout, and each is now pinned, as a setting of the Reference build's runs:
+
+- **The wall clock.** Lua seeds its string hashes from `time(NULL)` when BN makes its Lua state (`src/lua/lstate.c`, `luai_makeseed`), and Lua shares BN's heap, so a run started one second later did different work from turn 4 on. `turn_bench` defines `time()` itself, frozen at 2026-06-01 00:00 UTC for every caller in the binary; no BN source changes. This is why runs started together agreed and runs started apart did not, including `profile.sh`'s re-run of seed 1.
+- **Addresses.** ASLR off (`setarch -R`); Lua's seed mixes in addresses too.
+- **The environment and every path the run sees.** A fixed environment (`env -i HOME=. PATH=/usr/bin:/bin MALLOC_PERTURB_=165`), and fixed relative paths: `profile.sh` runs each seed in a temporary work directory, with the Baseline and `turn_bench` linked in and the save copied there, so `--out`, the checkout's place and the cache's place don't reach the layout. A longer `--user-dir` or environment alone gave a different run.
+
+With all three pinned, runs of one seed repeat: three `profile.sh` runs one after another, minutes apart and each with a different `--out` and `TMPDIR` length, gave one fingerprint for all six runs of seed 1 and all three of seed 2 (300 turns), and a 500-turn run's re-run of seed 1 matched too. The layout still depends on the binary and the host's libraries, so a rebuilt `turn_bench`, another glibc or another machine may do different (still repeatable) work for one seed; the re-run line checks it each time. Run one `profile.sh` at a time: a second `perf` session with DWARF call graphs fails for want of perf's locked memory.
 
 ## First result (2026-11-28, proposed save, 5 seeds x 500 turns)
 

@@ -14,3 +14,13 @@ Result: [ADR 0007](../adr/0007-monsters-design.md) changed on every part it re-r
 The session ran from 12:01 to about 12:15 CET on 2026-11-29. The person's time comes from that window, not a timer: about 5.5 min of it was spent waiting on the fact-finding agents, before the first question. That leaves at most 8 min for reading and deciding, over two rounds, so 0.1 h is an upper bound. All 18 recommendations were accepted as drafted. The main session's own tokens have no harness count here, so that field is empty. Reviewing the ADR diff is not counted yet.
 
 What changed, in short: target choice and death message text are no longer statistical-only (the first is an Arbitrary order, recorded; the second the `SnippetPick` Quirk). The draw key gains `hear`, `death` and a newborn's identity. The Horde key gains the overmap, a pass-start index and a `signal` unit. Seven Quirks and two recorder assertions are new.
+
+## #30 Find out why the Benchmark save's runs don't repeat
+
+Result: runs of one seed repeat once the run's memory layout is pinned, now settings of the Reference build's runs in [bench/README.md](../../bench/README.md#same-seed-same-work): a frozen wall clock in `turn_bench`, ASLR off, a fixed environment and fixed relative paths. Layout matters because a monster's plan walks each hostile faction's monsters in heap-address order, ADR 0007's **Arbitrary order** of candidate targets, already recorded; no Quirk or ADR change. The idle-machine throughput re-measurement is left to #37.
+
+| kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                                         |
+| ------------ | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| profiling    | 0           | about 35 min     |                  | a divergence loop, a draw-logging diagnosis build to find the first differing draw, pinning the clock, paths and environment |
+
+The first differing draw had the same engine state in both runs and a different caller. Two causes moved the layout. Lua seeds its string hashes from `time(NULL)` and shares BN's heap, so runs started a second apart diverged from turn 4, while runs started together agreed: that is what looked like one run in four diverging, and why `profile.sh`'s re-run diverged. And the length of any path or of the environment the run sees moved it too. A second `profile.sh` at the same time fails, because two `perf` sessions with DWARF call graphs exceed perf's locked memory; it now says so.
