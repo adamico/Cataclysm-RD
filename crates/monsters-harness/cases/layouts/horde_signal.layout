@@ -1,0 +1,8 @@
+# A loud sound near two Hordes signals them (`signal` units) on the turn it
+# is heard, and the zombie nearby hears it (a `hear` unit).
+ter all t_dirt
+horde 4 0 GROUP_ZOMBIE 8 behaviour=city interest=40 target=20,20
+horde 6 2 GROUP_ZOMBIE 5 behaviour=roam interest=20 target=6,2
+monster 30 0 mon_zombie
+sound 3601 10 0 140 combat a loud explosion
+turns 6

@@ -1,0 +1,2123 @@
+// Monsters recorder (Stage 2, issue #36): the C++ oracle for Monsters.
+//
+// Built from untouched BN sources (Baseline e7b4976) the way the Fields
+// recorder is: it links every BN object except rng.cpp.o and main.cpp.o, plus
+// the Fields recorder's rng_recording.cpp (the recording copy of BN's
+// rng.cpp) and this file. It loads the core Content headlessly, lays a case
+// out in the main map (g->m) around the player, and runs, turn by turn, the
+// monster parts of BN's own game::do_turn: the daily step, the Horde moves
+// every 2.5 minutes with spawning into the bubble, the map caches, the
+// turn's sounds, and game::monmove. Single-threaded, level of detail off
+// (ADR 0007, "Reference build settings").
+//
+//   monsters_recorder run --bn <bn-src-dir> --user-dir <scratch> --layout <file>
+//                         --seeds 1,2 --turns N --out-dir <dir> [--record] [--case <name>]
+//
+// Per seed: <out-dir>/seed-<s>.dump.jsonl (Observables after placing and
+// after every turn) and, with --record, <out-dir>/seed-<s>.case.jsonl.
+// Formats: CASE_FORMAT.md and DUMP_FORMAT.md next to this file.
+//
+// How draws are keyed (ADR 0007, "Replay unit and draw key"): calls that
+// cross object files are wrapped at link time (-Wl,--wrap, see build.sh),
+// and a wrapper opens a replay unit when BN calls it from the place in the
+// turn that starts one. Where the call came from is read from the return
+// address, resolved by one addr2line process for the recorder's own image
+// (cached per address). Virtual calls can't be wrapped that way; the few
+// Monsters needs (Combat) are wrapped by patching the vtables at start.
+
+#include "draw_recorder.h"
+
+#include "action_time_scale.h"
+#include "avatar.h"
+#include "ballistics.h"
+#include "cached_options.h"
+#include "calendar.h"
+#include "catalua_hooks.h"
+#include "color.h"
+#include "creature.h"
+#include "creature_tracker.h"
+#include "damage.h"
+#include "debug.h"
+#include "dispersion.h"
+#include "effect.h"
+#include "filesystem.h"
+#include "game.h"
+#include "init.h"
+#include "item.h"
+#include "item_group.h"
+#include "language.h"
+#include "loading_ui.h"
+#include "map/map.h"
+#include "map/mapdata.h"
+#include "map/submap.h"
+#include "trap.h"
+#include "messages.h"
+#include "monfaction.h"
+#include "mongroup.h"
+#include "monster.h"
+#include "npc.h"
+#include "monster_plan.h"
+#include "mtype.h"
+#include "options.h"
+#include "overmap.h"
+#include "overmapbuffer.h"
+#include "path_info.h"
+#include "pathfinding.h"
+#include "projectile.h"
+#include "rng.h"
+#include "scent_map.h"
+#include "sounds.h"
+#include "type_id.h"
+#include "weather/weather.h"
+#include "worldfactory.h"
+
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+extern "C" char __executable_start; // NOLINT: linker-provided, base of the image
+
+// A frozen wall clock (#30): Lua seeds its string hashes from time(NULL)
+// when BN makes its Lua state, and Lua allocates from BN's heap, so the
+// heap layout, and with it the heap-address order of the live faction sets,
+// would follow the clock. This overrides libc's time() for the whole binary;
+// BN's source is untouched. 2026-06-01 00:00 UTC, as tools/bench does.
+extern "C" time_t time( time_t *out ) noexcept
+{
+    const time_t frozen = 1780272000;
+    if( out != nullptr ) {
+        *out = frozen;
+    }
+    return frozen;
+}
+
+// ---- reaching private members without editing BN headers --------------------
+// The explicit-instantiation idiom: naming a private member in an explicit
+// template instantiation is allowed, and the friend function hands the
+// member pointer out.
+namespace
+{
+template<typename Tag, typename Tag::type Member>
+struct robber {
+    friend typename Tag::type get( Tag ) {
+        return Member;
+    }
+};
+struct zg_tag {
+    using type = std::multimap<tripoint_om_sm, mongroup> overmap::*;
+    friend type get( zg_tag );
+};
+template struct robber<zg_tag, &overmap::zg>;
+struct monster_map_tag {
+    using type = pimpl<std::unordered_multimap<tripoint_om_sm, monster>> overmap::*;
+    friend type get( monster_map_tag );
+};
+template struct robber<monster_map_tag, &overmap::monster_map>;
+struct add_mon_group_tag {
+    using type = void ( overmap::* )( const mongroup & );
+    friend type get( add_mon_group_tag );
+};
+template struct robber<add_mon_group_tag, &overmap::add_mon_group>;
+struct overmaps_near_tag {
+    using type = std::vector<overmap *> ( overmapbuffer::* )( const tripoint_abs_sm &, int );
+    friend type get( overmaps_near_tag );
+};
+template struct robber<overmaps_near_tag, &overmapbuffer::get_overmaps_near>;
+struct monmove_tag {
+    using type = void ( game::* )( monster_activity_ai_mode, activity_monmove_cache * );
+    friend type get( monmove_tag );
+};
+template struct robber<monmove_tag, &game::monmove>;
+struct bubble_submaps_tag {
+    using type = tripoint_range<tripoint_bub_sm> ( map::* )() const;
+    friend type get( bubble_submaps_tag );
+};
+template struct robber<bubble_submaps_tag, &map::bubble_submaps>;
+
+std::multimap<tripoint_om_sm, mongroup> &groups_of( overmap &om )
+{
+    return om.*get( zg_tag() );
+}
+std::unordered_multimap<tripoint_om_sm, monster> &despawned_of( overmap &om )
+{
+    return *( om.*get( monster_map_tag() ) );
+}
+} // namespace
+
+namespace
+{
+
+[[noreturn]] void fail( const std::string &why )
+{
+    std::fflush( nullptr );
+    std::fprintf( stderr, "monsters_recorder: %s\n", why.c_str() );
+    std::fflush( nullptr );
+    std::_Exit( 3 );
+}
+
+std::string quote( const std::string &s )
+{
+    std::string out = "\"";
+    for( const char c : s ) {
+        if( c == '"' || c == '\\' ) {
+            out += '\\';
+            out += c;
+        } else if( static_cast<unsigned char>( c ) < 0x20 ) {
+            char buf[8];
+            std::snprintf( buf, sizeof( buf ), "\\u%04x", c );
+            out += buf;
+        } else {
+            out += c;
+        }
+    }
+    return out + "\"";
+}
+std::string b( bool v )
+{
+    return v ? "true" : "false";
+}
+std::string num( double v )
+{
+    char buf[40];
+    std::snprintf( buf, sizeof( buf ), "%.17g", v );
+    return buf;
+}
+std::string xyz( const tripoint_abs_ms &p )
+{
+    return "[" + std::to_string( p.x() ) + "," + std::to_string( p.y() ) + "," +
+           std::to_string( p.z() ) + "]";
+}
+std::string xyz( const tripoint_bub_ms &p )
+{
+    return xyz( bub_to_abs( p ) );
+}
+std::string xyz( const tripoint_abs_sm &p )
+{
+    return "[" + std::to_string( p.x() ) + "," + std::to_string( p.y() ) + "," +
+           std::to_string( p.z() ) + "]";
+}
+int turn_now()
+{
+    return to_turns<int>( calendar::turn - calendar::turn_zero );
+}
+
+// ---- where a call came from ----------------------------------------------------
+// One addr2line process over the recorder's own image, asked one return
+// address at a time and cached. Frames come innermost first; the last is the
+// function the address lies in.
+std::string self_exe;
+struct frame {
+    std::string function;
+    std::string file;
+    int line = 0;
+};
+class resolver
+{
+    public:
+        const std::vector<frame> &frames( uintptr_t pc ) {
+            const auto found = cache_.find( pc );
+            if( found != cache_.end() ) {
+                return found->second;
+            }
+            start();
+            // addr2line wants the call instruction, not the return address.
+            std::fprintf( to_, "0x%" PRIxPTR "\n0\n", pc - 1 );
+            std::fflush( to_ );
+            std::vector<frame> out;
+            char line[8192];
+            if( std::fgets( line, sizeof( line ), from_ ) == nullptr ) {
+                fail( "addr2line died" );
+            }
+            while( true ) {
+                if( std::fgets( line, sizeof( line ), from_ ) == nullptr ) {
+                    fail( "addr2line died" );
+                }
+                std::string function( line );
+                function.erase( function.find_last_not_of( '\n' ) + 1 );
+                if( function.rfind( "0x0000000000000000", 0 ) == 0 ) {
+                    // The sentinel's own two lines.
+                    std::fgets( line, sizeof( line ), from_ );
+                    std::fgets( line, sizeof( line ), from_ );
+                    break;
+                }
+                if( std::fgets( line, sizeof( line ), from_ ) == nullptr ) {
+                    fail( "addr2line died" );
+                }
+                std::string loc( line );
+                loc.erase( loc.find_last_not_of( '\n' ) + 1 );
+                loc = loc.substr( 0, loc.find( " (discriminator" ) );
+                frame f;
+                f.function = function;
+                const auto colon = loc.rfind( ':' );
+                f.file = loc.substr( 0, colon );
+                f.line = colon == std::string::npos ? 0 : std::atoi( loc.c_str() + colon + 1 );
+                out.push_back( f );
+            }
+            return cache_.emplace( pc, out ).first->second;
+        }
+        // The function the return address lies in, as addr2line names it.
+        std::string caller( uintptr_t pc ) {
+            const auto &f = frames( pc );
+            return f.empty() ? std::string() : f.back().function;
+        }
+        // The innermost frame that is game code (not rng.h, not libstdc++).
+        frame site( uintptr_t pc ) {
+            for( const frame &f : frames( pc ) ) {
+                if( f.file.find( "/src/" ) != std::string::npos &&
+                    f.file.find( "src/rng.h" ) == std::string::npos ) {
+                    return f;
+                }
+            }
+            return frame();
+        }
+    private:
+        void start() {
+            if( to_ != nullptr ) {
+                return;
+            }
+            int in[2];
+            int out[2];
+            if( pipe( in ) != 0 || pipe( out ) != 0 ) {
+                fail( "cannot make pipes for addr2line" );
+            }
+            const pid_t pid = fork();
+            if( pid == 0 ) {
+                dup2( in[0], 0 );
+                dup2( out[1], 1 );
+                close( in[1] );
+                close( out[0] );
+                execlp( "addr2line", "addr2line", "-a", "-f", "-C", "-i", "-e", self_exe.c_str(),
+                        static_cast<char *>( nullptr ) );
+                _exit( 127 );
+            }
+            close( in[0] );
+            close( out[1] );
+            to_ = fdopen( in[1], "w" );
+            from_ = fdopen( out[0], "r" );
+        }
+        std::FILE *to_ = nullptr;
+        std::FILE *from_ = nullptr;
+        std::unordered_map<uintptr_t, std::vector<frame>> cache_;
+};
+resolver *where = nullptr;
+
+uintptr_t rel( void *ret_addr )
+{
+    return reinterpret_cast<uintptr_t>( ret_addr ) - reinterpret_cast<uintptr_t>( &__executable_start );
+}
+bool called_from( void *ret_addr, const char *function_prefix )
+{
+    return where->caller( rel( ret_addr ) ).rfind( function_prefix, 0 ) == 0;
+}
+
+// ---- the layout -------------------------------------------------------------
+// Layout tiles are relative to the player, who stands where the bubble is
+// centred on them: bubble tile BUB0 + (x, y). Horde positions are submaps
+// from the player's submap.
+tripoint_bub_ms BUB0{ 66, 66, 0 };
+const point_abs_sm BUBBLE_ORIGIN{ 175, 175 };
+
+struct layout {
+    int clock = 3600;
+    int turns = 10; // the default --turns
+    std::string default_ter = "t_dirt";
+    struct cell {
+        int x = 0;
+        int y = 0;
+        int z = 0;
+        std::string id;
+    };
+    std::vector<cell> ters;
+    std::vector<cell> furns;
+    std::vector<cell> traps;
+    struct mon {
+        cell at;
+        std::optional<int> hp;
+        std::optional<int> friendly;
+        std::optional<int> moves;
+        struct eff {
+            std::string id;
+            int turns;
+            int intensity;
+        };
+        std::vector<eff> effects;
+    };
+    std::vector<mon> mons;
+    struct sound {
+        int turn;
+        int x;
+        int y;
+        int volume;
+        std::string category;
+        std::string description;
+    };
+    std::vector<sound> sounds;
+    struct horde {
+        int dx;
+        int dy;
+        std::string group;
+        int population;
+        std::string behaviour;
+        std::optional<int> interest;
+        std::optional<point> target;
+        std::vector<std::string> members;
+    };
+    std::vector<horde> hordes;
+    bool wander_spawns = false;
+};
+
+std::pair<std::string, std::string> key_value( const std::string &token )
+{
+    const auto eq = token.find( '=' );
+    if( eq == std::string::npos ) {
+        throw std::runtime_error( "expected key=value, got " + token );
+    }
+    return { token.substr( 0, eq ), token.substr( eq + 1 ) };
+}
+
+layout read_layout( const std::string &path )
+{
+    std::ifstream in( path );
+    if( !in ) {
+        throw std::runtime_error( "cannot open layout " + path );
+    }
+    layout L;
+    std::string line;
+    while( std::getline( in, line ) ) {
+        const auto hash = line.find( '#' );
+        if( hash != std::string::npos ) {
+            line.erase( hash );
+        }
+        std::istringstream ss( line );
+        std::string kw;
+        if( !( ss >> kw ) ) {
+            continue;
+        }
+        if( kw == "turns" ) {
+            ss >> L.turns;
+        } else if( kw == "clock" ) {
+            ss >> L.clock;
+        } else if( kw == "ter" ) {
+            std::string a;
+            ss >> a;
+            if( a == "all" ) {
+                ss >> L.default_ter;
+            } else {
+                layout::cell c;
+                c.x = std::stoi( a );
+                ss >> c.y >> c.id;
+                L.ters.push_back( c );
+            }
+        } else if( kw == "furn" || kw == "trap" ) {
+            layout::cell c;
+            ss >> c.x >> c.y >> c.id;
+            ( kw == "furn" ? L.furns : L.traps ).push_back( c );
+        } else if( kw == "monster" ) {
+            layout::mon m;
+            ss >> m.at.x >> m.at.y >> m.at.id;
+            std::string token;
+            while( ss >> token ) {
+                const auto [k, v] = key_value( token );
+                if( k == "hp" ) {
+                    m.hp = std::stoi( v );
+                } else if( k == "friendly" ) {
+                    m.friendly = std::stoi( v );
+                } else if( k == "moves" ) {
+                    m.moves = std::stoi( v );
+                } else if( k == "effect" ) {
+                    // effect=<id>:<turns>:<intensity>
+                    std::istringstream es( v );
+                    layout::mon::eff e;
+                    std::string turns;
+                    std::string intensity;
+                    std::getline( es, e.id, ':' );
+                    std::getline( es, turns, ':' );
+                    std::getline( es, intensity, ':' );
+                    e.turns = std::stoi( turns );
+                    e.intensity = intensity.empty() ? 1 : std::stoi( intensity );
+                    m.effects.push_back( e );
+                } else {
+                    throw std::runtime_error( "unknown monster option " + k );
+                }
+            }
+            L.mons.push_back( m );
+        } else if( kw == "sound" ) {
+            layout::sound s;
+            ss >> s.turn >> s.x >> s.y >> s.volume >> s.category;
+            std::getline( ss, s.description );
+            s.description.erase( 0, s.description.find_first_not_of( ' ' ) );
+            L.sounds.push_back( s );
+        } else if( kw == "horde" ) {
+            layout::horde h;
+            ss >> h.dx >> h.dy >> h.group >> h.population;
+            std::string token;
+            while( ss >> token ) {
+                const auto [k, v] = key_value( token );
+                if( k == "behaviour" ) {
+                    h.behaviour = v;
+                } else if( k == "interest" ) {
+                    h.interest = std::stoi( v );
+                } else if( k == "target" ) {
+                    const auto comma = v.find( ',' );
+                    h.target = point( std::stoi( v.substr( 0, comma ) ), std::stoi( v.substr( comma + 1 ) ) );
+                } else if( k == "member" ) {
+                    h.members.push_back( v );
+                } else {
+                    throw std::runtime_error( "unknown horde option " + k );
+                }
+            }
+            L.hordes.push_back( h );
+        } else if( kw == "wander_spawns" ) {
+            L.wander_spawns = true;
+        } else {
+            throw std::runtime_error( "bad layout directive: " + kw );
+        }
+    }
+    return L;
+}
+
+sounds::sound_t sound_category( const std::string &name )
+{
+    static const std::map<std::string, sounds::sound_t> names = {
+        { "background", sounds::sound_t::background }, { "weather", sounds::sound_t::weather },
+        { "music", sounds::sound_t::music }, { "movement", sounds::sound_t::movement },
+        { "speech", sounds::sound_t::speech }, { "electronic_speech", sounds::sound_t::electronic_speech },
+        { "activity", sounds::sound_t::activity }, { "destructive_activity", sounds::sound_t::destructive_activity },
+        { "alarm", sounds::sound_t::alarm }, { "combat", sounds::sound_t::combat },
+        { "alert", sounds::sound_t::alert }, { "order", sounds::sound_t::order },
+    };
+    const auto found = names.find( name );
+    if( found == names.end() ) {
+        throw std::runtime_error( "unknown sound category " + name );
+    }
+    return found->second;
+}
+std::string sound_category_name( sounds::sound_t c )
+{
+    static const char *names[] = { "background", "weather", "music", "movement", "speech",
+                                   "electronic_speech", "activity", "destructive_activity", "alarm",
+                                   "combat", "alert", "order"
+                                 };
+    const int i = static_cast<int>( c );
+    return i >= 0 && i < 12 ? names[i] : "unknown";
+}
+
+// ---- the turn's state, for keying draws ----------------------------------------
+enum class turn_phase { outside, before, lifecycle, plan, act };
+
+struct turn_state {
+    turn_phase phase = turn_phase::outside;
+    // Identities for the turn: a monster's tile when the snapshot is taken,
+    // and a monster born in lifecycle's spawn tile.
+    std::unordered_map<const monster *, tripoint_abs_ms> snapshot;
+    std::unordered_map<const monster *, tripoint_abs_ms> born;
+    const monster *lifecycle_current = nullptr;
+    std::unordered_map<const monster *, int> iterations;
+    std::map<std::string, int> deaths_at;
+    std::map<std::string, int> visits;
+    int monsters_at_start = 0;
+    int added = 0;
+    int added_in_lifecycle = 0;
+    bool in_process_sounds = false;
+    int last_signal_sound = 0;
+    bool observing = false;
+};
+turn_state T;
+
+bool recording()
+{
+    return draw_recorder::active() && !T.observing;
+}
+
+std::string identity( const monster &m )
+{
+    const auto snap = T.snapshot.find( &m );
+    if( snap != T.snapshot.end() ) {
+        return "\"monster\":" + xyz( snap->second );
+    }
+    const auto newborn = T.born.find( &m );
+    if( newborn != T.born.end() ) {
+        return "\"born\":" + xyz( newborn->second );
+    }
+    return "\"monster\":" + xyz( m.abs_pos() );
+}
+std::string identity_object( const monster &m )
+{
+    return "{" + identity( m ) + "}";
+}
+std::string creature_ref( const Creature *c )
+{
+    if( c == nullptr ) {
+        return "null";
+    }
+    if( c->is_avatar() ) {
+        return "{\"player\":true,\"at\":" + xyz( c->abs_pos() ) + "}";
+    }
+    if( const monster *m = dynamic_cast<const monster *>( c ) ) {
+        return identity_object( *m );
+    }
+    return "{\"character\":" + quote( c->disp_name() ) + ",\"at\":" + xyz( c->abs_pos() ) + "}";
+}
+
+void open_unit( const std::string &key )
+{
+    const int visit = T.visits[key]++;
+    draw_recorder::enter_unit( key + ",\"visit\":" + std::to_string( visit ) );
+}
+std::string turn_key()
+{
+    return "\"turn\":" + std::to_string( turn_now() );
+}
+
+void take_snapshot()
+{
+    T.snapshot.clear();
+    for( monster &m : g->all_monsters() ) {
+        if( !m.is_dead() ) {
+            T.snapshot[&m] = m.abs_pos();
+        }
+    }
+}
+
+void open_lifecycle( const monster &m )
+{
+    if( T.phase == turn_phase::before ) {
+        take_snapshot();
+        T.phase = turn_phase::lifecycle;
+    }
+    if( T.phase != turn_phase::lifecycle || T.lifecycle_current == &m ) {
+        return;
+    }
+    T.lifecycle_current = &m;
+    open_unit( turn_key() + "," + identity( m ) + ",\"phase\":\"lifecycle\"" );
+}
+
+// ADR 0007's assertion: the action budget never cuts. Eligible monsters are
+// at most the snapshot and lifecycle's newborns, and the budget is at least
+// the larger of LOD_ACTION_BUDGET and the snapshot (level of detail off).
+void check_budget()
+{
+    if( T.added_in_lifecycle > 0 &&
+        T.monsters_at_start + T.added_in_lifecycle > std::max( lod_action_budget, T.monsters_at_start ) ) {
+        fail( "the action budget can cut this turn (" + std::to_string( T.monsters_at_start ) + " + " +
+              std::to_string( T.added_in_lifecycle ) + " monsters, budget " +
+              std::to_string( lod_action_budget ) + "): not a recordable case" );
+    }
+}
+
+// ---- Horde passes ------------------------------------------------------------
+// A Horde's draws are keyed (turn, move or signal with the sound's index,
+// overmap, overmap-local submap, index among the groups there). BN makes no
+// call per Horde that crosses object files before its first draw, so the
+// recorder lists the Hordes the pass will visit, in BN's order, from the
+// overmap's groups when the pass starts, and the draw hook starts the next
+// Horde's unit at the draw that opens a Horde's turn, told by its call site.
+struct horde_visit {
+    std::string key;
+};
+struct horde_pass {
+    bool active = false;
+    bool signal = false;
+    std::vector<horde_visit> visits;
+    size_t next = 0;
+    // move: 'n' none yet, 'a' behaviour picked, 'c' wander target, 'd' move roll
+    char state = 'n';
+};
+horde_pass H;
+
+std::string horde_key( const overmap &om, const tripoint_om_sm &local, int index, const std::string &kind )
+{
+    return turn_key() + ",\"horde\":" + kind + ",\"overmap\":[" + std::to_string( om.pos().x() ) + "," +
+           std::to_string( om.pos().y() ) + "],\"submap\":[" + std::to_string( local.x() ) + "," +
+           std::to_string( local.y() ) + "," + std::to_string( local.z() ) + "],\"index\":" +
+           std::to_string( index );
+}
+
+// Every group at a position counts toward the index, hordes or not.
+std::map<const mongroup *, int> indices_at_positions( overmap &om )
+{
+    std::map<const mongroup *, int> out;
+    std::map<tripoint_om_sm, int> counts;
+    for( auto &entry : groups_of( om ) ) {
+        out[&entry.second] = counts[entry.first]++;
+    }
+    return out;
+}
+
+void open_next_horde()
+{
+    if( H.next >= H.visits.size() ) {
+        fail( "a Horde pass drew for more Hordes than it visits" );
+    }
+    draw_recorder::enter_unit( H.visits[H.next++].key );
+}
+
+void horde_draw_hook( uintptr_t pc, const char *fn )
+{
+    if( !H.active ) {
+        return;
+    }
+    const frame f = where->site( pc );
+    const std::string file = f.file.substr( f.file.find_last_of( '/' ) + 1 );
+    const std::string helper( fn );
+    if( file != "overmap.cpp" ) {
+        fail( "a Horde pass drew from " + f.file + ":" + std::to_string( f.line ) +
+              ", not a Horde rule the recorder knows" );
+    }
+    if( !H.signal ) {
+        // overmap::move_hordes and mongroup::wander at the Baseline.
+        if( helper == "one_in" && f.line == 3840 ) {
+            open_next_horde();
+            H.state = 'a';
+        } else if( helper == "rng" && ( f.line == 3813 || f.line == 3814 || f.line == 3819 || f.line == 3820 ) ) {
+            if( H.state == 'n' || H.state == 'd' ) {
+                open_next_horde();
+            }
+            H.state = 'c';
+        } else if( helper == "one_in" && f.line == 3907 ) {
+            if( H.state == 'n' || H.state == 'd' ) {
+                open_next_horde();
+            }
+            H.state = 'd';
+        } else if( helper == "rng" && f.line == 3907 && H.state == 'd' ) {
+            // the move roll's interest and speed draws
+        } else {
+            fail( "unknown Horde move draw " + helper + " at overmap.cpp:" + std::to_string( f.line ) );
+        }
+    } else {
+        // overmap::signal_hordes at the Baseline.
+        if( helper == "rng" && f.line == 4099 ) {
+            open_next_horde();
+            H.state = 's';
+        } else if( helper == "rng" && f.line == 4110 && H.state == 's' ) {
+            // the interest a Horde already on the source gains
+        } else {
+            fail( "unknown Horde signal draw " + helper + " at overmap.cpp:" + std::to_string( f.line ) );
+        }
+    }
+}
+
+// ---- Observables and events --------------------------------------------------
+std::string attitude_name( monster_attitude a )
+{
+    switch( a ) {
+        case MATT_FRIEND:
+            return "friendly";
+        case MATT_FPASSIVE:
+            return "passive";
+        case MATT_FLEE:
+            return "fleeing";
+        case MATT_IGNORE:
+            return "ignoring";
+        case MATT_FOLLOW:
+            return "tracking";
+        case MATT_ATTACK:
+            return "hostile";
+        case MATT_ZLAVE:
+            return "zombie_slave";
+        default:
+            return "unknown";
+    }
+}
+
+std::string monster_observable( monster &m )
+{
+    std::vector<std::string> effects;
+    for( const auto &by_type : m.get_effects() ) {
+        for( const auto &by_part : by_type.second ) {
+            const effect &e = by_part.second;
+            effects.push_back( "[" + quote( by_type.first.str() ) + "," + std::to_string( e.get_intensity() ) +
+                               "," + b( e.get_effect_type()->is_show_in_info() ) + "]" );
+        }
+    }
+    std::sort( effects.begin(), effects.end() );
+    std::string list;
+    for( const auto &e : effects ) {
+        list += ( list.empty() ? "" : "," ) + e;
+    }
+    return "\"at\":" + xyz( m.abs_pos() ) + ",\"type\":" + quote( m.type->id.str() ) + ",\"hp\":" +
+           std::to_string( m.get_hp() ) + ",\"facing\":" + quote( m.facing == FD_LEFT ? "left" : "right" ) +
+           ",\"attitude\":" + quote( attitude_name( m.attitude( &get_avatar() ) ) ) + ",\"effects\":[" +
+           list + "],\"dead\":" + b( m.is_dead() );
+}
+
+std::vector<overmap *> overmaps_near_player()
+{
+    overmapbuffer &buffer = get_overmapbuffer( get_avatar().get_dimension() );
+    return ( buffer.*get( overmaps_near_tag() ) )( tripoint_abs_sm( get_avatar().abs_sm_pos() ), g_mapsize * 2 );
+}
+
+std::string horde_observable( overmap &om, const tripoint_om_sm &local, int index, const mongroup &mg )
+{
+    return "\"overmap\":[" + std::to_string( om.pos().x() ) + "," + std::to_string( om.pos().y() ) +
+           "],\"submap\":[" + std::to_string( local.x() ) + "," + std::to_string( local.y() ) + "," +
+           std::to_string( local.z() ) + "],\"index\":" + std::to_string( index ) + ",\"at\":" +
+           xyz( mg.abs_pos ) + ",\"group\":" + quote( mg.type.str() ) + ",\"horde\":" + b( mg.horde ) +
+           ",\"population\":" + std::to_string( mg.population ) + ",\"monsters\":" +
+           std::to_string( mg.monsters.size() );
+}
+
+std::vector<std::string> turn_events;
+std::FILE *dump_out = nullptr;
+
+void event( const std::string &label, const std::string &body )
+{
+    if( !recording() ) {
+        return;
+    }
+    draw_recorder::mark( label, body );
+    turn_events.push_back( "{\"k\":" + quote( label ) + ",\"turn\":" + std::to_string( turn_now() ) + "," + body +
+                           "}" );
+}
+
+void write_observables( int turn )
+{
+    T.observing = true;
+    draw_recorder::pause();
+    std::vector<std::pair<tripoint_abs_ms, std::string>> rows;
+    for( monster &m : g->all_monsters() ) {
+        rows.emplace_back( m.abs_pos(), monster_observable( m ) );
+    }
+    std::sort( rows.begin(), rows.end() );
+    std::fprintf( dump_out, "{\"k\":\"dump\",\"format\":\"bn-monsters-dump/1\",\"turn\":%d,\"monsters\":%zu}\n",
+                  turn, rows.size() );
+    for( const auto &row : rows ) {
+        std::fprintf( dump_out, "{\"k\":\"monster\",%s}\n", row.second.c_str() );
+    }
+    for( overmap *om : overmaps_near_player() ) {
+        const auto indices = indices_at_positions( *om );
+        for( auto &entry : groups_of( *om ) ) {
+            std::fprintf( dump_out, "{\"k\":\"horde\",%s}\n",
+                          horde_observable( *om, entry.first, indices.at( &entry.second ), entry.second ).c_str() );
+        }
+    }
+    for( const auto &e : turn_events ) {
+        std::fprintf( dump_out, "%s\n", e.c_str() );
+    }
+    turn_events.clear();
+    draw_recorder::resume();
+    T.observing = false;
+}
+
+// ---- case context ---------------------------------------------------------------
+std::string flags_json( const std::set<std::string> &flags )
+{
+    std::string out;
+    for( const auto &f : flags ) {
+        out += ( out.empty() ? "" : "," ) + quote( f );
+    }
+    return "[" + out + "]";
+}
+
+void write_context( const layout &L )
+{
+    std::set<std::string> ters{ L.default_ter };
+    std::set<std::string> furns{ "f_null" };
+    for( const auto &c : L.ters ) {
+        ters.insert( c.id );
+    }
+    for( const auto &c : L.furns ) {
+        furns.insert( c.id );
+    }
+    for( const auto &id : ters ) {
+        const ter_t &t = ter_str_id( id ).obj();
+        draw_recorder::mark( "ter_def", "\"id\":" + quote( id ) + ",\"movecost\":" + std::to_string( t.movecost ) +
+                             ",\"flags\":" + flags_json( t.get_flags() ) );
+    }
+    for( const auto &id : furns ) {
+        const furn_t &t = furn_str_id( id ).obj();
+        draw_recorder::mark( "furn_def", "\"id\":" + quote( id ) + ",\"movecost\":" + std::to_string( t.movecost ) +
+                             ",\"flags\":" + flags_json( t.get_flags() ) );
+    }
+    map &m = get_map();
+    draw_recorder::mark( "area", "\"origin\":" + xyz( BUB0 ) + ",\"default_ter\":" + quote( L.default_ter ) +
+                         ",\"bubble\":[" + xyz( tripoint_bub_ms( 0, 0, 0 ) ) + "," +
+                         xyz( tripoint_bub_ms( g_mapsize_x - 1, g_mapsize_y - 1, 0 ) ) + "]" );
+    for( const auto &c : L.ters ) {
+        draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + point( c.x, c.y ) ) + ",\"ter\":" + quote( c.id ) );
+    }
+    for( const auto &c : L.furns ) {
+        draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + point( c.x, c.y ) ) + ",\"furn\":" + quote( c.id ) );
+    }
+    for( const auto &c : L.traps ) {
+        const trap &tr = m.tr_at( BUB0 + point( c.x, c.y ) );
+        draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + point( c.x, c.y ) ) + ",\"trap\":" + quote( c.id ) +
+                             ",\"benign\":" + b( tr.is_benign() ) + ",\"avoidance\":" + std::to_string( tr.get_avoidance() ) );
+    }
+    // World generation: the cities Hordes wander toward.
+    for( overmap *om : overmaps_near_player() ) {
+        for( const city &c : om->cities ) {
+            draw_recorder::mark( "city", "\"overmap\":[" + std::to_string( om->pos().x() ) + "," +
+                                 std::to_string( om->pos().y() ) + "],\"omt\":[" + std::to_string( c.pos.x() ) + "," +
+                                 std::to_string( c.pos.y() ) + "],\"size\":" + std::to_string( c.size ) );
+        }
+    }
+}
+
+void write_characters()
+{
+    T.observing = true;
+    const std::string line = "\"turn\":" + std::to_string( turn_now() ) + ",\"player\":true,\"at\":" +
+                             xyz( get_avatar().abs_pos() );
+    T.observing = false;
+    draw_recorder::mark( "character", line );
+}
+
+// ---- running a case ---------------------------------------------------------------
+void init_headless( const std::string &bn_dir, const std::string &user_dir )
+{
+    // Mirrors init_global_game_state() in BN tests/test_main.cpp, as the
+    // Fields recorder does.
+    test_mode = true;
+    setupDebug( DebugOutput::std_err );
+    if( !remove_tree( user_dir ) || !assure_dir_exist( user_dir ) ) {
+        throw std::runtime_error( "cannot reset user dir " + user_dir );
+    }
+    PATH_INFO::init_base_path( bn_dir + "/" );
+    PATH_INFO::init_user_dir( user_dir + "/" );
+    PATH_INFO::set_standard_filenames();
+    PATH_INFO::set_config_dir( PATH_INFO::user_dir() + "config/" );
+    assure_dir_exist( PATH_INFO::config_dir() );
+    assure_dir_exist( PATH_INFO::savedir() );
+    assure_dir_exist( PATH_INFO::templatedir() );
+    init_language_system();
+    get_options().init();
+    get_options().load();
+    init_colors();
+    g = std::make_unique<game>();
+    g->new_game = true;
+    g->load_static_data();
+    world_generator->set_active_world( nullptr );
+    world_generator->init();
+    WORLDINFO *world = world_generator->make_new_world( { mod_id( "bn" ) } );
+    if( world == nullptr ) {
+        throw std::runtime_error( "cannot make world" );
+    }
+    world_generator->set_active_world( world );
+    calendar::set_eternal_season( get_option<bool>( "ETERNAL_SEASON" ) );
+    calendar::set_season_length( get_option<int>( "SEASON_LENGTH" ) );
+    loading_ui ui( false );
+    init::load_world_modfiles( ui, g->get_active_world(), SAVE_ARTIFACTS );
+    g->u = avatar();
+    g->u.create( character_type::NOW );
+    g->m = map();
+    disable_mapgen = true;
+    g->m.load( BUBBLE_ORIGIN, false );
+    get_weather().update_weather();
+
+    // The Reference build settings (ADR 0007): single-threaded, level of
+    // detail off, so every monster plans in full on the main engine.
+    parallel_enabled = false;
+    parallel_monster_planning = false;
+    monster_lod_enabled = false;
+}
+
+int count_monsters()
+{
+    int n = 0;
+    for( monster &z : g->all_monsters() ) {
+        n += z.is_dead() ? 0 : 1;
+    }
+    return n;
+}
+
+void lay_out( const layout &L )
+{
+    map &m = get_map();
+    // Centre the bubble on the player, as the game keeps it.
+    g->u.setpos( tripoint_bub_ms( g_mapsize_x / 2, g_mapsize_y / 2, 0 ) );
+    g->update_map( g->u );
+    BUB0 = g->u.bub_pos();
+    // Hordes: only the layout's groups, on the player's overmap.
+    auto &buffer = get_overmapbuffer( get_avatar().get_dimension() );
+    const tripoint_abs_sm origin_sm = project_to<coords::sm>( bub_to_abs( BUB0 ) );
+    buffer.get( project_to<coords::om>( origin_sm.xy() ) );
+    for( overmap *om : overmaps_near_player() ) {
+        om->clear_mon_groups();
+        despawned_of( *om ).clear();
+    }
+    for( const auto &h : L.hordes ) {
+        const tripoint_abs_sm at = origin_sm + tripoint( h.dx, h.dy, 0 );
+        mongroup mg( mongroup_id( h.group ), at, 1, h.population );
+        mg.horde = true;
+        mg.horde_behaviour = h.behaviour;
+        if( h.interest ) {
+            mg.interest = *h.interest;
+        }
+        mg.target = h.target ? origin_sm + tripoint( h.target->x, h.target->y, 0 ) : at;
+        for( const auto &id : h.members ) {
+            mg.monsters.emplace_back( mtype_id( id ) );
+        }
+        overmap &om = buffer.get( project_to<coords::om>( at.xy() ) );
+        ( om.*get( add_mon_group_tag() ) )( mg );
+    }
+    // Nothing but the layout's monsters: no spawn points left in the bubble's
+    // submaps, at any level, and no monster from making the overmap.
+    for( const tripoint_bub_sm &gp : ( m.*get( bubble_submaps_tag() ) )() ) {
+        if( submap *sm = m.get_mapbuffer().lookup_submap_in_memory( map_local_to_abs( m, gp ) ) ) {
+            sm->spawns.clear();
+        }
+    }
+    g->clear_zombies();
+    for( overmap *om : overmaps_near_player() ) {
+        despawned_of( *om ).clear();
+    }
+    sounds::reset_sounds();
+    Messages::clear_messages();
+    const ter_id def = ter_str_id( L.default_ter ).id();
+    for( int x = 0; x < g_mapsize_x; ++x ) {
+        for( int y = 0; y < g_mapsize_y; ++y ) {
+            const tripoint_bub_ms p( x, y, 0 );
+            m.ter_set( p, def );
+            m.furn_set( p, f_null );
+            m.remove_trap( p );
+        }
+    }
+    for( const auto &c : L.ters ) {
+        m.ter_set( BUB0 + point( c.x, c.y ), ter_str_id( c.id ).id() );
+    }
+    for( const auto &c : L.furns ) {
+        m.furn_set( BUB0 + point( c.x, c.y ), furn_str_id( c.id ).id() );
+    }
+    for( const auto &c : L.traps ) {
+        m.trap_set( BUB0 + point( c.x, c.y ), trap_str_id( c.id ).id() );
+    }
+    for( const auto &mon : L.mons ) {
+        monster *z = g->place_critter_at( mtype_id( mon.at.id ), BUB0 + point( mon.at.x, mon.at.y ) );
+        if( z == nullptr ) {
+            throw std::runtime_error( "cannot place " + mon.at.id );
+        }
+        if( mon.hp ) {
+            z->set_hp( *mon.hp );
+        }
+        if( mon.friendly ) {
+            z->friendly = *mon.friendly;
+        }
+        if( mon.moves ) {
+            z->moves = *mon.moves;
+        }
+        for( const auto &e : mon.effects ) {
+            z->add_effect( efftype_id( e.id ), time_duration::from_turns( e.turns ), bodypart_str_id::NULL_ID(),
+                           e.intensity );
+        }
+    }
+}
+
+// ADR 0007's assertion: no Horde is stranded on an overmap it isn't on.
+void check_no_stranded_horde()
+{
+    for( overmap *om : overmaps_near_player() ) {
+        for( const auto &entry : groups_of( *om ) ) {
+            if( project_to<coords::om>( entry.second.abs_pos.xy() ) != om->pos() ) {
+                fail( "a Horde at " + xyz( entry.second.abs_pos ) + " is stranded on overmap " +
+                      std::to_string( om->pos().x() ) + "," + std::to_string( om->pos().y() ) +
+                      ": not a recordable case" );
+            }
+        }
+    }
+}
+
+void one_turn( const layout &L, bool record )
+{
+    map &m = get_map();
+    const int t = turn_now();
+    if( action_time_scale::once_every_this_tick( 1_days ) ) {
+        if( record ) {
+            draw_recorder::mark( "daily_step", turn_key() );
+        }
+        get_overmapbuffer( get_avatar().get_dimension() ).process_mongroups();
+    }
+    if( action_time_scale::once_every_this_tick( time_duration::from_minutes( 2.5 ) ) ) {
+        if( record ) {
+            draw_recorder::mark( "move_hordes", turn_key() );
+        }
+        get_overmapbuffer( get_avatar().get_dimension() ).move_hordes();
+        draw_recorder::leave_unit();
+        check_no_stranded_horde();
+        if( record ) {
+            draw_recorder::mark( "spawn_monsters", turn_key() );
+        }
+        m.spawn_monsters( false );
+        draw_recorder::leave_unit();
+    }
+    // The player's block of game::do_turn: the layout's sounds of this turn
+    // are made as if by the player's action. A loud one (120 dB or more)
+    // queues for the batch flood fill as a monster's does; BN would fill it
+    // after this turn's monsters move, the recorder fills it now, so the
+    // monsters hear it this turn. Then the player hears. (The sounds spread
+    // over the map caches, which the player's turn has built in the game.)
+    m.build_map_cache( 0, false );
+    for( const auto &s : L.sounds ) {
+        if( s.turn != t ) {
+            continue;
+        }
+        sound_event e;
+        e.volume = static_cast<short>( s.volume );
+        e.origin = BUB0 + point( s.x, s.y );
+        e.category = sound_category( s.category );
+        e.description = s.description;
+        sounds::sound( e );
+    }
+    m.batch_flood_fill_sounds();
+    m.cull_heard_sounds();
+    // The player hearing draws (Characters', not Monsters'): its own unit,
+    // which a Monsters replay doesn't serve.
+    if( record ) {
+        open_unit( turn_key() + ",\"outside\":\"player_hears\"" );
+    }
+    sounds::process_sound_markers( &get_avatar() );
+    draw_recorder::leave_unit();
+    // The monsters' block: their vision caches, the turn's sounds, monmove.
+    m.build_map_cache( 0, false );
+    T.phase = turn_phase::outside;
+    T.visits.clear();
+    T.last_signal_sound = 0;
+    m.cull_heard_sounds();
+    T.in_process_sounds = true;
+    sounds::process_sounds();
+    T.in_process_sounds = false;
+    draw_recorder::leave_unit();
+
+    T.phase = turn_phase::before;
+    T.snapshot.clear();
+    T.born.clear();
+    T.lifecycle_current = nullptr;
+    T.iterations.clear();
+    T.deaths_at.clear();
+    T.added = 0;
+    T.added_in_lifecycle = 0;
+    T.monsters_at_start = 0;
+    for( monster &z : g->all_monsters() ) {
+        T.monsters_at_start += z.is_dead() ? 0 : 1;
+    }
+    if( record ) {
+        draw_recorder::mark( "monmove", turn_key() );
+    }
+    ( g.get()->*get( monmove_tag() ) )( monster_activity_ai_mode::normal, nullptr );
+    draw_recorder::leave_unit();
+    T.phase = turn_phase::outside;
+    // As game::do_turn does after monmove: the monsters' own sounds of the
+    // turn are flood filled, for the monsters to hear next turn.
+    m.cull_heard_sounds();
+    m.batch_flood_fill_sounds();
+    // ...and the NPCs' block marks every sound heard by NPCs, so that a sound
+    // heard by everyone is culled; without it a sound would be heard again
+    // every turn.
+    sounds::process_sounds_npc();
+    draw_recorder::leave_unit();
+    calendar::turn += 1_turns;
+}
+
+int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, const std::string &out_dir,
+              bool record, const std::string &case_name, const std::string &layout_path )
+{
+    if( cata::has_hooks( "on_creature_do_turn" ) || cata::has_hooks( "on_monster_do_turn" ) ) {
+        fail( "Lua turn-start hooks are registered; the act unit's pre-loop draws aren't keyed" );
+    }
+    for( const unsigned seed : seeds ) {
+        if( seed == 0 ) {
+            throw std::runtime_error( "seed 0 is ignored by rng_set_engine_seed; use >0" );
+        }
+        calendar::turn = calendar::turn_zero + time_duration::from_turns( L.clock );
+        action_time_scale::set_calendar_turns_this_tick( 1 );
+        get_options().get_option( "WANDER_SPAWNS" ).setValue( L.wander_spawns ? "true" : "false" );
+        rng_set_engine_seed( seed );
+        lay_out( L );
+        const std::string stem = out_dir + "/seed-" + std::to_string( seed );
+        dump_out = std::fopen( ( stem + ".dump.jsonl" ).c_str(), "w" );
+        if( record ) {
+            draw_recorder::begin( stem + ".case.jsonl",
+                                  "\"case\":" + quote( case_name ) + ",\"seed\":" + std::to_string( seed ) +
+                                  ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
+                                  quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
+                                  ",\"start_turn\":" + std::to_string( turn_now() ),
+                                  "bn-monsters/1" );
+            write_context( L );
+        }
+        write_observables( 0 );
+        rng_set_engine_seed( seed );
+        for( int t = 1; t <= turns; ++t ) {
+            if( record ) {
+                draw_recorder::mark( "turn", "\"turn\":" + std::to_string( turn_now() ) + ",\"n\":" +
+                                     std::to_string( t ) );
+                write_characters();
+            }
+            one_turn( L, record );
+            if( record ) {
+                draw_recorder::mark( "end_turn", "\"n\":" + std::to_string( t ) );
+            }
+            write_observables( t );
+        }
+        if( record ) {
+            draw_recorder::end();
+        }
+        std::fclose( dump_out );
+        dump_out = nullptr;
+        std::printf( "seed %u: %d turns -> %s.dump.jsonl%s\n", seed, turns, stem.c_str(),
+                     record ? " (+ case)" : "" );
+        g->clear_zombies();
+    }
+    return debug_has_error_been_observed() ? 2 : 0;
+}
+
+std::string arg( std::vector<std::string> &args, const std::string &key, const std::string &def,
+                 bool required = false )
+{
+    for( size_t i = 0; i + 1 < args.size(); ++i ) {
+        if( args[i] == key ) {
+            std::string v = args[i + 1];
+            args.erase( args.begin() + i, args.begin() + i + 2 );
+            return v;
+        }
+    }
+    if( required ) {
+        throw std::runtime_error( "missing " + key );
+    }
+    return def;
+}
+
+bool flag( std::vector<std::string> &args, const std::string &key )
+{
+    auto it = std::find( args.begin(), args.end(), key );
+    if( it == args.end() ) {
+        return false;
+    }
+    args.erase( it );
+    return true;
+}
+
+int run( std::vector<std::string> args )
+{
+    const std::string bn_dir = arg( args, "--bn", "", true );
+    const std::string user_dir = arg( args, "--user-dir", "", true );
+    const std::string layout_path = arg( args, "--layout", "", true );
+    const std::string seeds_s = arg( args, "--seeds", "1" );
+    const std::string turns_s = arg( args, "--turns", "" );
+    const std::string out_dir = arg( args, "--out-dir", "", true );
+    const bool record = flag( args, "--record" );
+    const std::string case_name = arg( args, "--case", "monsters" );
+    if( !args.empty() ) {
+        throw std::runtime_error( "unknown argument " + args.front() );
+    }
+    std::vector<unsigned> seeds;
+    {
+        std::stringstream ss( seeds_s );
+        std::string s;
+        while( std::getline( ss, s, ',' ) ) {
+            seeds.push_back( static_cast<unsigned>( std::stoul( s ) ) );
+        }
+    }
+    const layout L = read_layout( layout_path );
+    // Setting up draws too (making the overmap, placing): seed the engine
+    // first, so that two runs of a case set it up alike.
+    rng_set_engine_seed( 1 );
+    init_headless( bn_dir, user_dir );
+    assure_dir_exist( out_dir );
+    const int turns = turns_s.empty() ? L.turns : std::stoi( turns_s );
+    return run_case( L, seeds, turns, out_dir, record, case_name, layout_path );
+}
+
+void patch_vtables();
+
+} // namespace
+
+// ---- wrapped calls -------------------------------------------------------------
+// build.sh links with -Wl,--wrap=<symbol> for each, so every call from another
+// object file lands here. `call` / `ret` marks around a foreign call carry
+// "port" (the Monsters Port it belongs to) and "fn" (BN's function), with
+// its inputs and outputs (CASE_FORMAT.md). Draws made inside sit between.
+
+std::string call_pc( void *ret_addr )
+{
+    char buf[48];
+    std::snprintf( buf, sizeof( buf ), ",\"pc\":\"0x%" PRIxPTR "\"", rel( ret_addr ) );
+    return buf;
+}
+void foreign_call( const char *port, const char *fn, const std::string &inputs, void *ret_addr )
+{
+    if( recording() ) {
+        draw_recorder::mark( "call", std::string( "\"port\":\"" ) + port + "\",\"fn\":\"" + fn + "\"" +
+                             ( inputs.empty() ? "" : "," + inputs ) + call_pc( ret_addr ) );
+    }
+}
+void foreign_ret( const char *port, const char *fn, const std::string &outputs )
+{
+    if( recording() ) {
+        draw_recorder::mark( "ret", std::string( "\"port\":\"" ) + port + "\",\"fn\":\"" + fn + "\"" +
+                             ( outputs.empty() ? "" : "," + outputs ) );
+    }
+}
+
+#define RA __builtin_return_address( 0 )
+
+// -- the turn's structure: units ---------------------------------------------------
+
+extern "C" void __real__ZN7monster13process_itemsEv( monster * );
+extern "C" void __wrap__ZN7monster13process_itemsEv( monster *self )
+{
+    if( recording() && T.phase >= turn_phase::before && T.phase <= turn_phase::lifecycle &&
+        called_from( RA, "game::monmove" ) ) {
+        open_lifecycle( *self );
+    }
+    __real__ZN7monster13process_itemsEv( self );
+}
+
+extern "C" bool __real__ZN21monster_hallucination22needs_lifecycle_expiryERK7monster( const monster & );
+extern "C" bool __wrap__ZN21monster_hallucination22needs_lifecycle_expiryERK7monster( const monster &m )
+{
+    if( recording() && T.phase >= turn_phase::before && T.phase <= turn_phase::lifecycle &&
+        called_from( RA, "game::monmove" ) ) {
+        open_lifecycle( m );
+    }
+    return __real__ZN21monster_hallucination22needs_lifecycle_expiryERK7monster( m );
+}
+
+extern "C" void __real__ZN7monster3dieEP8Creature( monster *, Creature * );
+extern "C" void __wrap__ZN7monster3dieEP8Creature( monster *self, Creature *killer )
+{
+    if( recording() ) {
+        if( called_from( RA, "Creature_tracker::kill_marked_for_death" ) ) {
+            // A death unit: (cleanup point, tile it died on, index there).
+            const std::string cleanup = T.phase <= turn_phase::before ? "before" : "after";
+            const std::string at = xyz( self->abs_pos() );
+            const int index = T.deaths_at[cleanup + at]++;
+            open_unit( turn_key() + ",\"death\":" + quote( cleanup ) + ",\"at\":" + at + ",\"index\":" +
+                       std::to_string( index ) );
+        } else if( T.phase >= turn_phase::before && T.phase <= turn_phase::lifecycle &&
+                   called_from( RA, "game::monmove" ) ) {
+            open_lifecycle( *self );
+        }
+        event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
+               ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
+               ",\"hp\":" + std::to_string( self->get_hp() ) );
+    }
+    __real__ZN7monster3dieEP8Creature( self, killer );
+}
+
+extern "C" monster_plan_t __real__ZNK7monster12compute_planERKNS_20compute_plan_contextE( const monster *,
+        const monster::compute_plan_context & );
+extern "C" monster_plan_t __wrap__ZNK7monster12compute_planERKNS_20compute_plan_contextE( const monster *self,
+        const monster::compute_plan_context &ctx )
+{
+    if( recording() && T.phase >= turn_phase::before && called_from( RA, "game::monmove" ) ) {
+        if( T.phase <= turn_phase::lifecycle ) {
+            check_budget();
+        }
+        T.phase = turn_phase::plan;
+        open_unit( turn_key() + "," + identity( *self ) + ",\"phase\":\"plan\"" );
+        // The Arbitrary order the plan walks (ADR 0007): the factions hostile
+        // to each faction, in the hash order of the plan pass's table, and
+        // each faction's monsters in snapshot order.
+        std::string hostile;
+        if( ctx.hostile_fac_map != nullptr ) {
+            for( const auto &entry : *ctx.hostile_fac_map ) {
+                std::string others;
+                for( const auto &other : entry.second ) {
+                    others += ( others.empty() ? "" : "," ) + quote( other.id().str() );
+                }
+                hostile += std::string( hostile.empty() ? "" : "," ) + "[" + quote( entry.first.id().str() ) +
+                           ",[" + others + "]]";
+            }
+        }
+        std::string members;
+        if( ctx.faction_snap != nullptr ) {
+            for( const auto &entry : *ctx.faction_snap ) {
+                std::string list;
+                for( const monster *m : entry.second ) {
+                    list += ( list.empty() ? "" : "," ) + identity_object( *m );
+                }
+                members += std::string( members.empty() ? "" : "," ) + "[" + quote( entry.first.id().str() ) +
+                           ",[" + list + "]]";
+            }
+        }
+        draw_recorder::mark( "order", "\"what\":\"plan_factions\",\"hostile\":[" + hostile + "],\"members\":[" +
+                             members + "]" );
+    }
+    return __real__ZNK7monster12compute_planERKNS_20compute_plan_contextE( self, ctx );
+}
+
+void open_act( const monster &m, const char *how )
+{
+    if( T.phase <= turn_phase::lifecycle ) {
+        check_budget();
+    }
+    T.phase = turn_phase::act;
+    const int iteration = T.iterations[&m]++;
+    open_unit( turn_key() + "," + identity( m ) + ",\"phase\":\"act\",\"iteration\":" + std::to_string( iteration ) +
+               ",\"how\":" + quote( how ) );
+}
+
+extern "C" void __real__ZN7monster10apply_planERK14monster_plan_t( monster *, const monster_plan_t & );
+extern "C" void __wrap__ZN7monster10apply_planERK14monster_plan_t( monster *self, const monster_plan_t &plan )
+{
+    if( recording() && T.phase >= turn_phase::before && called_from( RA, "game::monmove" ) ) {
+        open_act( *self, "apply_plan" );
+    }
+    __real__ZN7monster10apply_planERK14monster_plan_t( self, plan );
+}
+
+extern "C" void __real__ZN7monster4planEv( monster * );
+extern "C" void __wrap__ZN7monster4planEv( monster *self )
+{
+    if( recording() && T.phase >= turn_phase::before && called_from( RA, "game::monmove" ) ) {
+        open_act( *self, "plan" );
+        // A plan from live state walks the live faction map (ADR 0007).
+        std::string factions;
+        for( const auto &entry : g->critter_tracker->factions() ) {
+            std::string list;
+            for( const auto &weak : entry.second ) {
+                if( const auto shared = weak.lock() ) {
+                    list += ( list.empty() ? "" : "," ) + identity_object( *shared );
+                }
+            }
+            factions += std::string( factions.empty() ? "" : "," ) + "[" + quote( entry.first.id().str() ) +
+                        ",[" + list + "]]";
+        }
+        draw_recorder::mark( "order", "\"what\":\"live_factions\",\"factions\":[" + factions + "]" );
+    }
+    __real__ZN7monster4planEv( self );
+}
+
+extern "C" void __real__ZN7monster4moveEv( monster * );
+extern "C" void __wrap__ZN7monster4moveEv( monster *self )
+{
+    if( recording() && T.phase >= turn_phase::before && called_from( RA, "game::monmove" ) ) {
+        open_act( *self, "move" );
+    }
+    __real__ZN7monster4moveEv( self );
+}
+
+extern "C" void __real__ZN7monster10hear_soundERK11sound_eventssbb( monster *, const sound_event &, short, short,
+        bool, bool );
+extern "C" void __wrap__ZN7monster10hear_soundERK11sound_eventssbb( monster *self, const sound_event &source,
+        short heard_vol, short ambient, bool reinforce, bool afraid )
+{
+    if( recording() && T.in_process_sounds ) {
+        const auto &sounds = get_map().m_sound_cache.sound_instances;
+        int index = -1;
+        for( size_t i = 0; i < sounds.size(); ++i ) {
+            if( &sounds[i].sound == &source ) {
+                index = static_cast<int>( i );
+            }
+        }
+        if( index < 0 ) {
+            fail( "a monster heard a sound that isn't in the turn's sounds" );
+        }
+        open_unit( turn_key() + "," + identity( *self ) + ",\"phase\":\"hear\",\"sound\":" + std::to_string( index ) );
+    }
+    __real__ZN7monster10hear_soundERK11sound_eventssbb( self, source, heard_vol, ambient, reinforce, afraid );
+    if( recording() && T.in_process_sounds ) {
+        draw_recorder::leave_unit();
+    }
+}
+
+extern "C" bool __real__ZN16Creature_tracker3addERKSt12__shared_ptrI7monsterLN9__gnu_cxx12_Lock_policyE0EE(
+    Creature_tracker *, const shared_ptr_fast<monster> & );
+extern "C" bool __wrap__ZN16Creature_tracker3addERKSt12__shared_ptrI7monsterLN9__gnu_cxx12_Lock_policyE0EE(
+    Creature_tracker *self, const shared_ptr_fast<monster> &critter )
+{
+    const bool added = __real__ZN16Creature_tracker3addERKSt12__shared_ptrI7monsterLN9__gnu_cxx12_Lock_policyE0EE(
+                           self, critter );
+    if( added && recording() && critter ) {
+        ++T.added;
+        if( T.phase == turn_phase::lifecycle ) {
+            ++T.added_in_lifecycle;
+            T.born[critter.get()] = critter->abs_pos();
+        }
+        event( "spawned", "\"at\":" + xyz( critter->abs_pos() ) + ",\"type\":" + quote( critter->type->id.str() ) );
+    }
+    return added;
+}
+
+extern "C" void __real__ZN13overmapbuffer15despawn_monsterERK7monster( overmapbuffer *, const monster & );
+extern "C" void __wrap__ZN13overmapbuffer15despawn_monsterERK7monster( overmapbuffer *self, const monster &m )
+{
+    if( recording() ) {
+        draw_recorder::leave_unit();
+        event( "take_back", "\"monster\":" + identity_object( m ) + ",\"at\":" + xyz( m.abs_pos() ) + ",\"type\":" +
+               quote( m.type->id.str() ) );
+    }
+    __real__ZN13overmapbuffer15despawn_monsterERK7monster( self, m );
+}
+
+extern "C" void __real__ZN7overmap11move_hordesEv( overmap * );
+extern "C" void __wrap__ZN7overmap11move_hordesEv( overmap *self )
+{
+    if( !recording() ) {
+        __real__ZN7overmap11move_hordesEv( self );
+        return;
+    }
+    H = horde_pass();
+    H.active = true;
+    const auto indices = indices_at_positions( *self );
+    for( auto &entry : groups_of( *self ) ) {
+        const mongroup &mg = entry.second;
+        if( !mg.horde || mg.horde_behaviour == "nemesis" ) {
+            continue;
+        }
+        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"move\"" ) } );
+    }
+    // Monsters joining a Horde join in the hash order of the despawned
+    // monsters (an Arbitrary order, ADR 0007).
+    std::string joining;
+    for( const auto &entry : despawned_of( *self ) ) {
+        joining += std::string( joining.empty() ? "" : "," ) + "{\"submap\":[" + std::to_string( entry.first.x() ) +
+                   "," + std::to_string( entry.first.y() ) + "," + std::to_string( entry.first.z() ) + "],\"type\":" +
+                   quote( entry.second.type->id.str() ) + ",\"at\":" + xyz( entry.second.abs_pos() ) + "}";
+    }
+    if( !joining.empty() ) {
+        draw_recorder::mark( "order", "\"what\":\"joining\",\"overmap\":[" + std::to_string( self->pos().x() ) + "," +
+                             std::to_string( self->pos().y() ) + "],\"monsters\":[" + joining + "]" );
+    }
+    __real__ZN7overmap11move_hordesEv( self );
+    draw_recorder::leave_unit();
+    if( H.next != H.visits.size() ) {
+        fail( "a Horde move pass visited " + std::to_string( H.visits.size() ) + " Hordes but " +
+              std::to_string( H.next ) + " drew" );
+    }
+    H = horde_pass();
+}
+
+extern "C" void __real__ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEEi(
+    overmap *, const tripoint_abs_sm &, int );
+extern "C" void __wrap__ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEEi(
+    overmap *self, const tripoint_abs_sm &p, int sig_power )
+{
+    if( !recording() ) {
+        __real__ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEEi( self, p,
+                sig_power );
+        return;
+    }
+    std::string source = "\"other\"";
+    if( T.in_process_sounds ) {
+        // The loud sound signalling: the first of the turn's sounds from here
+        // on whose origin lies in the signalled submap.
+        const auto &sounds = get_map().m_sound_cache.sound_instances;
+        int index = -1;
+        for( size_t i = T.last_signal_sound; i < sounds.size(); ++i ) {
+            if( project_to<coords::sm>( bub_to_abs( sounds[i].sound.origin ) ) == p ) {
+                index = static_cast<int>( i );
+                break;
+            }
+        }
+        if( index < 0 ) {
+            fail( "a Horde signal doesn't come from one of the turn's sounds" );
+        }
+        T.last_signal_sound = index;
+        source = std::to_string( index );
+    }
+    H = horde_pass();
+    H.active = true;
+    H.signal = true;
+    const auto indices = indices_at_positions( *self );
+    for( auto &entry : groups_of( *self ) ) {
+        const mongroup &mg = entry.second;
+        if( !mg.horde || mg.horde_behaviour == "nemesis" || sig_power < rl_dist( p, mg.abs_pos ) ) {
+            continue;
+        }
+        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"signal\",\"sound\":" + source ) } );
+    }
+    draw_recorder::mark( "signal", "\"at\":" + xyz( p ) + ",\"power\":" + std::to_string( sig_power ) + ",\"sound\":" +
+                         source );
+    __real__ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE2EEEi( self, p,
+            sig_power );
+    draw_recorder::leave_unit();
+    if( H.next != H.visits.size() ) {
+        fail( "a Horde signal visited " + std::to_string( H.visits.size() ) + " Hordes but " +
+              std::to_string( H.next ) + " drew" );
+    }
+    H = horde_pass();
+}
+
+// ADR 0007's assertion: cases spawn only into the main map.
+extern "C" void __real__ZN3map14spawn_monstersEb( map *, bool );
+extern "C" void __wrap__ZN3map14spawn_monstersEb( map *self, bool ignore_sight )
+{
+    if( recording() ) {
+        if( self != &get_map() ) {
+            fail( "monsters spawn into a map that isn't the main map: not a recordable case" );
+        }
+        open_unit( turn_key() + ",\"spawn\":true" );
+    }
+    __real__ZN3map14spawn_monstersEb( self, ignore_sight );
+}
+
+// -- Observables: messages and sounds -----------------------------------------------
+
+extern "C" void __real__Z7add_msgNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE( std::string );
+extern "C" void __wrap__Z7add_msgNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE( std::string msg )
+{
+    event( "message", "\"text\":" + quote( msg ) + call_pc( RA ) );
+    __real__Z7add_msgNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE( std::move( msg ) );
+}
+extern "C" void __real__Z7add_msgRK19game_message_paramsNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE(
+    const game_message_params &, std::string );
+extern "C" void __wrap__Z7add_msgRK19game_message_paramsNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE(
+    const game_message_params &params, std::string msg )
+{
+    event( "message", "\"type\":" + std::to_string( static_cast<int>( params.type ) ) + ",\"text\":" + quote( msg ) +
+           call_pc( RA ) );
+    __real__Z7add_msgRK19game_message_paramsNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE( params,
+            std::move( msg ) );
+}
+
+extern "C" void __real__ZN6sounds5soundERK11sound_event( const sound_event & );
+extern "C" void __wrap__ZN6sounds5soundERK11sound_event( const sound_event &e )
+{
+    event( "sound", "\"at\":" + xyz( e.origin ) + ",\"volume\":" + std::to_string( e.volume ) + ",\"category\":" +
+           quote( sound_category_name( e.category ) ) + ",\"description\":" + quote( e.description ) +
+           ",\"id\":" + quote( e.id ) + ",\"from_monster\":" + b( e.from_monster ) + ",\"movement\":" +
+           b( e.movement_noise ) + call_pc( RA ) );
+    __real__ZN6sounds5soundERK11sound_event( e );
+}
+
+// -- Ports: Reality bubble -------------------------------------------------------------
+
+extern "C" bash_results __real__ZN3map4bashERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEibbbPK7vehicle(
+    map *, const tripoint_bub_ms &, int, bool, bool, bool, const vehicle * );
+extern "C" bash_results __wrap__ZN3map4bashERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEibbbPK7vehicle(
+    map *self, const tripoint_bub_ms &p, int str, bool silent, bool destroy, bool bash_floor, const vehicle *veh )
+{
+    foreign_call( "RealityBubble", "map::bash", "\"at\":" + xyz( p ) + ",\"strength\":" + std::to_string( str ) +
+                  ",\"silent\":" + b( silent ) + ",\"destroy\":" + b( destroy ), RA );
+    const bash_results r =
+        __real__ZN3map4bashERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEibbbPK7vehicle( self, p, str,
+                silent, destroy, bash_floor, veh );
+    foreign_ret( "RealityBubble", "map::bash", "\"did_bash\":" + b( r.did_bash ) + ",\"success\":" +
+                 b( r.success ) + ",\"ter\":" + quote( self->ter( p ).id().str() ) + ",\"furn\":" +
+                 quote( self->furn( p ).id().str() ) );
+    return r;
+}
+
+extern "C" bool __real__ZN3map9open_doorERKSt7variantIJP7monsterP9CharacterEERKN6coords11coord_pointI8tripointLNS8_6originE2ELNS8_5scaleE0EEEb(
+    map *, const map::interacting_entity &, const tripoint_bub_ms &, bool );
+extern "C" bool __wrap__ZN3map9open_doorERKSt7variantIJP7monsterP9CharacterEERKN6coords11coord_pointI8tripointLNS8_6originE2ELNS8_5scaleE0EEEb(
+    map *self, const map::interacting_entity &who, const tripoint_bub_ms &p, bool inside )
+{
+    foreign_call( "RealityBubble", "map::open_door", "\"at\":" + xyz( p ) + ",\"inside\":" + b( inside ), RA );
+    const bool r =
+        __real__ZN3map9open_doorERKSt7variantIJP7monsterP9CharacterEERKN6coords11coord_pointI8tripointLNS8_6originE2ELNS8_5scaleE0EEEb(
+            self, who, p, inside );
+    foreign_ret( "RealityBubble", "map::open_door", "\"r\":" + b( r ) + ",\"ter\":" +
+                 quote( self->ter( p ).id().str() ) + ",\"furn\":" + quote( self->furn( p ).id().str() ) );
+    return r;
+}
+
+extern "C" void __real__ZN3map16creature_on_trapER8Creatureb( map *, Creature &, bool );
+extern "C" void __wrap__ZN3map16creature_on_trapER8Creatureb( map *self, Creature &c, bool may_avoid )
+{
+    const tripoint_bub_ms at = c.bub_pos();
+    foreign_call( "RealityBubble", "map::creature_on_trap", "\"at\":" + xyz( at ) + ",\"creature\":" +
+                  creature_ref( &c ) + ",\"trap\":" + quote( self->tr_at( at ).id.str() ) + ",\"may_avoid\":" +
+                  b( may_avoid ) + ",\"hp\":" + std::to_string( c.get_hp() ), RA );
+    __real__ZN3map16creature_on_trapER8Creatureb( self, c, may_avoid );
+    foreign_ret( "RealityBubble", "map::creature_on_trap", "\"at\":" + xyz( c.bub_pos() ) + ",\"hp\":" +
+                 std::to_string( c.get_hp() ) + ",\"dead\":" + b( c.is_dead_state() ) );
+}
+
+// -- Ports: Perception and Light ------------------------------------------------------
+
+extern "C" bool __real__ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_i(
+    const map *, const tripoint_bub_ms &, const tripoint_bub_ms &, int );
+extern "C" bool __wrap__ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_i(
+    const map *self, const tripoint_bub_ms &from, const tripoint_bub_ms &to, int range )
+{
+    const bool r = __real__ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_i( self, from,
+                   to, range );
+    if( recording() ) {
+        draw_recorder::mark( "call", "\"port\":\"Perception\",\"fn\":\"map::sees\",\"from\":" + xyz( from ) + ",\"to\":" +
+                             xyz( to ) + ",\"range\":" + std::to_string( range ) + ",\"r\":" + b( r ) + call_pc( RA ) );
+    }
+    return r;
+}
+
+extern "C" bool __real__ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_iRi(
+    const map *, const tripoint_bub_ms &, const tripoint_bub_ms &, int, int & );
+extern "C" bool __wrap__ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_iRi(
+    const map *self, const tripoint_bub_ms &from, const tripoint_bub_ms &to, int range, int &slope )
+{
+    const bool r = __real__ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_iRi( self,
+                   from, to, range, slope );
+    if( recording() ) {
+        draw_recorder::mark( "call", "\"port\":\"Perception\",\"fn\":\"map::sees\",\"from\":" + xyz( from ) + ",\"to\":" +
+                             xyz( to ) + ",\"range\":" + std::to_string( range ) + ",\"r\":" + b( r ) + ",\"slope\":" +
+                             std::to_string( slope ) + call_pc( RA ) );
+    }
+    return r;
+}
+
+extern "C" int __real__ZNK9scent_map3getERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    const scent_map *, const tripoint_bub_ms & );
+extern "C" int __wrap__ZNK9scent_map3getERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    const scent_map *self, const tripoint_bub_ms &p )
+{
+    const int r = __real__ZNK9scent_map3getERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE( self, p );
+    if( recording() ) {
+        draw_recorder::mark( "call", "\"port\":\"Perception\",\"fn\":\"scent_map::get\",\"at\":" + xyz( p ) + ",\"r\":" +
+                             std::to_string( r ) + call_pc( RA ) );
+    }
+    return r;
+}
+
+extern "C" float __real__ZNK3map16ambient_light_atERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEESt15source_location(
+    const map *, const tripoint_bub_ms &, std::source_location );
+extern "C" float __wrap__ZNK3map16ambient_light_atERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEESt15source_location(
+    const map *self, const tripoint_bub_ms &p, std::source_location loc )
+{
+    const float r =
+        __real__ZNK3map16ambient_light_atERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEESt15source_location(
+            self, p, loc );
+    if( recording() ) {
+        draw_recorder::mark( "call", "\"port\":\"Light\",\"fn\":\"map::ambient_light_at\",\"at\":" + xyz( p ) + ",\"r\":" +
+                             num( r ) + call_pc( RA ) );
+    }
+    return r;
+}
+
+// -- Ports: Fields ----------------------------------------------------------------
+
+extern "C" void __real__ZN3map17creature_in_fieldER8Creature( map *, Creature & );
+extern "C" void __wrap__ZN3map17creature_in_fieldER8Creature( map *self, Creature &c )
+{
+    if( recording() && T.phase >= turn_phase::before && T.phase <= turn_phase::lifecycle &&
+        called_from( RA, "game::monmove" ) ) {
+        if( const monster *m = dynamic_cast<const monster *>( &c ) ) {
+            open_lifecycle( *m );
+        }
+    }
+    foreign_call( "Fields", "map::creature_in_field", "\"creature\":" + creature_ref( &c ) + ",\"hp\":" +
+                  std::to_string( c.get_hp() ), RA );
+    __real__ZN3map17creature_in_fieldER8Creature( self, c );
+    foreign_ret( "Fields", "map::creature_in_field", "\"at\":" + xyz( c.bub_pos() ) + ",\"hp\":" +
+                 std::to_string( c.get_hp() ) + ",\"dead\":" + b( c.is_dead_state() ) );
+}
+
+extern "C" void __real__ZN3map10emit_fieldERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEERK9string_idI4emitEf(
+    map *, const tripoint_bub_ms &, const emit_id &, float );
+extern "C" void __wrap__ZN3map10emit_fieldERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEERK9string_idI4emitEf(
+    map *self, const tripoint_bub_ms &p, const emit_id &src, float mul )
+{
+    foreign_call( "Fields", "map::emit_field", "\"at\":" + xyz( p ) + ",\"emit\":" + quote( src.str() ) + ",\"mul\":" +
+                  num( mul ), RA );
+    __real__ZN3map10emit_fieldERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEERK9string_idI4emitEf(
+        self, p, src, mul );
+    foreign_ret( "Fields", "map::emit_field", "" );
+}
+
+// -- Ports: Items -------------------------------------------------------------------
+
+extern "C" detached_ptr<item> __real__ZN4item11make_corpseERK9string_idI5mtypeE10time_pointRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi(
+    const mtype_id &, time_point, const std::string &, int );
+extern "C" detached_ptr<item> __wrap__ZN4item11make_corpseERK9string_idI5mtypeE10time_pointRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi(
+    const mtype_id &mt, time_point turn, const std::string &name, int upgrade_time )
+{
+    foreign_call( "Items", "item::make_corpse", "\"type\":" + quote( mt.str() ) + ",\"died\":" +
+                  std::to_string( to_turns<int>( turn - calendar::turn_zero ) ) + ",\"name\":" + quote( name ) +
+                  ",\"upgrade_time\":" + std::to_string( upgrade_time ), RA );
+    detached_ptr<item> r =
+        __real__ZN4item11make_corpseERK9string_idI5mtypeE10time_pointRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi(
+            mt, turn, name, upgrade_time );
+    foreign_ret( "Items", "item::make_corpse", "\"item\":" + quote( r ? r->typeId().str() : "" ) );
+    return r;
+}
+
+std::string item_list( const std::vector<detached_ptr<item>> &items )
+{
+    std::string out;
+    for( const auto &it : items ) {
+        out += ( out.empty() ? "" : "," ) + quote( it ? it->typeId().str() : "" );
+    }
+    return "[" + out + "]";
+}
+
+extern "C" std::vector<detached_ptr<item>> __real__ZN10item_group10items_fromERK9string_idI10Item_groupERK10time_point(
+    const item_group_id &, const time_point & );
+extern "C" std::vector<detached_ptr<item>> __wrap__ZN10item_group10items_fromERK9string_idI10Item_groupERK10time_point(
+    const item_group_id &group, const time_point &birthday )
+{
+    foreign_call( "Items", "item_group::items_from", "\"group\":" + quote( group.str() ), RA );
+    std::vector<detached_ptr<item>> r =
+        __real__ZN10item_group10items_fromERK9string_idI10Item_groupERK10time_point( group, birthday );
+    foreign_ret( "Items", "item_group::items_from", "\"items\":" + item_list( r ) );
+    return r;
+}
+
+extern "C" std::vector<detached_ptr<item>> __real__ZN10item_group10items_fromERK9string_idI10Item_groupE(
+    const item_group_id & );
+extern "C" std::vector<detached_ptr<item>> __wrap__ZN10item_group10items_fromERK9string_idI10Item_groupE(
+    const item_group_id &group )
+{
+    foreign_call( "Items", "item_group::items_from", "\"group\":" + quote( group.str() ), RA );
+    std::vector<detached_ptr<item>> r = __real__ZN10item_group10items_fromERK9string_idI10Item_groupE( group );
+    foreign_ret( "Items", "item_group::items_from", "\"items\":" + item_list( r ) );
+    return r;
+}
+
+// -- Ports: Combat (effects applied, as the Fields recorder wraps them) ----------------
+
+using efftype_ref = const string_id<effect_type> &;
+using bp_ref = const string_id<body_part_type> &;
+
+extern "C" void __real__ZN8Creature10add_effectERK6effectbb( Creature *, const effect &, bool, bool );
+extern "C" void __wrap__ZN8Creature10add_effectERK6effectbb( Creature *self, const effect &e, bool force,
+        bool deferred )
+{
+    foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
+                  quote( e.get_id().str() ) + ",\"dur\":" + std::to_string( to_turns<int>( e.get_duration() ) ) +
+                  ",\"intensity\":" + std::to_string( e.get_intensity() ), RA );
+    __real__ZN8Creature10add_effectERK6effectbb( self, e, force, deferred );
+    foreign_ret( "Combat", "Creature::add_effect", "" );
+}
+
+extern "C" void
+__real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
+    Creature *, efftype_ref, const time_duration &, bp_ref, int, bool, bool );
+extern "C" void
+__wrap__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
+    Creature *self, efftype_ref id, const time_duration &dur, bp_ref bp, int intensity, bool force,
+    bool deferred )
+{
+    foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
+                  quote( id.str() ) + ",\"dur\":" + std::to_string( to_turns<int>( dur ) ) + ",\"intensity\":" +
+                  std::to_string( intensity ), RA );
+    __real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
+        self, id, dur, bp, intensity, force, deferred );
+    foreign_ret( "Combat", "Creature::add_effect", "" );
+}
+
+extern "C" dealt_projectile_attack
+__real__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb(
+    const projectile &, const tripoint_bub_ms &, const tripoint_bub_ms &, const dispersion_sources &, Creature *,
+    item *, const vehicle *, bool );
+extern "C" dealt_projectile_attack
+__wrap__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb(
+    const projectile &proj, const tripoint_bub_ms &source, const tripoint_bub_ms &target,
+    const dispersion_sources &dispersion, Creature *origin, item *source_weapon, const vehicle *in_veh, bool first )
+{
+    foreign_call( "Combat", "projectile_attack", "\"from\":" + xyz( source ) + ",\"aim\":" + xyz( target ) +
+                  ",\"origin\":" + creature_ref( origin ), RA );
+    dealt_projectile_attack r =
+        __real__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb(
+            proj, source, target, dispersion, origin, source_weapon, in_veh, first );
+    foreign_ret( "Combat", "projectile_attack", "\"end\":" + xyz( r.end_point ) + ",\"hit\":" +
+                 creature_ref( r.hit_critter ) );
+    return r;
+}
+
+// -- Ports: NPC society ------------------------------------------------------------------
+
+extern "C" mf_attitude __real__ZNK10monfaction8attitudeERK6int_idIS_E( const monfaction *, const mfaction_id & );
+extern "C" mf_attitude __wrap__ZNK10monfaction8attitudeERK6int_idIS_E( const monfaction *self,
+        const mfaction_id &other )
+{
+    const mf_attitude r = __real__ZNK10monfaction8attitudeERK6int_idIS_E( self, other );
+    if( recording() ) {
+        draw_recorder::mark( "call", "\"port\":\"NpcSociety\",\"fn\":\"monfaction::attitude\",\"faction\":" +
+                             quote( self->id.str() ) + ",\"other\":" + quote( other.id().str() ) + ",\"r\":" +
+                             std::to_string( static_cast<int>( r ) ) + call_pc( RA ) );
+    }
+    return r;
+}
+
+extern "C" void __real__ZN3npc11on_attackedERK8Creature( npc *, const Creature & );
+extern "C" void __wrap__ZN3npc11on_attackedERK8Creature( npc *self, const Creature &attacker )
+{
+    foreign_call( "NpcSociety", "npc::on_attacked", "\"npc\":" + creature_ref( self ) + ",\"attacker\":" +
+                  creature_ref( &attacker ), RA );
+    __real__ZN3npc11on_attackedERK8Creature( self, attacker );
+    foreign_ret( "NpcSociety", "npc::on_attacked", "" );
+}
+
+// -- Ports: Scripting ----------------------------------------------------------------
+
+extern "C" sol::table
+__real__ZN4cata9run_hooksESt17basic_string_viewIcSt11char_traitsIcEESt8functionIFvRN3sol16basic_table_coreILb0ENS5_15basic_referenceILb0EEEEEEERKNS_9hook_optsE(
+    std::string_view, std::function<void( sol::table & )>, const cata::hook_opts & );
+extern "C" sol::table
+__wrap__ZN4cata9run_hooksESt17basic_string_viewIcSt11char_traitsIcEESt8functionIFvRN3sol16basic_table_coreILb0ENS5_15basic_referenceILb0EEEEEEERKNS_9hook_optsE(
+    std::string_view name, std::function<void( sol::table & )> init, const cata::hook_opts &opts )
+{
+    foreign_call( "Scripting", "cata::run_hooks", "\"hook\":" + quote( std::string( name ) ), RA );
+    sol::table r =
+        __real__ZN4cata9run_hooksESt17basic_string_viewIcSt11char_traitsIcEESt8functionIFvRN3sol16basic_table_coreILb0ENS5_15basic_referenceILb0EEEEEEERKNS_9hook_optsE(
+            name, std::move( init ), opts );
+    foreign_ret( "Scripting", "cata::run_hooks", "" );
+    return r;
+}
+
+// -- Ports: Pathfinding (a temporary seam) -------------------------------------------
+
+extern "C" std::vector<tripoint_bub_ms>
+__real__ZN11Pathfinding5routeEN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES5_St8optionalI19PathfindingSettingsES6_I13RouteSettingsE(
+    tripoint_bub_ms, tripoint_bub_ms, std::optional<PathfindingSettings>, std::optional<RouteSettings> );
+extern "C" std::vector<tripoint_bub_ms>
+__wrap__ZN11Pathfinding5routeEN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES5_St8optionalI19PathfindingSettingsES6_I13RouteSettingsE(
+    tripoint_bub_ms from, tripoint_bub_ms to, std::optional<PathfindingSettings> path_settings,
+    std::optional<RouteSettings> route_settings )
+{
+    foreign_call( "Pathfinding", "Pathfinding::route", "\"from\":" + xyz( from ) + ",\"to\":" + xyz( to ), RA );
+    std::vector<tripoint_bub_ms> r =
+        __real__ZN11Pathfinding5routeEN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES5_St8optionalI19PathfindingSettingsES6_I13RouteSettingsE(
+            from, to, path_settings, route_settings );
+    std::string route;
+    for( const auto &p : r ) {
+        route += ( route.empty() ? "" : "," ) + xyz( p );
+    }
+    foreign_ret( "Pathfinding", "Pathfinding::route", "\"route\":[" + route + "]" );
+    return r;
+}
+
+extern "C" std::vector<tripoint_abs_ms>
+__real__ZN11Pathfinding5routeEN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE0EEES5_St8optionalI19PathfindingSettingsES6_I13RouteSettingsE(
+    tripoint_abs_ms, tripoint_abs_ms, std::optional<PathfindingSettings>, std::optional<RouteSettings> );
+extern "C" std::vector<tripoint_abs_ms>
+__wrap__ZN11Pathfinding5routeEN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE0EEES5_St8optionalI19PathfindingSettingsES6_I13RouteSettingsE(
+    tripoint_abs_ms from, tripoint_abs_ms to, std::optional<PathfindingSettings> path_settings,
+    std::optional<RouteSettings> route_settings )
+{
+    foreign_call( "Pathfinding", "Pathfinding::route", "\"from\":" + xyz( from ) + ",\"to\":" + xyz( to ), RA );
+    std::vector<tripoint_abs_ms> r =
+        __real__ZN11Pathfinding5routeEN6coords11coord_pointI8tripointLNS0_6originE1ELNS0_5scaleE0EEES5_St8optionalI19PathfindingSettingsES6_I13RouteSettingsE(
+            from, to, path_settings, route_settings );
+    std::string route;
+    for( const auto &p : r ) {
+        route += ( route.empty() ? "" : "," ) + xyz( p );
+    }
+    foreign_ret( "Pathfinding", "Pathfinding::route", "\"route\":[" + route + "]" );
+    return r;
+}
+
+// The legacy route (map::route), which monsters ask when
+// USE_LEGACY_PATHFINDING is on and for a few short moves.
+extern "C" std::vector<tripoint_bub_ms>
+__real__ZNK3map5routeERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_RK20pathfinding_settingsRKSt3setIS5_St4lessIS5_ESaIS5_EE(
+    const map *, const tripoint_bub_ms &, const tripoint_bub_ms &, const pathfinding_settings &,
+    const std::set<tripoint_bub_ms> & );
+extern "C" std::vector<tripoint_bub_ms>
+__wrap__ZNK3map5routeERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_RK20pathfinding_settingsRKSt3setIS5_St4lessIS5_ESaIS5_EE(
+    const map *self, const tripoint_bub_ms &from, const tripoint_bub_ms &to, const pathfinding_settings &settings,
+    const std::set<tripoint_bub_ms> &closed )
+{
+    foreign_call( "Pathfinding", "map::route", "\"from\":" + xyz( from ) + ",\"to\":" + xyz( to ), RA );
+    std::vector<tripoint_bub_ms> r =
+        __real__ZNK3map5routeERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_RK20pathfinding_settingsRKSt3setIS5_St4lessIS5_ESaIS5_EE(
+            self, from, to, settings, closed );
+    std::string route;
+    for( const auto &p : r ) {
+        route += ( route.empty() ? "" : "," ) + xyz( p );
+    }
+    foreign_ret( "Pathfinding", "map::route", "\"route\":[" + route + "]" );
+    return r;
+}
+
+// -- Ports: Hand-written specials (a temporary seam) ---------------------------------
+// build.sh lists BN's hand-written special attacks, death effects and
+// defences in monsters_specials.inc; Content's tables take their addresses in
+// another object file, so --wrap reaches them.
+
+#define SPECIAL_ATTACK( sym, name ) \
+    extern "C" bool __real_##sym( monster * ); \
+    extern "C" bool __wrap_##sym( monster *z ) { \
+        foreign_call( "HandWrittenSpecials", "mattack::" name, "\"monster\":" + identity_object( *z ), RA ); \
+        const bool r = __real_##sym( z ); \
+        foreign_ret( "HandWrittenSpecials", "mattack::" name, "\"r\":" + b( r ) ); \
+        return r; \
+    }
+#define DEATH_EFFECT( sym, name ) \
+    extern "C" void __real_##sym( monster & ); \
+    extern "C" void __wrap_##sym( monster &z ) { \
+        foreign_call( "HandWrittenSpecials", "mdeath::" name, "\"monster\":" + identity_object( z ), RA ); \
+        __real_##sym( z ); \
+        foreign_ret( "HandWrittenSpecials", "mdeath::" name, "" ); \
+    }
+#define DEFENCE( sym, name ) \
+    extern "C" void __real_##sym( monster &, Creature *, const dealt_projectile_attack * ); \
+    extern "C" void __wrap_##sym( monster &z, Creature *source, const dealt_projectile_attack *proj ) { \
+        foreign_call( "HandWrittenSpecials", "mdefense::" name, "\"monster\":" + identity_object( z ) + \
+                      ",\"source\":" + creature_ref( source ), RA ); \
+        __real_##sym( z, source, proj ); \
+        foreign_ret( "HandWrittenSpecials", "mdefense::" name, "" ); \
+    }
+#include "monsters_specials.inc"
+
+// -- Ports: Combat through virtual calls ------------------------------------------------
+// A virtual call goes through the vtable, which --wrap never sees, so the
+// vtables of the creature classes are patched at start: every slot holding
+// the function gets the wrapper, which calls the function itself.
+
+namespace
+{
+using melee_attack_fn = int ( * )( Creature *, Creature *, int );
+using melee_hit_fn = void ( * )( Creature *, Creature *, int, bool, const damage_instance &, dealt_damage_instance & );
+using deal_damage_fn = dealt_damage_instance( * )( Creature *, Creature *, bodypart_id, const damage_instance & );
+melee_attack_fn real_deal_melee_attack = nullptr;
+melee_hit_fn real_deal_melee_hit = nullptr;
+deal_damage_fn real_creature_deal_damage = nullptr;
+deal_damage_fn real_character_deal_damage = nullptr;
+
+std::string damage_json( const damage_instance &d )
+{
+    std::string out;
+    for( const damage_unit &u : d.damage_units ) {
+        out += std::string( out.empty() ? "" : "," ) + "[" + quote( name_by_dt( u.type ) ) + "," + num( u.amount ) + "," +
+               num( u.res_pen ) + "]";
+    }
+    return "[" + out + "]";
+}
+
+int wrap_deal_melee_attack( Creature *self, Creature *source, int hitroll )
+{
+    foreign_call( "Combat", "Creature::deal_melee_attack", "\"target\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"hitroll\":" + std::to_string( hitroll ), RA );
+    const int r = real_deal_melee_attack( self, source, hitroll );
+    foreign_ret( "Combat", "Creature::deal_melee_attack", "\"r\":" + std::to_string( r ) );
+    return r;
+}
+void wrap_deal_melee_hit( Creature *self, Creature *source, int hit_spread, bool critical,
+                          const damage_instance &d, dealt_damage_instance &dealt )
+{
+    foreign_call( "Combat", "Creature::deal_melee_hit", "\"target\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"hit_spread\":" + std::to_string( hit_spread ) + ",\"critical\":" +
+                  b( critical ) + ",\"harm\":" + damage_json( d ), RA );
+    real_deal_melee_hit( self, source, hit_spread, critical, d, dealt );
+    foreign_ret( "Combat", "Creature::deal_melee_hit", "\"total\":" + std::to_string( dealt.total_damage() ) +
+                 ",\"bp\":" + quote( dealt.bp_hit.str() ) + ",\"hp\":" + std::to_string( self->get_hp() ) );
+}
+dealt_damage_instance deal_damage_with( deal_damage_fn real, Creature *self, Creature *source, bodypart_id bp,
+                                        const damage_instance &d, void *ret_addr )
+{
+    foreign_call( "Combat", "Creature::deal_damage", "\"victim\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"harm\":" + damage_json( d ),
+                  ret_addr );
+    dealt_damage_instance r = real( self, source, bp, d );
+    foreign_ret( "Combat", "Creature::deal_damage", "\"total\":" + std::to_string( r.total_damage() ) + ",\"hp\":" +
+                 std::to_string( self->get_hp() ) );
+    return r;
+}
+dealt_damage_instance wrap_creature_deal_damage( Creature *self, Creature *source, bodypart_id bp,
+        const damage_instance &d )
+{
+    return deal_damage_with( real_creature_deal_damage, self, source, bp, d, RA );
+}
+dealt_damage_instance wrap_character_deal_damage( Creature *self, Creature *source, bodypart_id bp,
+        const damage_instance &d )
+{
+    return deal_damage_with( real_character_deal_damage, self, source, bp, d, RA );
+}
+} // namespace
+
+extern "C" char _ZTV7monster[];
+extern "C" char _ZTV9Character[];
+extern "C" char _ZTV6avatar[];
+extern "C" char _ZTV3npc[];
+extern "C" char _ZTV6player[];
+extern "C" char _ZN8Creature17deal_melee_attackEPS_i[];
+extern "C" char _ZN8Creature14deal_melee_hitEPS_ibRK15damage_instanceR21dealt_damage_instance[];
+extern "C" char _ZN8Creature11deal_damageEPS_6int_idI14body_part_typeERK15damage_instance[];
+extern "C" char _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance[];
+
+namespace
+{
+using die_fn = void ( * )( monster *, Creature * );
+int patch_slot( char *vtable, void *original, void *wrapper )
+{
+    // Scan the start of the vtable group (offset-to-top, RTTI, then slots)
+    // for the original; 600 slots covers Creature's whole hierarchy.
+    void **slots = reinterpret_cast<void **>( vtable );
+    const long page = sysconf( _SC_PAGESIZE );
+    int patched = 0;
+    for( int i = 0; i < 600; ++i ) {
+        if( slots[i] == original ) {
+            const uintptr_t start = reinterpret_cast<uintptr_t>( &slots[i] ) & ~static_cast<uintptr_t>( page - 1 );
+            if( mprotect( reinterpret_cast<void *>( start ), page * 2, PROT_READ | PROT_WRITE ) != 0 ) {
+                fail( "cannot make a vtable writable" );
+            }
+            slots[i] = wrapper;
+            ++patched;
+        }
+    }
+    return patched;
+}
+template<typename Fn>
+void patch_virtual( const char *name, char *original, Fn wrapper, Fn &real )
+{
+    real = reinterpret_cast<Fn>( reinterpret_cast<void *>( original ) );
+    int patched = 0;
+    for( char *vtable : {
+             _ZTV7monster, _ZTV9Character, _ZTV6avatar, _ZTV3npc, _ZTV6player
+         } ) {
+        patched += patch_slot( vtable, reinterpret_cast<void *>( original ), reinterpret_cast<void *>( wrapper ) );
+    }
+    if( patched == 0 ) {
+        fail( std::string( "no vtable holds " ) + name );
+    }
+}
+
+void patch_vtables()
+{
+    patch_virtual( "Creature::deal_melee_attack", _ZN8Creature17deal_melee_attackEPS_i, &wrap_deal_melee_attack,
+                   real_deal_melee_attack );
+    patch_virtual( "Creature::deal_melee_hit",
+                   _ZN8Creature14deal_melee_hitEPS_ibRK15damage_instanceR21dealt_damage_instance, &wrap_deal_melee_hit,
+                   real_deal_melee_hit );
+    patch_virtual( "Creature::deal_damage", _ZN8Creature11deal_damageEPS_6int_idI14body_part_typeERK15damage_instance,
+                   &wrap_creature_deal_damage, real_creature_deal_damage );
+    patch_virtual( "Character::deal_damage",
+                   _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance,
+                   &wrap_character_deal_damage, real_character_deal_damage );
+    // monster::die is virtual too: the cleanup (Creature_tracker) calls it
+    // through the vtable, so its --wrap wrapper goes into the slot as well.
+    die_fn real_die = nullptr;
+    patch_virtual( "monster::die", reinterpret_cast<char *>( &__real__ZN7monster3dieEP8Creature ),
+                   &__wrap__ZN7monster3dieEP8Creature, real_die );
+}
+} // namespace
+
+int main( int argc, char **argv )
+{
+    std::vector<std::string> args( argv + 1, argv + argc );
+    if( args.empty() || args.front() != "run" ) {
+        std::fprintf( stderr,
+                      "usage: monsters_recorder run --bn <bn-src> --user-dir <dir> --layout <file>\n"
+                      "                             --seeds 1,2 --turns N --out-dir <dir> [--record] [--case <name>]\n" );
+        return 1;
+    }
+    args.erase( args.begin() );
+    char exe[4096];
+    const ssize_t n = readlink( "/proc/self/exe", exe, sizeof( exe ) - 1 );
+    if( n <= 0 ) {
+        fail( "cannot read /proc/self/exe" );
+    }
+    exe[n] = '\0';
+    self_exe = exe;
+    resolver whereabouts;
+    where = &whereabouts;
+    draw_recorder::set_draw_hook( &horde_draw_hook );
+    patch_vtables();
+    int rc;
+    try {
+        rc = run( args );
+    } catch( const std::exception &e ) {
+        std::fprintf( stderr, "monsters_recorder: %s\n", e.what() );
+        rc = 1;
+    }
+    // As the Fields recorder: skip static destructors (BN's Lua state).
+    std::fflush( nullptr );
+    std::_Exit( rc );
+}

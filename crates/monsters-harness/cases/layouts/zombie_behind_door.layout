@@ -1,0 +1,26 @@
+# A zombie in a walled room with a closed door, the player outside: it hears
+# the player and tries to reach them through the walls (a zombie can't open
+# doors; it may bash).
+ter all t_dirt
+ter 4 -2 t_wall
+ter 5 -2 t_wall
+ter 6 -2 t_wall
+ter 7 -2 t_wall
+ter 8 -2 t_wall
+ter 4 -1 t_wall
+ter 8 -1 t_wall
+ter 4 0 t_door_c
+ter 8 0 t_wall
+ter 4 1 t_wall
+ter 8 1 t_wall
+ter 4 2 t_wall
+ter 5 2 t_wall
+ter 6 2 t_wall
+ter 7 2 t_wall
+ter 8 2 t_wall
+monster 6 0 mon_zombie
+# The player shouts now and then.
+sound 3601 0 0 90 alert a shout
+sound 3605 0 0 90 alert a shout
+sound 3610 0 0 90 alert a shout
+turns 30
