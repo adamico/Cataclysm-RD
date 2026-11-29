@@ -30,6 +30,9 @@ impl fmt::Display for Phase {
 ///
 /// Its text is the key a recorded case files the unit's draws under:
 /// `turn <turn> tile (x,y,z) <phase> iteration <iteration>`.
+///
+/// Placing a monster before the first turn ([`crate::Monster::of_type`]) is
+/// a unit of its own, keyed by the tile alone: `placed tile (x,y,z)`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ReplayUnit {
     /// The turn, counted from the start of the game.
@@ -72,6 +75,21 @@ impl fmt::Display for HordeUnit {
             formatter,
             "turn {} horde ({},{},{}) index {}",
             self.turn, self.position.x, self.position.y, self.position.z, self.index
+        )
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct PlacedUnit {
+    pub(crate) tile: Tile,
+}
+
+impl fmt::Display for PlacedUnit {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "placed tile ({},{},{})",
+            self.tile.x, self.tile.y, self.tile.z
         )
     }
 }

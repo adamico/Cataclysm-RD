@@ -5,7 +5,7 @@ use dice::{Dice, random_entry_removed, random_index};
 use crate::creature::{CharacterId, Creature};
 use crate::horde::Horde;
 use crate::monster::{Attitude, Monster, Vision};
-use crate::monster_type::{MonsterType, SpecialAttack};
+use crate::monster_type::{MonsterType, Size, SpecialAttack};
 use crate::observables::Sound;
 use crate::ports::{
     HandWrittenSpecials, Light, MapFlag, Neighbours, Perception, RealityBubble, WorldGeneration,
@@ -16,6 +16,9 @@ const TURNS_PER_TICK: i32 = 1;
 const IDLE_MOVE_COST: i32 = 100;
 const STUMBLE_CHANCE: i32 = 10;
 const FOOTSTEP_VOLUME: i32 = 50;
+const DIGGING_FOOTSTEP_VOLUME: i32 = 60;
+const LOUD_FOOTSTEP_EXTRA: i32 = 10;
+const SPECIES_ORDER: &str = "species";
 const SHARP_HARM_MOST: i32 = 10;
 const ROUGH_HARM_MOST: i32 = 2;
 const SCENT_LEVELS_REACHED: i32 = 1;
@@ -31,6 +34,8 @@ const SWIMS: &str = "SWIMS";
 const AQUATIC: &str = "AQUATIC";
 const FLIES: &str = "FLIES";
 const FACTION_MEMORY: &str = "FACTION_MEMORY";
+const DIGS: &str = "DIGS";
+const LOUDMOVES: &str = "LOUDMOVES";
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Plan {
@@ -390,28 +395,61 @@ fn forced_move_to(
     if !neighbours.scripting.may_move(monster.tile, to, true) {
         return false;
     }
+    let on_ground = !digs(monster) && !monster.has_flag(FLIES);
     monster.move_to(to);
-    footsteps(&monster.facts, to, surroundings.sounds, dice);
-    dice.rng(1, SHARP_HARM_MOST);
-    dice.rng(1, ROUGH_HARM_MOST);
+    footsteps(monster, to, surroundings.sounds, dice);
+    if monster.facts.size != Size::Tiny && on_ground {
+        dice.rng(1, SHARP_HARM_MOST);
+        dice.rng(1, ROUGH_HARM_MOST);
+    }
     if neighbours.reality_bubble.trap(to).is_some() {
         creature_on_trap(monster, true, neighbours, dice);
     }
     true
 }
 
-fn footsteps(monster_type: &MonsterType, at: Tile, sounds: &mut Vec<Sound>, dice: &mut dyn Dice) {
-    let description = match monster_type.footstep_choices() {
-        Some(choices) => choices
-            .get(random_index(dice, choices.len()))
-            .map_or(MonsterType::indistinct_footsteps(), String::as_str),
-        None => MonsterType::indistinct_footsteps(),
+fn digs(monster: &Monster) -> bool {
+    monster.has_flag(DIGS)
+}
+
+fn footsteps(monster: &Monster, at: Tile, sounds: &mut Vec<Sound>, dice: &mut dyn Dice) {
+    if monster.has_flag(FLIES) {
+        return;
+    }
+    let mut volume = if digs(monster) {
+        DIGGING_FOOTSTEP_VOLUME
+    } else {
+        FOOTSTEP_VOLUME
     };
+    volume += monster.facts.size.footstep_volume_change();
+    if monster.has_flag(LOUDMOVES) {
+        volume += LOUD_FOOTSTEP_EXTRA;
+    }
+    if volume == 0 {
+        return;
+    }
+    let kind = footstep_description(&monster.facts, dice);
     sounds.push(Sound {
-        kind: description.to_owned(),
+        kind,
         source: at,
-        volume: FOOTSTEP_VOLUME,
+        volume,
     });
+}
+
+fn footstep_description(monster_type: &MonsterType, dice: &mut dyn Dice) -> String {
+    let species_order = dice.arbitrary_order(
+        SPECIES_ORDER,
+        &monster_type.id.0,
+        monster_type.species_in_own_order(),
+    );
+    let choices = monster_type.footsteps_in_species_order(&species_order);
+    if choices.is_empty() {
+        return MonsterType::indistinct_footsteps().to_owned();
+    }
+    choices
+        .get(random_index(dice, choices.len()))
+        .map_or(MonsterType::indistinct_footsteps(), |choice| *choice)
+        .to_owned()
 }
 
 fn process_triggers(monster: &mut Monster, dice: &mut dyn Dice) {

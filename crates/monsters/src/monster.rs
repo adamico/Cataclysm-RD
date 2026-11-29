@@ -3,6 +3,7 @@ use dice::Dice;
 use crate::content::{EffectId, MonsterTypeId, SpecialAttackId};
 use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
+use crate::replay_unit::PlacedUnit;
 
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -108,7 +109,15 @@ impl Monster {
     /// at its type's speed, wandering where it stands, and each special
     /// attack ready after a random part of its cooldown, drawn in the order
     /// of the attacks' names.
+    ///
+    /// Placing is a replay unit of its own (ADR 0007): this starts the unit
+    /// `placed tile (x,y,z)` of `tile` before it draws.
     pub fn of_type(monster_type: &MonsterType, tile: Tile, dice: &mut dyn Dice) -> Self {
+        dice.begin_unit(&PlacedUnit { tile });
+        Self::placed(monster_type, tile, dice)
+    }
+
+    pub(crate) fn placed(monster_type: &MonsterType, tile: Tile, dice: &mut dyn Dice) -> Self {
         let cooldowns = monster_type
             .special_attacks
             .iter()

@@ -9,15 +9,20 @@ use monsters::{Monster, MonsterTypeId, MonsterTypes, Tile};
 mod helpers {
     use super::{Dice, PathBuf};
 
-    /// Dice that keep every `rng` call and answer each with its low bound.
+    /// Dice that keep every `rng` call and answer each with its low bound,
+    /// with the replay unit it was made in.
     #[derive(Default)]
     pub(super) struct Calls {
         pub(super) rng: Vec<(i32, i32)>,
+        pub(super) units: Vec<String>,
+        pub(super) rng_units: Vec<String>,
     }
 
     impl Dice for Calls {
         fn rng(&mut self, low: i32, high: i32) -> i32 {
             self.rng.push((low, high));
+            self.rng_units
+                .push(self.units.last().cloned().unwrap_or_default());
             low
         }
         fn rng_float(&mut self, low: f64, _high: f64) -> f64 {
@@ -34,6 +39,9 @@ mod helpers {
         }
         fn roll_remainder(&mut self, _value: f64) -> i32 {
             0
+        }
+        fn begin_unit(&mut self, unit: &dyn std::fmt::Display) {
+            self.units.push(unit.to_string());
         }
     }
 
@@ -68,6 +76,21 @@ fn placing_a_zombie_draws_each_special_attack_cooldown_in_the_order_of_their_nam
     Monster::of_type(zombie, TILE, &mut dice);
 
     assert_eq!(dice.rng, vec![(0, 7), (0, 5), (0, 20)]);
+}
+
+#[test]
+fn placing_a_monster_draws_its_cooldowns_in_the_placed_unit_of_its_tile() {
+    let document = r#"[
+        { "type": "MONSTER", "id": "biter", "special_attacks": [ [ "BITE", 3 ], [ "CLAW", 4 ] ] }
+    ]"#;
+    let types = MonsterTypes::load_json(&[document]).unwrap();
+    let biter = types.get(&MonsterTypeId("biter".to_owned())).unwrap();
+    let mut dice = Calls::default();
+
+    Monster::of_type(biter, TILE, &mut dice);
+
+    assert_eq!(dice.units, vec!["placed tile (3,4,0)"]);
+    assert_eq!(dice.rng_units, vec!["placed tile (3,4,0)"; 2]);
 }
 
 #[test]

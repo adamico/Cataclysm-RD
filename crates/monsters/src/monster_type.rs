@@ -43,8 +43,57 @@ pub struct MonsterType {
     pub(crate) vision_day: i32,
     pub(crate) vision_night: i32,
     pub(crate) flags: BTreeSet<String>,
-    pub(crate) footsteps: Vec<String>,
+    pub(crate) size: Size,
+    pub(crate) species: Vec<SpeciesFacts>,
     pub(crate) special_attacks: Vec<SpecialAttack>,
+}
+
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Size {
+    #[default]
+    Tiny,
+    Small,
+    Medium,
+    Large,
+    Huge,
+}
+
+const TINY_MOST_MILLILITRES: i64 = 7_500;
+const SMALL_MOST_MILLILITRES: i64 = 46_250;
+const MEDIUM_MOST_MILLILITRES: i64 = 77_500;
+const LARGE_MOST_MILLILITRES: i64 = 483_750;
+const MILLILITRES_PER_LITRE: i64 = 1_000;
+
+impl Size {
+    fn of_volume(millilitres: i64) -> Self {
+        if millilitres <= TINY_MOST_MILLILITRES {
+            Self::Tiny
+        } else if millilitres <= SMALL_MOST_MILLILITRES {
+            Self::Small
+        } else if millilitres <= MEDIUM_MOST_MILLILITRES {
+            Self::Medium
+        } else if millilitres <= LARGE_MOST_MILLILITRES {
+            Self::Large
+        } else {
+            Self::Huge
+        }
+    }
+
+    pub(crate) fn footstep_volume_change(self) -> i32 {
+        match self {
+            Self::Tiny => -20,
+            Self::Small => -10,
+            Self::Medium => 0,
+            Self::Large => 10,
+            Self::Huge => 20,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct SpeciesFacts {
+    pub(crate) id: String,
+    pub(crate) footsteps: Vec<String>,
 }
 
 impl MonsterType {
@@ -61,12 +110,19 @@ impl MonsterType {
         self.vision_day.max(self.vision_night)
     }
 
-    pub(crate) fn footstep_choices(&self) -> Option<&[String]> {
-        if self.footsteps.is_empty() {
-            None
-        } else {
-            Some(&self.footsteps)
-        }
+    pub(crate) fn species_in_own_order(&self) -> Vec<String> {
+        self.species
+            .iter()
+            .map(|species| species.id.clone())
+            .collect()
+    }
+
+    pub(crate) fn footsteps_in_species_order(&self, order: &[String]) -> Vec<&str> {
+        order
+            .iter()
+            .filter_map(|id| self.species.iter().find(|species| &species.id == id))
+            .flat_map(|species| species.footsteps.iter().map(String::as_str))
+            .collect()
     }
 
     pub(crate) fn indistinct_footsteps() -> &'static str {
@@ -216,6 +272,7 @@ struct MonsterJson {
     morale: Option<i32>,
     vision_day: Option<i32>,
     vision_night: Option<i32>,
+    volume: Option<String>,
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
     special_attacks: Option<Vec<SpecialAttackJson>>,
@@ -233,6 +290,7 @@ struct Resolved {
     morale: i32,
     vision_day: i32,
     vision_night: i32,
+    volume_millilitres: i64,
     flags: BTreeSet<String>,
     species: BTreeSet<String>,
     special_attacks: BTreeMap<String, SpecialAttack>,
@@ -247,6 +305,7 @@ impl Default for Resolved {
             morale: 0,
             vision_day: DEFAULT_VISION_DAY,
             vision_night: DEFAULT_VISION_NIGHT,
+            volume_millilitres: 0,
             flags: BTreeSet::new(),
             species: BTreeSet::new(),
             special_attacks: BTreeMap::new(),
@@ -280,6 +339,9 @@ impl Catalogue<'_> {
     }
 
     fn apply(&self, object: &MonsterJson, resolved: &mut Resolved) -> Result<(), LoadError> {
+        if let Some(volume) = &object.volume {
+            resolved.volume_millilitres = millilitres(volume)?;
+        }
         let relative = object.relative.clone().unwrap_or_default();
         let proportional = object.proportional.clone().unwrap_or_default();
         let numbers = [
@@ -407,13 +469,16 @@ impl Catalogue<'_> {
 
     fn finish(&self, id: &str, resolved: &Resolved) -> MonsterType {
         let mut flags = resolved.flags.clone();
-        let mut footsteps = Vec::new();
+        let mut species_facts = Vec::new();
         for species in resolved
             .species
             .iter()
             .filter_map(|species_id| self.species.get(species_id))
         {
-            footsteps.extend(species.footsteps.iter().flatten().cloned());
+            species_facts.push(SpeciesFacts {
+                id: species.id.clone(),
+                footsteps: species.footsteps.clone().unwrap_or_default(),
+            });
             flags.extend(species.flags.iter().flat_map(OneOrMany::names));
         }
         MonsterType {
@@ -425,10 +490,32 @@ impl Catalogue<'_> {
             vision_day: resolved.vision_day,
             vision_night: resolved.vision_night,
             flags,
-            footsteps,
+            size: Size::of_volume(resolved.volume_millilitres),
+            species: species_facts,
             special_attacks: resolved.special_attacks.values().cloned().collect(),
         }
     }
+}
+
+fn millilitres(volume: &str) -> Result<i64, LoadError> {
+    let invalid = || LoadError(format!("not a volume: {volume}"));
+    let words: Vec<&str> = volume.split_whitespace().collect();
+    if words.is_empty() {
+        return Err(invalid());
+    }
+    let mut total = 0;
+    for pair in words.chunks(2) {
+        let (Some(amount), Some(unit)) = (pair.first(), pair.get(1)) else {
+            return Err(invalid());
+        };
+        let amount: i64 = amount.parse().map_err(|_| invalid())?;
+        total += match *unit {
+            "ml" => amount,
+            "L" => amount * MILLILITRES_PER_LITRE,
+            _ => return Err(invalid()),
+        };
+    }
+    Ok(total)
 }
 
 #[expect(
