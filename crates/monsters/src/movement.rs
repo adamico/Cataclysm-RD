@@ -33,7 +33,7 @@ const FLIES: &str = "FLIES";
 const CLIMBS: &str = "CLIMBS";
 const ELECTRONIC: &str = "ELECTRONIC";
 const DIGS: &str = "DIGS";
-const LOUDMOVES: &str = "LOUDMOVES";
+const LOUD_MOVES: &str = "LOUDMOVES";
 const STATIONARY: &str = "STATIONARY";
 const GRABBED: &str = "grabbed";
 const DOWNED: &str = "downed";
@@ -299,7 +299,7 @@ fn footsteps(monster: &Monster, at: Tile, sounds: &mut Vec<Sound>, dice: &mut dy
         FOOTSTEP_VOLUME
     };
     volume += monster.facts.size.footstep_volume_change();
-    if monster.has_flag(LOUDMOVES) {
+    if monster.has_flag(LOUD_MOVES) {
         volume += LOUD_FOOTSTEP_EXTRA;
     }
     if volume == 0 {

@@ -27,12 +27,12 @@ const PET_WONT_FOLLOW: &str = "PET_WONT_FOLLOW";
 const FLIES: &str = "FLIES";
 const DOCILE: &str = "docile";
 const AI_WAITING: &str = "ai_waiting";
-const HOSTILE_WEAK: &str = "PLAYER_WEAK";
-const HOSTILE_CLOSE: &str = "PLAYER_CLOSE";
+const PLAYER_WEAK: &str = "PLAYER_WEAK";
+const PLAYER_CLOSE: &str = "PLAYER_CLOSE";
 const PLAYER_NEAR_BABY: &str = "PLAYER_NEAR_BABY";
 const SMART_FIRST_DISTANCE: f32 = 8.6;
-const HOSTILE_CLOSE_ANGER: i32 = 5;
-const HOSTILE_CLOSE_FEAR: i32 = 5;
+const PLAYER_CLOSE_ANGER: i32 = 5;
+const PLAYER_CLOSE_FEAR: i32 = 5;
 const CUB_THREAT_ANGER: i32 = 8;
 const CUB_THREAT_MORALE_DIVISOR: i32 = 2;
 const CLOSE_RATING: f32 = 5.0;
@@ -295,6 +295,9 @@ impl Planning<'_> {
 }
 
 fn is_fleeing_from(monster: &Monster, toward: Toward<'_>, from: Tile) -> bool {
+    if monster.effects_this_turn.fleeing {
+        return true;
+    }
     if monster.anger >= FEARLESS_MOOD || monster.morale >= FEARLESS_MOOD {
         return false;
     }
@@ -347,13 +350,13 @@ impl Choice {
 
 fn moods_of(me: &Monster) -> Moods {
     Moods {
-        hostile_near: if me.facts.has_anger_trigger(HOSTILE_CLOSE) {
-            HOSTILE_CLOSE_ANGER
+        hostile_near: if me.facts.has_anger_trigger(PLAYER_CLOSE) {
+            PLAYER_CLOSE_ANGER
         } else {
             0
         },
-        fears_hostile_near: if me.facts.has_fear_trigger(HOSTILE_CLOSE) {
-            HOSTILE_CLOSE_FEAR
+        fears_hostile_near: if me.facts.has_fear_trigger(PLAYER_CLOSE) {
+            PLAYER_CLOSE_FEAR
         } else {
             0
         },
@@ -703,7 +706,7 @@ fn pursue(
             plan.goal = flee_goal(me, destination);
             plan.goal_kind = GoalKind::Plain;
         }
-        if me.facts.has_anger_trigger(HOSTILE_WEAK) && disposition != Disposition::Friendly {
+        if me.facts.has_anger_trigger(PLAYER_WEAK) && disposition != Disposition::Friendly {
             let percent = health_percent(planning, target);
             if percent <= WEAK_HEALTH_PERCENT {
                 choice.anger += WEAK_ANGER_MOST - percent / WEAK_ANGER_PERCENT_STEP;

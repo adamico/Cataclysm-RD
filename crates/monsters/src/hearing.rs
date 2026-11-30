@@ -10,10 +10,10 @@ use crate::ports::RealityBubble;
 use crate::position::{Tile, Turns};
 
 const HEARS: &str = "HEARS";
-const GOODHEARING: &str = "GOODHEARING";
+const GOOD_HEARING: &str = "GOODHEARING";
 const DEAF: &str = "deaf";
 const SOUND: &str = "SOUND";
-const HOSTILE_CLOSE: &str = "HOSTILE_CLOSE";
+const PLAYER_CLOSE: &str = "PLAYER_CLOSE";
 const CATEGORIES: [&str; 12] = [
     "background",
     "weather",
@@ -120,7 +120,7 @@ impl Listener {
     fn of(monster: &Monster) -> Self {
         let fears_sounds = monster.facts.has_fear_trigger(SOUND);
         let angered_by_sounds = monster.facts.has_anger_trigger(SOUND);
-        let fears_enemy_sounds = fears_sounds && monster.facts.has_fear_trigger(HOSTILE_CLOSE);
+        let fears_enemy_sounds = fears_sounds && monster.facts.has_fear_trigger(PLAYER_CLOSE);
         let player_ally = monster.friendly != 0;
         Self {
             faction: monster.facts.faction.clone(),
@@ -129,7 +129,7 @@ impl Listener {
             fears_enemy_sounds,
             player_ally,
             horde: !player_ally && !fears_enemy_sounds && angered_by_sounds,
-            good_hearing: monster.has_flag(GOODHEARING),
+            good_hearing: monster.has_flag(GOOD_HEARING),
         }
     }
 
@@ -339,7 +339,7 @@ fn hear_sound(
     if volume < UNHEARD_BELOW_AMBIENT {
         return;
     }
-    let good_hearing = monster.has_flag(GOODHEARING);
+    let good_hearing = monster.has_flag(GOOD_HEARING);
     let error = max_error(volume, good_hearing);
     let target_x = sound.source.x + dice.rng(-error, error);
     let target_y = sound.source.y + dice.rng(-error, error);

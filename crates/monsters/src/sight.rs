@@ -5,20 +5,18 @@ use crate::ports::{Light, Perception};
 use crate::position::Tile;
 
 const SEES: &str = "SEES";
-const NO_SIGHT: &str = "no_sight";
 const DIGS: &str = "DIGS";
 const DAYLIGHT: i32 = 100;
 const DARKNESS: i32 = 0;
-const SIGHT_WITHOUT_EYES: i32 = 1;
+const IMPAIRED_SIGHT: i32 = 1;
 const ALWAYS_SEEN_WITHIN: i32 = 1;
 const LIT_VIEW_DISTANCE: i32 = 60;
-const NO_EFFECT_SIGHT: i32 = 1;
 
 pub(crate) const TERRAIN_ONLY: i32 = -1;
 
 pub(crate) fn sight_range(monster: &Monster, light_level: i32) -> i32 {
-    if !monster.has_flag(SEES) {
-        return SIGHT_WITHOUT_EYES;
+    if !monster.has_flag(SEES) || monster.effects_this_turn.vision_impaired {
+        return IMPAIRED_SIGHT;
     }
     let day = monster.facts.vision_day;
     let night = monster.facts.vision_night;
@@ -91,10 +89,7 @@ impl Senses<'_> {
         if wanted > range_least && !lit {
             return false;
         }
-        let mut range = if lit { LIT_VIEW_DISTANCE } else { range_least };
-        if viewer.has_effect(NO_SIGHT) {
-            range = NO_EFFECT_SIGHT;
-        }
+        let range = if lit { LIT_VIEW_DISTANCE } else { range_least };
         self.perception.sees(viewer.tile, range, target.creature)
     }
 }

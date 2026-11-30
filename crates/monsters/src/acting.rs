@@ -10,6 +10,7 @@ use crate::planning::{GoalKind, Plan};
 use crate::ports::{MapFlag, Neighbours};
 use crate::position::Tile;
 use crate::pushing::{Push, push_to};
+use crate::quirks::LatePlanOverwrite;
 use crate::scene::Occupant;
 
 const IDLE_MOVE_COST: i32 = 100;
@@ -23,7 +24,7 @@ const RIDEABLE_MECH: &str = "RIDEABLE_MECH";
 const KEEP_DISTANCE: &str = "KEEP_DISTANCE";
 const CAN_OPEN_DOORS: &str = "CAN_OPEN_DOORS";
 const STUMBLES: &str = "STUMBLES";
-const ATTACKMON: &str = "ATTACKMON";
+const ATTACKS_MONSTERS: &str = "ATTACKMON";
 const PUSHES_MONSTERS: &str = "PUSH_MON";
 const STATIONARY: &str = "STATIONARY";
 const STUNNED: &str = "stunned";
@@ -72,9 +73,7 @@ pub(crate) fn apply_plan(monster: &mut Monster, plan: &Plan, neighbours: &Neighb
     } else {
         monster.goal = plan.goal;
     }
-    monster.anger = plan.anger;
-    monster.morale = plan.morale;
-    monster.friendly = plan.friendly;
+    LatePlanOverwrite::assign_mood(monster, plan.anger, plan.morale, plan.friendly);
     if let Some(wander) = plan.wander {
         monster.wander_to = wander.to;
         monster.wander_force = wander.force;
@@ -255,7 +254,7 @@ fn judge(
                 return Judgement::Skip;
             }
             Disposition::Friendly | Disposition::Neutral
-                if !me.has_flag(ATTACKMON) && !me.has_flag(PUSHES_MONSTERS) =>
+                if !me.has_flag(ATTACKS_MONSTERS) && !me.has_flag(PUSHES_MONSTERS) =>
             {
                 return Judgement::Skip;
             }

@@ -34,7 +34,7 @@ const FACTION_MEMORY: &str = "FACTION_MEMORY";
 const REVIVES: &str = "REVIVES";
 const WELL_FED: &str = "well_fed";
 const FLESH: &str = "flesh";
-const VEGGY: &str = "veggy";
+const VEGETABLE: &str = "veggy";
 
 pub(crate) fn load(
     monster: &mut Monster,
@@ -250,7 +250,7 @@ fn regenerate(monster: &mut Monster, turns_away: Turns, dice: &mut dyn Dice) {
     if rate <= 0.0 {
         if monster.has_flag(REVIVES) {
             rate = REVIVING_REGENERATION / TURNS_PER_HOUR;
-        } else if monster.facts.made_of(FLESH) || monster.facts.made_of(VEGGY) {
+        } else if monster.facts.made_of(FLESH) || monster.facts.made_of(VEGETABLE) {
             rate = LIVING_REGENERATION / TURNS_PER_HOUR;
         }
     }

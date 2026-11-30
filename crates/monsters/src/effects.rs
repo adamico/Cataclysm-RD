@@ -4,7 +4,7 @@ use dice::Dice;
 
 use crate::content::EffectId;
 use crate::effect_type::{EffectType, ModValue, Mods};
-use crate::monster::{Effect, Monster};
+use crate::monster::{Effect, EffectsThisTurn, Monster};
 use crate::monster_type::{MonsterType, RegenerationModifier};
 use crate::ports::Light;
 use crate::position::{Tile, Turns};
@@ -19,6 +19,8 @@ const CORRODING: &str = "corroding";
 const POISONS: [&str; 3] = ["paralyzepoison", "badpoison", "poison"];
 const POLLEN: &str = "tpollen";
 const BLIND: &str = "blind";
+const NO_SIGHT: &str = "no_sight";
+const RUN: &str = "run";
 const DEAF: &str = "deaf";
 const STUNS: [&str; 2] = ["stunned", "dazed"];
 const CHOKING: [&str; 3] = ["smoke", "teargas", "migo_atmosphere"];
@@ -224,6 +226,10 @@ impl Monster {
             self.burn(on, kind, dice);
         } else if effect == BLEEDING && dice.one_in(BLEEDING_CHANCE_TOP / on.intensity.max(1)) {
             self.apply_damage(BLEEDING_HARM);
+        } else if effect == RUN {
+            self.effects_this_turn.fleeing = true;
+        } else if effect == NO_SIGHT || effect == BLIND {
+            self.effects_this_turn.vision_impaired = true;
         }
         speed
     }
@@ -279,6 +285,7 @@ pub(crate) fn process_effects(
     light: &dyn Light,
     dice: &mut dyn Dice,
 ) -> i32 {
+    monster.effects_this_turn = EffectsThisTurn::default();
     let mut speed = 0;
     for index in effects_in_arbitrary_order(monster, dice) {
         let Some(mut on) = monster.effects.get(index).cloned() else {

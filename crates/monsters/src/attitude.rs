@@ -45,6 +45,9 @@ pub(crate) fn attitude(monster: &Monster, toward: Toward<'_>) -> Attitude {
             Toward::Npc(_) | Toward::Nobody => {}
         }
     }
+    if monster.effects_this_turn.fleeing {
+        return Attitude::Fleeing;
+    }
     if monster.has_effect(PACIFIED) {
         return Attitude::ZombieSlave;
     }

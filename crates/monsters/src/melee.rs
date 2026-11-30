@@ -19,7 +19,7 @@ const DOWNED: &str = "downed";
 const WEBBED: &str = "webbed";
 const GRABBED: &str = "grabbed";
 const PACIFIST: &str = "PACIFIST";
-const ATTACKMON: &str = "ATTACKMON";
+const ATTACKS_MONSTERS: &str = "ATTACKMON";
 const HIT_AND_RUN: &str = "HIT_AND_RUN";
 const HIT_BY_PLAYER: &str = "hit_by_player";
 const RUN: &str = "run";
@@ -30,8 +30,8 @@ const BASH_DAMAGE: &str = "bash";
 const CUT_DAMAGE: &str = "cut";
 const STAB_DAMAGE: &str = "stab";
 const VENOM: &str = "VENOM";
-const BADVENOM: &str = "BADVENOM";
-const PARALYZE: &str = "PARALYZEVENOM";
+const BAD_VENOM: &str = "BADVENOM";
+const PARALYZING_VENOM: &str = "PARALYZEVENOM";
 const BLEED: &str = "BLEED";
 const POISON: &str = "poison";
 const BAD_POISON: &str = "badpoison";
@@ -402,7 +402,7 @@ impl Fight<'_, '_> {
                 }
                 let hostile = disposition_to(monsters, self.scene, index, Occupant::Monster(other))
                     == Disposition::Hostile;
-                if hostile || me.has_flag(ATTACKMON) {
+                if hostile || me.has_flag(ATTACKS_MONSTERS) {
                     self.melee_attack(
                         monsters,
                         index,
@@ -537,8 +537,8 @@ impl Fight<'_, '_> {
         if stab_cut > 0 {
             for (flag, effect, turns) in [
                 (VENOM, POISON, POISON_TURNS),
-                (BADVENOM, BAD_POISON, BAD_POISON_TURNS),
-                (PARALYZE, PARALYZING_POISON, PARALYZING_POISON_TURNS),
+                (BAD_VENOM, BAD_POISON, BAD_POISON_TURNS),
+                (PARALYZING_VENOM, PARALYZING_POISON, PARALYZING_POISON_TURNS),
             ] {
                 if me.has_flag(flag) {
                     given.push((EffectId(effect.to_owned()), turns, None));

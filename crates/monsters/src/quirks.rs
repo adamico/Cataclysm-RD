@@ -23,6 +23,16 @@ impl PetsRegroupedOnReplan {
     }
 }
 
+pub(crate) struct LatePlanOverwrite;
+
+impl LatePlanOverwrite {
+    pub(crate) fn assign_mood(monster: &mut Monster, anger: i32, morale: i32, friendly: i32) {
+        monster.anger = anger;
+        monster.morale = morale;
+        monster.friendly = friendly;
+    }
+}
+
 pub(crate) struct DeadListedUntilCleanup;
 
 impl DeadListedUntilCleanup {

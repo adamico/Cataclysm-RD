@@ -55,6 +55,12 @@ pub struct Effect {
     pub duration: Turns,
 }
 
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct EffectsThisTurn {
+    pub(crate) fleeing: bool,
+    pub(crate) vision_impaired: bool,
+}
+
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(crate) enum HordeAttraction {
     Always,
@@ -83,6 +89,7 @@ pub struct Monster {
     pub(crate) hit_points: i32,
     pub(crate) effects: Vec<Effect>,
     pub(crate) removed_effects: Vec<Effect>,
+    pub(crate) effects_this_turn: EffectsThisTurn,
     pub(crate) friendly: i32,
     pub(crate) anger: i32,
     pub(crate) morale: i32,
@@ -124,6 +131,7 @@ impl Monster {
             hit_points,
             effects: Vec::new(),
             removed_effects: Vec::new(),
+            effects_this_turn: EffectsThisTurn::default(),
             friendly: 0,
             anger,
             morale,
@@ -177,6 +185,7 @@ impl Monster {
             hit_points: monster_type.hit_points,
             effects: Vec::new(),
             removed_effects: Vec::new(),
+            effects_this_turn: EffectsThisTurn::default(),
             friendly: 0,
             anger: monster_type.aggression,
             morale: monster_type.morale,
