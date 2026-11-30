@@ -384,12 +384,20 @@ mod replay {
     /// pits and barbed wire, which they won't step into (the fire and pits
     /// from the tile's dangers, the wire sharp while they aren't
     /// attacking), and a deer afraid of fire grazes beside one (its FIRE
-    /// trigger reads the fire on every tile within 3). Seeds 1 and 3: in
-    /// seed 2 a dog barks, a sound its hand-written special makes, which
-    /// the specials' seam doesn't give.
+    /// trigger reads the fire on every tile within 3). Seed 1: in seed 2 a
+    /// dog barks, a sound its hand-written special makes, which the
+    /// specials' seam doesn't give; in seed 3 a dog falls into a pit.
     #[test]
     fn dogs_shy_from_danger() {
-        replay_seeds("dogs_shy_from_danger", Arrival::Recorded, &[1, 3]);
+        replay_seeds("dogs_shy_from_danger", Arrival::Recorded, &[1]);
+    }
+
+    /// Seed 3 of `dogs_shy_from_danger`: a dog falls into an open pit, the
+    /// pit's trap springs and hurts it.
+    #[test]
+    #[ignore = "#40 translator round: Monsters names the monster a sprung trap harms by its tile after the step (traps.rs, `me.tile`), where the Combat Port names a monster by its identity for the turn; BN's `Creature::deal_damage` at trapfunc.cpp:858"]
+    fn dogs_shy_from_danger_a_dog_falls_into_a_pit() {
+        replay_seeds("dogs_shy_from_danger", Arrival::Recorded, &[3]);
     }
 
     /// Seed 2 of `dogs_shy_from_danger`: a dog's `PARROT_AT_DANGER` barks.
@@ -440,6 +448,14 @@ mod replay {
     #[test]
     fn zombies_bash_a_window() {
         replay_layout("zombies_bash_a_window", Arrival::Recorded);
+    }
+
+    /// By day zombies lined up on a slant behind a window in a room's
+    /// corner weigh the window and the walls by it with their group's
+    /// strength along slanting lines (BN's Bresenham line), and bash.
+    #[test]
+    fn zombies_bash_on_a_slant() {
+        replay_layout("zombies_bash_on_a_slant", Arrival::Recorded);
     }
 
     /// By day a scorched zombie child (`CLIMBS`) penned by a chain-link

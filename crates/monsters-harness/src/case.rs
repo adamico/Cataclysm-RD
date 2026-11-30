@@ -39,10 +39,10 @@ pub struct Definition {
     pub flags: Vec<String>,
     /// A terrain's own trap (an open pit's), if it has one.
     pub trap: Option<RecordedTrap>,
-    /// Whether the terrain is lava, as BN's `will_move_to` tells it.
+    /// Whether the terrain is lava, as BN tells it when a monster weighs a step.
     pub lava: bool,
     /// Whether the terrain is an open pit (plain, spiked or glass-lined), as
-    /// BN's `will_move_to` tells it.
+    /// BN tells it when a monster weighs a step.
     pub open_pit: bool,
 }
 
@@ -50,7 +50,7 @@ pub struct Definition {
 /// a monster weighing a step there reads of its type.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RecordedField {
-    /// Its Content id (`fd_fire`).
+    /// Its Content id.
     pub id: String,
     /// Its intensity.
     pub intensity: i32,

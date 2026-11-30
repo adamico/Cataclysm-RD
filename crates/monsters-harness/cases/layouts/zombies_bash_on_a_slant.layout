@@ -1,0 +1,33 @@
+# By day, three zombies lined up on a slant behind a window in the corner
+# of a walled room see the player through it: the one at the window weighs
+# it, and its walls, with its group's strength along the slanting line
+# behind it (BN's Bresenham line, its continuation and the squares in each
+# direction), and bashes.
+clock 43200
+ter all t_dirt
+ter 14 -5 t_wall
+ter 15 -5 t_wall
+ter 16 -5 t_wall
+ter 17 -5 t_wall
+ter 18 -5 t_wall
+ter 19 -5 t_wall
+ter 14 -4 t_wall
+ter 14 -3 t_wall
+ter 14 -2 t_wall
+ter 14 -1 t_wall
+ter 14 0 t_window
+ter 14 1 t_wall
+ter 19 -4 t_wall
+ter 19 -3 t_wall
+ter 19 -2 t_wall
+ter 19 -1 t_wall
+ter 19 0 t_wall
+ter 19 1 t_wall
+ter 15 1 t_wall
+ter 16 1 t_wall
+ter 17 1 t_wall
+ter 18 1 t_wall
+monster 15 -1 mon_zombie
+monster 16 -2 mon_zombie
+monster 18 -4 mon_zombie
+turns 10

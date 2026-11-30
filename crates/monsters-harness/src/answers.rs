@@ -128,7 +128,7 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// terrain bashed (`map::is_bashable_ter`), how hard it is to bash for a
 /// strength (`map::bash_rating`), to climb (`map::climb_difficulty`),
 /// whether a door can be opened from inside or out (`map::can_open_door`),
-/// and whether the sun shines on it (`game::is_in_sunlight`). Asked more
+/// and whether the sun shines on it. Asked more
 /// than once, a read answers BN's answers in order, the last again. A
 /// read BN didn't make that turn is a mismatch, and so is one BN made that
 /// Rust never asked ([`CaseRealityBubble::end_turn`]).
