@@ -1,4 +1,4 @@
-{"k":"header","format":"bn-monsters/6","baseline":"e7b4976","case":"calves_born_while_away","seed":2,"turns":6,"layout":"calves_born_while_away.layout","start_turn":5615999}
+{"k":"header","format":"bn-monsters/7","baseline":"e7b4976","case":"calves_born_while_away","seed":2,"turns":6,"layout":"calves_born_while_away.layout","start_turn":5615999}
 {"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
 {"k":"mark","before":0,"label":"ter_def","id":"t_wall","movecost":0,"flags":["AUTO_WALL_SYMBOL","BLOCK_WIND","FLAMMABLE_HARD","MINEABLE","NOITEM","NO_SCENT","SUPPORTS_ROOF","WALL"]}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
@@ -456,8 +456,8 @@
 {"k":"unit","before":4,"u":12,"turn":5615999,"monster":[2106,2190,0],"phase":"plan","visit":0}
 {"k":"mark","before":4,"label":"order","what":"plan_factions","hostile":[],"members":[["herbivore",[{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]}]]],"u":12}
 {"k":"unit","before":4,"u":13,"turn":5615999,"monster":[2106,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":4,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2106,2166,0]},"pc":"0x42063f4","u":13,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":4,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":13}
+{"k":"mark","before":4,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2106,2166,0]},"moves":260,"pc":"0x42063f4","u":13,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":4,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":260,"u":13}
 {"k":"draw","i":5,"d":1,"fn":"rng","args":[0,9],"r":0,"u":13}
 {"k":"draw","i":4,"d":0,"fn":"one_in","args":[10],"r":true,"pc":"0x4207e7f","u":13,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":6,"d":0,"fn":"rng","args":[0,7],"r":2,"pc":"0x4208408","u":13,"src":"src/rng.h:185 (monster::stumble)"}
@@ -471,14 +471,14 @@
 {"k":"mark","before":14,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2166,0]},"hp":100,"pc":"0x3a0f1bc","u":13,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":14,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2166,0],"hp":100,"dead":false,"u":13}
 {"k":"unit","before":14,"u":14,"turn":5615999,"monster":[2106,2166,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":14,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":14}
+{"k":"mark","before":14,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":14}
 {"k":"mark","before":14,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":14,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":15,"d":1,"fn":"rng","args":[0,9],"r":8,"u":14}
 {"k":"draw","i":14,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":14,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":16,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2166,0]},"hp":100,"pc":"0x3a0f1bc","u":14,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":16,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2166,0],"hp":100,"dead":false,"u":14}
 {"k":"unit","before":16,"u":15,"turn":5615999,"monster":[2106,2166,0],"phase":"act","iteration":2,"how":"plan","visit":0}
-{"k":"mark","before":16,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":15}
+{"k":"mark","before":16,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":15}
 {"k":"mark","before":16,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":15,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":17,"d":1,"fn":"rng","args":[0,9],"r":7,"u":15}
 {"k":"draw","i":16,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":15,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -498,14 +498,14 @@
 {"k":"mark","before":28,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2178,0]},"hp":100,"pc":"0x3a0f1bc","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":28,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2178,0],"hp":100,"dead":false,"u":16}
 {"k":"unit","before":28,"u":17,"turn":5615999,"monster":[2118,2178,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":28,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":17}
+{"k":"mark","before":28,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":17}
 {"k":"mark","before":28,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":17,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":29,"d":1,"fn":"rng","args":[0,9],"r":8,"u":17}
 {"k":"draw","i":28,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":17,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":30,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2178,0]},"hp":100,"pc":"0x3a0f1bc","u":17,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":30,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2178,0],"hp":100,"dead":false,"u":17}
 {"k":"unit","before":30,"u":18,"turn":5615999,"monster":[2118,2178,0],"phase":"act","iteration":2,"how":"plan","visit":0}
-{"k":"mark","before":30,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":18}
+{"k":"mark","before":30,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":18}
 {"k":"mark","before":30,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":18,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":31,"d":1,"fn":"rng","args":[0,9],"r":3,"u":18}
 {"k":"draw","i":30,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":18,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -517,14 +517,14 @@
 {"k":"mark","before":34,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2154,0]},"hp":100,"pc":"0x3a0f1bc","u":19,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":34,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2154,0],"hp":100,"dead":false,"u":19}
 {"k":"unit","before":34,"u":20,"turn":5615999,"monster":[2118,2154,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":34,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":20}
+{"k":"mark","before":34,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":20}
 {"k":"mark","before":34,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":20,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":35,"d":1,"fn":"rng","args":[0,9],"r":8,"u":20}
 {"k":"draw","i":34,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":20,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":36,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2154,0]},"hp":100,"pc":"0x3a0f1bc","u":20,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":36,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2154,0],"hp":100,"dead":false,"u":20}
 {"k":"unit","before":36,"u":21,"turn":5615999,"monster":[2118,2154,0],"phase":"act","iteration":2,"how":"plan","visit":0}
-{"k":"mark","before":36,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":21}
+{"k":"mark","before":36,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":21}
 {"k":"mark","before":36,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":21,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":37,"d":1,"fn":"rng","args":[0,9],"r":6,"u":21}
 {"k":"draw","i":36,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":21,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -544,14 +544,14 @@
 {"k":"mark","before":48,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2190,0]},"hp":100,"pc":"0x3a0f1bc","u":22,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":48,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2190,0],"hp":100,"dead":false,"u":22}
 {"k":"unit","before":48,"u":23,"turn":5615999,"monster":[2106,2190,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":48,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":23}
+{"k":"mark","before":48,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":23}
 {"k":"mark","before":48,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":23,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":49,"d":1,"fn":"rng","args":[0,9],"r":4,"u":23}
 {"k":"draw","i":48,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":23,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":50,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2190,0]},"hp":100,"pc":"0x3a0f1bc","u":23,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":50,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2190,0],"hp":100,"dead":false,"u":23}
 {"k":"unit","before":50,"u":24,"turn":5615999,"monster":[2106,2190,0],"phase":"act","iteration":2,"how":"plan","visit":0}
-{"k":"mark","before":50,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":24}
+{"k":"mark","before":50,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":24}
 {"k":"mark","before":50,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":24,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":51,"d":1,"fn":"rng","args":[0,9],"r":6,"u":24}
 {"k":"draw","i":50,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":24,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -648,7 +648,7 @@
 {"k":"mark","before":70,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2166,0]},"hp":100,"pc":"0x3a0f1bc","u":47,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":70,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2166,0],"hp":100,"dead":false,"u":47}
 {"k":"unit","before":70,"u":48,"turn":5616001,"monster":[2106,2166,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":70,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":48}
+{"k":"mark","before":70,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":48}
 {"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":48,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":71,"d":1,"fn":"rng","args":[0,9],"r":1,"u":48}
 {"k":"draw","i":70,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":48,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -660,7 +660,7 @@
 {"k":"mark","before":74,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2178,0]},"hp":100,"pc":"0x3a0f1bc","u":49,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":74,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2178,0],"hp":100,"dead":false,"u":49}
 {"k":"unit","before":74,"u":50,"turn":5616001,"monster":[2118,2178,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":74,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":50}
+{"k":"mark","before":74,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":50}
 {"k":"mark","before":74,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":50,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":75,"d":1,"fn":"rng","args":[0,9],"r":7,"u":50}
 {"k":"draw","i":74,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":50,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -672,7 +672,7 @@
 {"k":"mark","before":78,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2154,0]},"hp":100,"pc":"0x3a0f1bc","u":51,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":78,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2154,0],"hp":100,"dead":false,"u":51}
 {"k":"unit","before":78,"u":52,"turn":5616001,"monster":[2118,2154,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":78,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":52}
+{"k":"mark","before":78,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":52}
 {"k":"mark","before":78,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":52,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":79,"d":1,"fn":"rng","args":[0,9],"r":8,"u":52}
 {"k":"draw","i":78,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":52,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -684,7 +684,7 @@
 {"k":"mark","before":82,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2190,0]},"hp":100,"pc":"0x3a0f1bc","u":53,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":82,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2190,0],"hp":100,"dead":false,"u":53}
 {"k":"unit","before":82,"u":54,"turn":5616001,"monster":[2106,2190,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":82,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2118,2178,0]},{"monster":[2118,2154,0]},{"monster":[2106,2190,0]},{"monster":[2106,2166,0]}]]],"u":54}
+{"k":"mark","before":82,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":54}
 {"k":"mark","before":82,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":54,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":83,"d":1,"fn":"rng","args":[0,9],"r":9,"u":54}
 {"k":"draw","i":82,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":54,"src":"src/monmove.cpp:2790 (monster::stumble)"}
@@ -889,8 +889,8 @@
 {"k":"unit","before":164,"u":72,"turn":132624150,"monster":[2104,2190,0],"phase":"plan","visit":0}
 {"k":"mark","before":164,"label":"order","what":"plan_factions","hostile":[],"members":[["herbivore",[{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2106,2166,0]},{"monster":[2118,2178,0]},{"monster":[2106,2190,0]},{"monster":[2104,2190,0]}]]],"u":72}
 {"k":"unit","before":164,"u":73,"turn":132624150,"monster":[2118,2154,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":164,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2118,2154,0]},"pc":"0x42063f4","u":73,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":164,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":73}
+{"k":"mark","before":164,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2118,2154,0]},"moves":130,"pc":"0x42063f4","u":73,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":164,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":130,"u":73}
 {"k":"draw","i":165,"d":1,"fn":"rng","args":[0,9],"r":1,"u":73}
 {"k":"draw","i":164,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":73,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":167,"d":1,"fn":"rng_float","args":[0,1],"r":0.00601094181391959,"u":73}
@@ -898,15 +898,15 @@
 {"k":"mark","before":168,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2154,0]},"hp":100,"pc":"0x3a0f1bc","u":73,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":168,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2154,0],"hp":100,"dead":false,"u":73}
 {"k":"unit","before":168,"u":74,"turn":132624150,"monster":[2118,2154,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":168,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2120,2154,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]},{"monster":[2106,2190,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":74}
+{"k":"mark","before":168,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2118,2178,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]}]]],"u":74}
 {"k":"mark","before":168,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":74,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":169,"d":1,"fn":"rng","args":[0,9],"r":8,"u":74}
 {"k":"draw","i":168,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":74,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":170,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2154,0]},"hp":100,"pc":"0x3a0f1bc","u":74,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":170,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2154,0],"hp":100,"dead":false,"u":74}
 {"k":"unit","before":170,"u":75,"turn":132624150,"monster":[2120,2154,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":170,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2120,2154,0]},"pc":"0x42063f4","u":75,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":170,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":75}
+{"k":"mark","before":170,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2120,2154,0]},"moves":120,"pc":"0x42063f4","u":75,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":170,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":120,"u":75}
 {"k":"draw","i":171,"d":1,"fn":"rng","args":[0,9],"r":0,"u":75}
 {"k":"draw","i":170,"d":0,"fn":"one_in","args":[10],"r":true,"pc":"0x4207e7f","u":75,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":172,"d":0,"fn":"rng","args":[0,7],"r":3,"pc":"0x4208408","u":75,"src":"src/rng.h:185 (monster::stumble)"}
@@ -920,15 +920,15 @@
 {"k":"mark","before":180,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2120,2154,0]},"hp":40,"pc":"0x3a0f1bc","u":75,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":180,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2120,2154,0],"hp":40,"dead":false,"u":75}
 {"k":"unit","before":180,"u":76,"turn":132624150,"monster":[2120,2154,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":180,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2120,2154,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]},{"monster":[2106,2190,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":76}
+{"k":"mark","before":180,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2118,2178,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]}]]],"u":76}
 {"k":"mark","before":180,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":76,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":181,"d":1,"fn":"rng","args":[0,9],"r":3,"u":76}
 {"k":"draw","i":180,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":76,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":182,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2120,2154,0]},"hp":40,"pc":"0x3a0f1bc","u":76,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":182,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2120,2154,0],"hp":40,"dead":false,"u":76}
 {"k":"unit","before":182,"u":77,"turn":132624150,"monster":[2106,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":182,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2106,2166,0]},"pc":"0x42063f4","u":77,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":182,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":77}
+{"k":"mark","before":182,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2106,2166,0]},"moves":130,"pc":"0x42063f4","u":77,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":182,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":130,"u":77}
 {"k":"draw","i":183,"d":1,"fn":"rng","args":[0,9],"r":7,"u":77}
 {"k":"draw","i":182,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":77,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":185,"d":1,"fn":"rng_float","args":[0,1],"r":0.17471448500157305,"u":77}
@@ -936,15 +936,15 @@
 {"k":"mark","before":186,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2166,0]},"hp":100,"pc":"0x3a0f1bc","u":77,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":186,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2166,0],"hp":100,"dead":false,"u":77}
 {"k":"unit","before":186,"u":78,"turn":132624150,"monster":[2106,2166,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":186,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2120,2154,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]},{"monster":[2106,2190,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":78}
+{"k":"mark","before":186,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2118,2178,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]}]]],"u":78}
 {"k":"mark","before":186,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":78,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":187,"d":1,"fn":"rng","args":[0,9],"r":6,"u":78}
 {"k":"draw","i":186,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":78,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":188,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2166,0]},"hp":100,"pc":"0x3a0f1bc","u":78,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":188,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2166,0],"hp":100,"dead":false,"u":78}
 {"k":"unit","before":188,"u":79,"turn":132624150,"monster":[2118,2178,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":188,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2118,2178,0]},"pc":"0x42063f4","u":79,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":188,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":79}
+{"k":"mark","before":188,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2118,2178,0]},"moves":130,"pc":"0x42063f4","u":79,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":188,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":130,"u":79}
 {"k":"draw","i":189,"d":1,"fn":"rng","args":[0,9],"r":1,"u":79}
 {"k":"draw","i":188,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":79,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":191,"d":1,"fn":"rng_float","args":[0,1],"r":0.11251202706778962,"u":79}
@@ -952,15 +952,15 @@
 {"k":"mark","before":192,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2178,0]},"hp":100,"pc":"0x3a0f1bc","u":79,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":192,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2178,0],"hp":100,"dead":false,"u":79}
 {"k":"unit","before":192,"u":80,"turn":132624150,"monster":[2118,2178,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":192,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2120,2154,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]},{"monster":[2106,2190,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":80}
+{"k":"mark","before":192,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2118,2178,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]}]]],"u":80}
 {"k":"mark","before":192,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":80,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":193,"d":1,"fn":"rng","args":[0,9],"r":2,"u":80}
 {"k":"draw","i":192,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":80,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":194,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2118,2178,0]},"hp":100,"pc":"0x3a0f1bc","u":80,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":194,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2118,2178,0],"hp":100,"dead":false,"u":80}
 {"k":"unit","before":194,"u":81,"turn":132624150,"monster":[2106,2190,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":194,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2106,2190,0]},"pc":"0x42063f4","u":81,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":194,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":81}
+{"k":"mark","before":194,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2106,2190,0]},"moves":130,"pc":"0x42063f4","u":81,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":194,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":130,"u":81}
 {"k":"draw","i":195,"d":1,"fn":"rng","args":[0,9],"r":9,"u":81}
 {"k":"draw","i":194,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":81,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"draw","i":197,"d":1,"fn":"rng_float","args":[0,1],"r":0.2841946100070072,"u":81}
@@ -968,21 +968,21 @@
 {"k":"mark","before":198,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2190,0]},"hp":100,"pc":"0x3a0f1bc","u":81,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":198,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2190,0],"hp":100,"dead":false,"u":81}
 {"k":"unit","before":198,"u":82,"turn":132624150,"monster":[2106,2190,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":198,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2120,2154,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]},{"monster":[2106,2190,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":82}
+{"k":"mark","before":198,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2118,2178,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]}]]],"u":82}
 {"k":"mark","before":198,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":82,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":199,"d":1,"fn":"rng","args":[0,9],"r":1,"u":82}
 {"k":"draw","i":198,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":82,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":200,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2106,2190,0]},"hp":100,"pc":"0x3a0f1bc","u":82,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":200,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2106,2190,0],"hp":100,"dead":false,"u":82}
 {"k":"unit","before":200,"u":83,"turn":132624150,"monster":[2104,2190,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":200,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2104,2190,0]},"pc":"0x42063f4","u":83,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":200,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"u":83}
+{"k":"mark","before":200,"label":"call","port":"HandWrittenSpecials","fn":"mattack::eat_crop","monster":{"monster":[2104,2190,0]},"moves":120,"pc":"0x42063f4","u":83,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":200,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::eat_crop","r":true,"moves":120,"u":83}
 {"k":"draw","i":201,"d":1,"fn":"rng","args":[0,9],"r":5,"u":83}
 {"k":"draw","i":200,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":83,"src":"src/monmove.cpp:2790 (monster::stumble)"}
 {"k":"mark","before":202,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2104,2190,0]},"hp":40,"pc":"0x3a0f1bc","u":83,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":202,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2104,2190,0],"hp":40,"dead":false,"u":83}
 {"k":"unit","before":202,"u":84,"turn":132624150,"monster":[2104,2190,0],"phase":"act","iteration":1,"how":"plan","visit":0}
-{"k":"mark","before":202,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2120,2154,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]},{"monster":[2106,2190,0]},{"monster":[2118,2178,0]},{"monster":[2118,2154,0]}]]],"u":84}
+{"k":"mark","before":202,"label":"order","what":"live_factions","factions":[["herbivore",[{"monster":[2106,2190,0]},{"monster":[2118,2154,0]},{"monster":[2120,2154,0]},{"monster":[2118,2178,0]},{"monster":[2104,2190,0]},{"monster":[2106,2166,0]}]]],"u":84}
 {"k":"mark","before":202,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"herbivore","other":"herbivore","r":2,"pc":"0x4202a87","u":84,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
 {"k":"draw","i":203,"d":1,"fn":"rng","args":[0,9],"r":9,"u":84}
 {"k":"draw","i":202,"d":0,"fn":"one_in","args":[10],"r":false,"pc":"0x4207e7f","u":84,"src":"src/monmove.cpp:2790 (monster::stumble)"}

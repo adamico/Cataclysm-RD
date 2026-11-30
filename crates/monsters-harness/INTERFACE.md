@@ -8,6 +8,7 @@ Lists every `pub` item at the module where it is defined. Modules marked
 crate monsters_harness
   mod answers (private)
     struct CaseCharacters
+    struct CaseCombat
     struct CaseFields
     struct CaseItems
     struct CaseLight
@@ -34,7 +35,9 @@ crate monsters_harness
       fn load
       fn parse
       fn player_at
+      fn sounds_in_turn
     struct CaseError
+    struct CharacterEffect
     struct Definition
     struct Draw
     enum Event
@@ -46,9 +49,12 @@ crate monsters_harness
     struct RecordedCall
       fn draws_inside
       fn input_tile
+    struct RecordedHearing
+    struct RecordedHeeding
     struct RecordedHook
     struct RecordedOrder
     struct RecordedSignal
+    struct RecordedSound
     struct RecordedTile
     struct RecordedTrap
     struct RecordedTurn

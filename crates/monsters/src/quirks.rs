@@ -1,7 +1,43 @@
 use dice::Dice;
 
+use crate::content::FactionId;
+use crate::faction::player_faction;
 use crate::horde::Horde;
 use crate::monster::{Monster, START_OF_CATACLYSM};
+
+pub(crate) struct DoubledCubThreat;
+
+impl DoubledCubThreat {
+    pub(crate) const PASSES: usize = 2;
+}
+
+pub(crate) struct PetsRegroupedOnReplan;
+
+impl PetsRegroupedOnReplan {
+    pub(crate) fn live_faction_of(monster: &Monster) -> FactionId {
+        if monster.friendly == 0 {
+            monster.facts.faction.clone()
+        } else {
+            player_faction()
+        }
+    }
+}
+
+pub(crate) struct LatePlanOverwrite;
+
+impl LatePlanOverwrite {
+    pub(crate) fn assign_mood(monster: &mut Monster, anger: i32, morale: i32, friendly: i32) {
+        monster.anger = anger;
+        monster.morale = morale;
+        monster.friendly = friendly;
+    }
+}
+
+pub(crate) struct DeadListedUntilCleanup;
+
+impl DeadListedUntilCleanup {
+    pub(crate) const LISTS_DEAD: bool = true;
+}
 
 pub(crate) fn wander_argument_order(dice: &mut dyn Dice, spread: i32) -> (i32, i32) {
     let east = dice.rng(-spread, spread);

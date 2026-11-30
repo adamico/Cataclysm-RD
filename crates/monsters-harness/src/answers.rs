@@ -3,16 +3,16 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Characters, City, Corpse, FieldOutcome, Fields, HandWrittenSpecials, HordeTarget, Items, Light,
-    MapFlag, Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
-    WorldGeneration,
+    Armour, Characters, City, Combat, Corpse, FieldOutcome, Fields, HandWrittenSpecials, Harm,
+    HarmOutcome, HordeTarget, Items, Light, MapFlag, Neighbours, Perception, RealityBubble, Scent,
+    Scripting, TrapFacts, TrapOutcome, WorldGeneration,
 };
 use monsters::{
-    Attitude, CharacterId, Creature, DeathEffectId, DefenceId, Effect, EmitId, HordeBehaviourId,
-    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId, SubmapPosition,
-    TerrainId, Tile, Turns,
+    Attitude, CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId,
+    EmitId, HordeBehaviourId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, Sound,
+    SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
 };
-use monsters_combat_stub::StubCombat;
+use monsters_characters_stub::StubCharacters;
 use monsters_items_stub::StubItems;
 use monsters_npc_society_stub::StubNpcSociety;
 use monsters_pathfinding_stub::StubPathfinding;
@@ -117,8 +117,21 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 ///
 /// Springing a trap answers from the case's `map::creature_on_trap` call,
 /// through [`Dice::foreign`]; its outcome is not read yet (nothing).
+///
+/// How loud one of the turn's sounds is where a monster stands, and the
+/// ambient noise there, is what BN passed to `monster::hear_sound` (the
+/// `hears` mark of the `hear` unit for that sound and that monster's
+/// tile): the sound is found among the turn's sounds by its source, volume
+/// and category. A sound BN's monster on that tile didn't hear answers
+/// silence (0 heard, 0 ambient), below any monster's threshold. Asking
+/// about a sound BN's monster there didn't weigh (its `heeds` mark: the
+/// sounds its kind doesn't ignore) is a mismatch.
 #[derive(Clone, Debug, Default)]
 pub struct CaseRealityBubble {
+    turn: Turns,
+    sounds: HashMap<Turns, Vec<(u32, Tile, i32, String)>>,
+    hearings: HashMap<(Turns, Tile, u32), (i32, i32)>,
+    heedings: HashMap<(Turns, Tile), Vec<u32>>,
     corners: (Tile, Tile),
     default_terrain: String,
     definitions: HashMap<String, Definition>,
@@ -138,6 +151,22 @@ impl CaseRealityBubble {
     /// The Reality bubble of `case`.
     pub fn of(case: &Case) -> Self {
         let mut bubble = Self {
+            sounds: HashMap::new(),
+            heedings: case
+                .heedings
+                .iter()
+                .map(|heeded| ((heeded.turn, heeded.listener), heeded.sounds.clone()))
+                .collect(),
+            hearings: case
+                .hearings
+                .iter()
+                .map(|heard| {
+                    (
+                        (heard.turn, heard.listener, heard.sound),
+                        (heard.heard_volume, heard.ambient),
+                    )
+                })
+                .collect(),
             corners: case.area.corners,
             default_terrain: case.area.default_terrain.clone(),
             definitions: case
@@ -150,6 +179,14 @@ impl CaseRealityBubble {
             outdoors: case.outdoors.clone(),
             ..Self::default()
         };
+        for sound in &case.sounds {
+            bubble.sounds.entry(sound.turn).or_default().push((
+                sound.index,
+                sound.source,
+                sound.volume,
+                sound.category.clone(),
+            ));
+        }
         for tile in &case.tiles {
             if let Some(terrain) = &tile.terrain {
                 bubble.terrain.insert(tile.tile, terrain.clone());
@@ -296,6 +333,31 @@ impl RealityBubble for CaseRealityBubble {
         self.traps.get(&tile).copied()
     }
 
+    fn sound_at(&self, sound: &Sound, listener: Tile) -> (i32, i32) {
+        let indices: Vec<u32> = self
+            .sounds
+            .get(&self.turn)
+            .into_iter()
+            .flatten()
+            .filter(|(_, source, volume, category)| {
+                *source == sound.source && *volume == sound.volume && *category == sound.kind
+            })
+            .map(|(index, ..)| *index)
+            .collect();
+        let heeded = self.heedings.get(&(self.turn, listener));
+        assert!(
+            heeded.is_some_and(|heeded| indices.iter().any(|index| heeded.contains(index))),
+            "replay mismatch in turn {}: Rust's monster on {listener:?} weighs {sound:?} (the \
+             turn's sounds {indices:?}); BN's there weighs {heeded:?}",
+            self.turn
+        );
+        indices
+            .iter()
+            .find_map(|index| self.hearings.get(&(self.turn, listener, *index)))
+            .copied()
+            .unwrap_or((0, 0))
+    }
+
     fn spring_trap(
         &mut self,
         tile: Tile,
@@ -311,7 +373,7 @@ impl RealityBubble for CaseRealityBubble {
 
 #[derive(Clone, Debug, Default)]
 struct TurnReads {
-    sightings: HashMap<(Tile, Tile), bool>,
+    sightings: HashMap<(Tile, Tile, i32), bool>,
     scents: HashMap<Tile, i32>,
     light: HashMap<Tile, f32>,
 }
@@ -332,9 +394,15 @@ impl TurnReads {
             };
             match call.function.as_str() {
                 "map::sees" => {
-                    if let (Some(from), Some(to)) = (call.input_tile("from"), call.input_tile("to"))
+                    let range = call
+                        .inputs
+                        .get("range")
+                        .and_then(Value::as_i64)
+                        .and_then(|range| i32::try_from(range).ok());
+                    if let (Some(from), Some(to), Some(range)) =
+                        (call.input_tile("from"), call.input_tile("to"), range)
                     {
-                        reads.sightings.insert((from, to), result != 0.0);
+                        reads.sightings.insert((from, to, range), result != 0.0);
                     }
                 }
                 "scent_map::get" => {
@@ -366,9 +434,15 @@ impl TurnReads {
 
 /// What a monster perceives, as BN read it in the turn: `map::sees` from
 /// one tile to another (the target's tile: a monster's, or the player's
-/// from the `character` mark), and the scent read on a tile, its kind
-/// unrecorded. A read BN didn't make that turn is a mismatch, and so is one
-/// BN made that Rust never asks ([`CaseNeighbours::end_turn`]).
+/// from the `character` mark) within the range BN passed, and the scent
+/// read on a tile, its kind unrecorded. A read BN didn't make that turn,
+/// or made with another range, is a mismatch, and so is one BN made that
+/// Rust never asks ([`CaseNeighbours::end_turn`]).
+///
+/// A read of the terrain alone (a negative range) answers either way
+/// round: BN keeps one answer per pair of tiles for the turn
+/// (its terrain line-of-sight cache), read the way it was first
+/// asked, so the case records it once.
 #[derive(Debug, Default)]
 pub struct CasePerception {
     turn: Turns,
@@ -377,8 +451,8 @@ pub struct CasePerception {
     asked: Mutex<BTreeSet<String>>,
 }
 
-fn sees_read(from: Tile, to: Tile) -> String {
-    format!("map::sees from {from:?} to {to:?}")
+fn sees_read(from: Tile, to: Tile, range: i32) -> String {
+    format!("map::sees from {from:?} to {to:?} range {range}")
 }
 
 fn scent_read(at: Tile) -> String {
@@ -398,7 +472,7 @@ impl CasePerception {
             .reads
             .sightings
             .keys()
-            .map(|&(from, to)| sees_read(from, to))
+            .map(|&(from, to, range)| sees_read(from, to, range))
             .chain(self.reads.scents.keys().map(|&at| scent_read(at)));
         let mut unasked: Vec<String> = recorded.filter(|read| !asked.contains(read)).collect();
         unasked.sort();
@@ -407,17 +481,29 @@ impl CasePerception {
 }
 
 impl Perception for CasePerception {
-    fn sees(&self, viewer: Tile, _range: i32, target: Creature) -> bool {
+    fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool {
         let target_tile = match target {
             Creature::Monster(tile) => tile,
             Creature::Character(_) => self.player,
         };
-        self.ask(sees_read(viewer, target_tile));
-        let seen = self.reads.sightings.get(&(viewer, target_tile)).copied();
+        let mut key = (viewer, target_tile, range);
+        if range < 0 && !self.reads.sightings.contains_key(&key) {
+            key = (target_tile, viewer, range);
+        }
+        self.ask(sees_read(key.0, key.1, key.2));
+        let seen = self.reads.sightings.get(&key).copied();
         seen.unwrap_or_else(|| {
+            let ranges: Vec<i32> = self
+                .reads
+                .sightings
+                .keys()
+                .filter(|&&(from, to, _)| from == viewer && to == target_tile)
+                .map(|&(_, _, range)| range)
+                .collect();
             panic!(
                 "replay mismatch in turn {}: Rust asked whether {viewer:?} sees {target:?} on \
-                 {target_tile:?}; BN never asked map::sees that turn",
+                 {target_tile:?} within {range}; BN never asked map::sees that turn with that \
+                 range (BN's ranges for the pair: {ranges:?})",
                 self.turn
             )
         })
@@ -624,23 +710,66 @@ fn special_name(family: &str, id: &str) -> String {
     format!("{family}::{}", id.to_lowercase())
 }
 
+fn effects_on(call: &ForeignCall, monster: Tile) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    for index in 0.. {
+        let prefix = format!("inside.{index}");
+        let Some(function) = named_text(call, &format!("{prefix}.fn")) else {
+            break;
+        };
+        let on_monster = named_number(call, &format!("{prefix}.creature.monster.0")).is_some()
+            && tile_argument(call, &format!("{prefix}.creature.monster")) == monster;
+        if function != ADD_EFFECT || !on_monster {
+            continue;
+        }
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the recorder writes durations and intensities as integers"
+        )]
+        let number = |name: &str| call.arg(&format!("{prefix}.{name}")) as i32;
+        effects.push(Effect {
+            effect: EffectId(call.string_argument(&format!("{prefix}.eff")).to_owned()),
+            intensity: number("intensity"),
+            duration: number("dur"),
+        });
+    }
+    effects
+}
+
 /// The hand-written specials, answered from the case's `mattack::*`,
 /// `mdeath::*` and `mdefense::*` calls through [`Dice::foreign`]: BN's
-/// function is the attack's id in lower case. A special attack answers
-/// whether it was used (`r`). Live dice answer that none was.
+/// function is the attack's id in lower case. A special attack is checked
+/// for the monster and the moves it had (the call's `monster` and
+/// `moves`), and answers whether it was used (`r`), the moves it left (the
+/// `ret`'s `moves`), and the effects it put on the monster itself (the
+/// `Creature::add_effect` calls inside it on that monster). Live dice
+/// answer that none was used.
 #[derive(Copy, Clone, Debug, Default)]
 pub struct CaseSpecials;
 
 impl HandWrittenSpecials for CaseSpecials {
-    fn special_attack(
+    fn special_attack_spending(
         &mut self,
         attack: &SpecialAttackId,
-        _monster: Tile,
+        monster: Tile,
+        moves: &mut i32,
+        effects: &mut Vec<Effect>,
         dice: &mut dyn Dice,
     ) -> bool {
         let Some(call) = dice.foreign(&special_name("mattack", &attack.0)) else {
             return false;
         };
+        check_creature(&call, "monster", Creature::Monster(monster));
+        let had = integer_argument(&call, "moves");
+        assert!(
+            had == *moves,
+            "replay mismatch in {}: Rust's monster had {} moves for {}, BN's {had}",
+            site_of(&call),
+            *moves,
+            call.name
+        );
+        *moves = integer_result(&call, "moves");
+        effects.extend(effects_on(&call, monster));
         call.ret("r") != 0.0
     }
 
@@ -656,6 +785,327 @@ impl HandWrittenSpecials for CaseSpecials {
         dice: &mut dyn Dice,
     ) {
         dice.foreign(&special_name("mdefense", &defence.0));
+    }
+}
+
+const FLOAT_TOLERANCE: f64 = 1e-4;
+
+fn named_number(call: &ForeignCall, name: &str) -> Option<f64> {
+    call.args
+        .iter()
+        .chain(&call.ret)
+        .find(|(recorded, _)| recorded == name)
+        .map(|(_, value)| *value)
+}
+
+fn named_text<'call>(call: &'call ForeignCall, name: &str) -> Option<&'call str> {
+    call.string_arguments
+        .iter()
+        .find(|(recorded, _)| recorded == name)
+        .map(|(_, value)| value.as_str())
+}
+
+fn creature_text(call: &ForeignCall, name: &str) -> String {
+    if named_number(call, &format!("{name}.player")) == Some(1.0) {
+        return "the player".to_owned();
+    }
+    if named_number(call, &format!("{name}.monster.0")).is_some() {
+        return format!(
+            "the monster on {:?}",
+            tile_argument(call, &format!("{name}.monster"))
+        );
+    }
+    named_text(call, &format!("{name}.character"))
+        .map_or_else(|| "nobody".to_owned(), str::to_owned)
+}
+
+fn check_creature(call: &ForeignCall, name: &str, rust: Creature) {
+    let matches = match rust {
+        Creature::Character(_) => named_number(call, &format!("{name}.player")) == Some(1.0),
+        Creature::Monster(tile) => {
+            named_number(call, &format!("{name}.monster.0")).is_some()
+                && tile_argument(call, &format!("{name}.monster")) == tile
+        }
+    };
+    assert!(
+        matches,
+        "replay mismatch in {}: Rust's {} names {rust:?} as its {name}, BN's {}",
+        site_of(call),
+        call.name,
+        creature_text(call, name)
+    );
+}
+
+fn check_attacker(call: &ForeignCall, name: &str, attacker: Tile) {
+    check_creature(call, name, Creature::Monster(attacker));
+}
+
+fn check_integer(call: &ForeignCall, name: &str, rust: i32) {
+    let recorded = named_number(call, name);
+    assert!(
+        recorded == Some(f64::from(rust)),
+        "replay mismatch in {}: Rust called {} with {name} {rust}, BN with {recorded:?}",
+        site_of(call),
+        call.name
+    );
+}
+
+fn close(rust: f64, recorded: f64) -> bool {
+    (rust - recorded).abs() <= FLOAT_TOLERANCE * recorded.abs().max(1.0)
+}
+
+fn recorded_harm(call: &ForeignCall, name: &str) -> Vec<(String, f64, f64, f64)> {
+    let mut units = Vec::new();
+    for index in 0.. {
+        let unit = format!("{name}.{index}");
+        let Some(damage_type) = named_text(call, &format!("{unit}.0")) else {
+            break;
+        };
+        let part = |part: usize| named_number(call, &format!("{unit}.{part}")).unwrap_or(f64::NAN);
+        units.push((damage_type.to_owned(), part(1), part(2), part(3)));
+    }
+    units
+}
+
+fn check_harm(call: &ForeignCall, name: &str, harm: &Harm) {
+    let mut recorded = recorded_harm(call, name);
+    let mut rust: Vec<(String, f64, f64, f64)> = harm
+        .units
+        .iter()
+        .map(|unit| {
+            (
+                unit.damage_type.0.clone(),
+                f64::from(unit.amount),
+                f64::from(unit.armour_penetration),
+                f64::from(unit.scale),
+            )
+        })
+        .collect();
+    recorded.sort_by(|left, right| left.0.cmp(&right.0));
+    rust.sort_by(|left, right| left.0.cmp(&right.0));
+    let same = recorded.len() == rust.len()
+        && recorded.iter().zip(&rust).all(|(theirs, mine)| {
+            theirs.0 == mine.0
+                && close(mine.1, theirs.1)
+                && close(mine.2, theirs.2)
+                && close(mine.3, theirs.3)
+        });
+    assert!(
+        same,
+        "replay mismatch in {}: Rust's {} deals {rust:?}, BN's {recorded:?} \
+         (type, amount, armour penetration, multiplier)",
+        site_of(call),
+        call.name
+    );
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes hit points and spreads as exact integers"
+)]
+fn integer_result(call: &ForeignCall, name: &str) -> i32 {
+    call.ret(name) as i32
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes moves as exact integers"
+)]
+fn integer_argument(call: &ForeignCall, name: &str) -> i32 {
+    call.arg(name) as i32
+}
+
+/// Combat, answered from the case's calls through [`Dice::foreign`], each
+/// checked against what Rust passes: the attacker (the monster's identity),
+/// the target, and the numbers.
+///
+/// - hit roll: `melee::melee_hit_range`, BN's accuracy and its roll (`r`);
+/// - a melee attack: `Creature::deal_melee_attack`, the hit roll, and how
+///   far it beat the dodge (`r`);
+/// - a melee hit: `Creature::deal_melee_hit`, the hit spread and the Harm,
+///   and what it dealt: in all (`total`), of each damage type (`dealt`),
+///   and the body part it landed on (`bp`). When the target is a monster,
+///   BN's `monster::on_hit` inside the call is Monsters' own: its draws
+///   follow the call;
+/// - Harm from a special attack: `Creature::select_body_part` (the hit
+///   spread) when Monsters picked no body part, then `Creature::deal_damage`,
+///   on the part Monsters picked if it did, the Harm, and the damage it
+///   dealt (`total`);
+/// - an effect a hit gives a character: `Creature::add_effect`, the effect,
+///   its duration and its body part (when Rust names none, BN's part for the
+///   whole creature);
+/// - a character's reaction to a hit: `Character::on_hit`;
+/// - a ranged attack: the recorded projectile attack.
+///
+/// Live dice answer that every attack misses and Harm takes nothing off.
+/// Harm received is not recorded yet: it takes nothing off.
+#[derive(Copy, Clone, Debug, Default)]
+pub struct CaseCombat;
+
+const ADD_EFFECT: &str = "Creature::add_effect";
+const WHOLE_BODY: &str = "num_bp";
+const NO_BODY_PART: &str = "bp_null";
+const DEALT: &str = "dealt.";
+
+impl Combat for CaseCombat {
+    fn hit_roll(&mut self, accuracy: f32, dice: &mut dyn Dice) -> f32 {
+        let Some(call) = dice.foreign("melee::melee_hit_range") else {
+            return 0.0;
+        };
+        let recorded = named_number(&call, "accuracy").unwrap_or(f64::NAN);
+        assert!(
+            close(f64::from(accuracy), recorded),
+            "replay mismatch in {}: Rust rolled a hit of accuracy {accuracy}, BN of {recorded}",
+            site_of(&call)
+        );
+        #[expect(clippy::cast_possible_truncation, reason = "BN's hit roll is a float")]
+        let roll = call.ret("r") as f32;
+        roll
+    }
+
+    fn melee_attack(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_roll: i32,
+        dice: &mut dyn Dice,
+    ) -> i32 {
+        let Some(call) = dice.foreign("Creature::deal_melee_attack") else {
+            return -1;
+        };
+        check_attacker(&call, "source", attacker);
+        check_creature(&call, "target", target);
+        check_integer(&call, "hitroll", hit_roll);
+        integer_result(&call, "r")
+    }
+
+    fn melee_hit_outcome(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> HarmOutcome {
+        let Some(call) = dice.foreign("Creature::deal_melee_hit") else {
+            return HarmOutcome::default();
+        };
+        check_attacker(&call, "source", attacker);
+        check_creature(&call, "target", target);
+        check_integer(&call, "hit_spread", hit_spread);
+        check_harm(&call, "harm", harm);
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the recorder writes the damage dealt as integers"
+        )]
+        let per_damage_type = call
+            .ret
+            .iter()
+            .filter_map(|(name, amount)| {
+                let damage_type = name.strip_prefix(DEALT)?;
+                Some((DamageTypeId(damage_type.to_owned()), *amount as i32))
+            })
+            .collect();
+        let body_part = named_text(&call, "bp")
+            .filter(|part| !part.is_empty() && *part != NO_BODY_PART)
+            .map(str::to_owned);
+        HarmOutcome {
+            total: integer_result(&call, "total"),
+            per_damage_type,
+            body_part,
+        }
+    }
+
+    fn add_effect(
+        &mut self,
+        target: CharacterId,
+        effect: &EffectId,
+        duration: Turns,
+        body_part: Option<&str>,
+        dice: &mut dyn Dice,
+    ) {
+        let Some(call) = dice.foreign(ADD_EFFECT) else {
+            return;
+        };
+        check_creature(&call, "creature", Creature::Character(target));
+        let recorded = (
+            call.string_argument("eff"),
+            named_number(&call, "dur"),
+            call.string_argument("bp"),
+        );
+        let rust = (
+            effect.0.as_str(),
+            Some(f64::from(duration)),
+            body_part.unwrap_or(WHOLE_BODY),
+        );
+        assert!(
+            recorded == rust,
+            "replay mismatch in {}: Rust gives the character {rust:?} (effect, duration, body \
+             part), BN {recorded:?}",
+            site_of(&call)
+        );
+    }
+
+    fn harm(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        body_parts: &[(String, f32)],
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> i32 {
+        let picked = body_parts.first().map(|(part, _)| part.as_str());
+        if picked.is_none()
+            && let Some(call) = dice.foreign("Creature::select_body_part")
+        {
+            check_attacker(&call, "source", attacker);
+            check_creature(&call, "creature", target);
+            check_integer(&call, "hit_roll", hit_spread);
+        }
+        let Some(call) = dice.foreign("Creature::deal_damage") else {
+            return 0;
+        };
+        check_attacker(&call, "source", attacker);
+        check_creature(&call, "victim", target);
+        check_harm(&call, "harm", harm);
+        if let Some(picked) = picked {
+            let recorded = call.string_argument("bp");
+            assert!(
+                recorded == picked,
+                "replay mismatch in {}: Rust's special attack lands on the {picked}, BN's on \
+                 the {recorded}",
+                site_of(&call)
+            );
+        }
+        integer_result(&call, "total")
+    }
+
+    fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice) {
+        if let Some(call) = dice.foreign("Character::on_hit") {
+            check_attacker(&call, "source", attacker);
+            check_creature(&call, "target", Creature::Character(target));
+        }
+    }
+
+    fn ranged_attack(
+        &mut self,
+        _attacker: Tile,
+        _aim: Tile,
+        _gun: &ItemTypeId,
+        dice: &mut dyn Dice,
+    ) {
+        dice.foreign("projectile_attack");
+    }
+
+    fn harm_received(
+        &mut self,
+        _victim: Tile,
+        _armour: &Armour,
+        _harm: &Harm,
+        _dice: &mut dyn Dice,
+    ) -> i32 {
+        0
     }
 }
 
@@ -737,9 +1187,10 @@ impl WorldGeneration for CaseWorldGeneration {
 }
 
 /// Characters as the case records them: the player alone, where the
-/// turn's `character` mark puts it, and what the player sees for
-/// spawning, from the turn's `spawn_sight` marks.
-#[derive(Clone, Debug, Default)]
+/// turn's `character` mark puts it, what the player sees for spawning,
+/// from the turn's `spawn_sight` marks, and whether the player has an
+/// effect a monster asks about, from the turn's `has_effect` marks.
+#[derive(Debug, Default)]
 pub struct CaseCharacters {
     /// The player's character.
     pub player: CharacterId,
@@ -747,6 +1198,25 @@ pub struct CaseCharacters {
     pub at: Tile,
     turn: Turns,
     sights: HashMap<SubmapPosition, Vec<Tile>>,
+    effects: HashMap<String, bool>,
+    effects_asked: Mutex<BTreeSet<String>>,
+}
+
+impl CaseCharacters {
+    fn effects_unasked(&self) -> Vec<String> {
+        let asked = self
+            .effects_asked
+            .lock()
+            .map_or_default(|asked| asked.clone());
+        let mut unasked: Vec<String> = self
+            .effects
+            .keys()
+            .filter(|effect| !asked.contains(*effect))
+            .cloned()
+            .collect();
+        unasked.sort();
+        unasked
+    }
 }
 
 impl Characters for CaseCharacters {
@@ -756,6 +1226,11 @@ impl Characters for CaseCharacters {
 
     fn characters(&self) -> Vec<(CharacterId, Tile)> {
         vec![(self.player, self.at)]
+    }
+
+    /// As [`StubCharacters`]: the recorded player is unarmed.
+    fn power_rating(&self, character: CharacterId) -> f32 {
+        StubCharacters::default().power_rating(character)
     }
 
     /// # Panics
@@ -773,6 +1248,30 @@ impl Characters for CaseCharacters {
             },
             |seen| seen.contains(&tile),
         )
+    }
+
+    /// # Panics
+    ///
+    /// When Rust asks about a character who isn't the player, or about an
+    /// effect no monster of BN's asked the player about this turn.
+    fn has_effect(&self, character: CharacterId, effect: &EffectId) -> bool {
+        assert_eq!(
+            character, self.player,
+            "replay mismatch in turn {}: Rust asked whether {character:?} has `{}`, but the case \
+             has only the player",
+            self.turn, effect.0
+        );
+        let has = self.effects.get(&effect.0).copied().unwrap_or_else(|| {
+            panic!(
+                "replay mismatch in turn {}: Rust asked whether the player has `{}`, which no \
+                 monster of BN's asked this turn",
+                self.turn, effect.0
+            )
+        });
+        if let Ok(mut asked) = self.effects_asked.lock() {
+            asked.insert(effect.0.clone());
+        }
+        has
     }
 }
 
@@ -882,8 +1381,8 @@ impl Scripting for CaseScripting {
         self.stub.effect_removed(monster, effect);
     }
 
-    fn melee_attacked(&mut self, monster: Tile, attacker: Creature) {
-        self.stub.melee_attacked(monster, attacker);
+    fn melee_attacked(&mut self, monster: Tile, attacker: Creature, hit: bool) {
+        self.stub.melee_attacked(monster, attacker, hit);
     }
 
     fn tamed(&mut self, monster: Tile, owner: CharacterId) {
@@ -914,14 +1413,15 @@ impl Scripting for CaseScripting {
 /// - Reality bubble: [`CaseRealityBubble`];
 /// - Characters: [`CaseCharacters`];
 /// - Perception and Light: [`CasePerception`], [`CaseLight`], from the turn's reads;
-/// - Fields, Items and the hand-written specials: [`CaseFields`],
-///   [`CaseItems`], [`CaseSpecials`], from the case's calls through the dice;
+/// - Fields, Combat, Items and the hand-written specials: [`CaseFields`],
+///   [`CaseCombat`], [`CaseItems`], [`CaseSpecials`], from the case's calls
+///   through the dice;
 /// - Scripting: [`CaseScripting`]: no script runs, every move is allowed,
 ///   and the spawn and loading hooks are BN's. BN's other hooks are
 ///   recorded but no Content registers one, so they change nothing;
 ///   Monsters' `monster_does_turn` and `monster_died`, which BN doesn't
 ///   record as Monsters', are accepted;
-/// - Combat, NPC society, the pathfinder and World generation: the plain
+/// - NPC society, the pathfinder and World generation: the plain
 ///   stubs, until a ticket ports a rule that calls them.
 ///
 /// Call [`CaseNeighbours::end_placing`] once the layout's monsters are
@@ -940,7 +1440,7 @@ pub struct CaseNeighbours {
     /// Light.
     pub light: CaseLight,
     /// Combat.
-    pub combat: StubCombat,
+    pub combat: CaseCombat,
     /// NPC society.
     pub npc_society: StubNpcSociety,
     /// Fields.
@@ -956,10 +1456,16 @@ pub struct CaseNeighbours {
     reads: HashMap<Turns, TurnReads>,
     players: HashMap<Turns, Tile>,
     sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>>,
+    effects: HashMap<Turns, HashMap<String, bool>>,
 }
 
 impl CaseNeighbours {
     /// The neighbours of `case`, before its first turn.
+    ///
+    /// # Panics
+    ///
+    /// When the case answers whether the player has an effect both ways
+    /// in one turn.
     pub fn of(case: &Case) -> Self {
         let player = CharacterId::default();
         let first = case
@@ -984,6 +1490,22 @@ impl CaseNeighbours {
                 }
                 sights
             },
+            effects: {
+                let mut effects: HashMap<Turns, HashMap<String, bool>> = HashMap::new();
+                for asked in &case.character_effects {
+                    let answer = effects
+                        .entry(asked.turn)
+                        .or_default()
+                        .entry(asked.effect.clone())
+                        .or_insert(asked.has);
+                    assert_eq!(
+                        *answer, asked.has,
+                        "the case answers whether the player has `{}` both ways in turn {}",
+                        asked.effect, asked.turn
+                    );
+                }
+                effects
+            },
             reads: case
                 .recorded_turns
                 .iter()
@@ -998,13 +1520,17 @@ impl CaseNeighbours {
         }
     }
 
-    /// Turn `turn` starts: the player stands where the case says, and
-    /// Perception and Light answer the turn's reads.
+    /// Turn `turn` starts: the player stands where the case says,
+    /// Perception and Light answer the turn's reads, and the Reality bubble
+    /// how loud the turn's sounds were.
     pub fn begin_turn(&mut self, turn: Turns) {
+        self.reality_bubble.turn = turn;
         let player = self.players.get(&turn).copied().unwrap_or_default();
         self.characters.at = player;
         self.characters.turn = turn;
         self.characters.sights = self.sights.get(&turn).cloned().unwrap_or_default();
+        self.characters.effects = self.effects.get(&turn).cloned().unwrap_or_default();
+        self.characters.effects_asked = Mutex::new(BTreeSet::new());
         let reads = self.reads.get(&turn).cloned().unwrap_or_default();
         self.light = CaseLight {
             turn,
@@ -1033,6 +1559,14 @@ impl CaseNeighbours {
             "replay mismatch in turn {}: BN read what Rust never asked: {}",
             self.perception.turn,
             unasked.join("; ")
+        );
+        let unasked = self.characters.effects_unasked();
+        assert!(
+            unasked.is_empty(),
+            "replay mismatch in turn {}: BN's monsters asked whether the player has {} and \
+             Rust's never did",
+            self.perception.turn,
+            unasked.join(", ")
         );
     }
 

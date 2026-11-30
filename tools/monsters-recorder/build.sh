@@ -120,7 +120,11 @@ WRAPS+=(
     # Combat (the virtual calls are patched in the vtables instead)
     _ZN8Creature10add_effectERK6effectbb
     _ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb
+    _ZN5melee15melee_hit_rangeEf
+    _ZNK8Creature16select_body_partEPS_i
     _Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb
+    # Characters: a monster asking whether a character next to it is grabbed
+    _ZNK8Creature10has_effectERK9string_idI11effect_typeE
     # NPC society
     _ZNK10monfaction8attitudeERK6int_idIS_E
     _ZN3npc11on_attackedERK8Creature

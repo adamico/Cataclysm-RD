@@ -6,7 +6,7 @@
 
 use dice::Dice;
 use monsters::ports::HandWrittenSpecials;
-use monsters::{Creature, DeathEffectId, DefenceId, SpecialAttackId, Tile};
+use monsters::{Creature, DeathEffectId, DefenceId, Effect, SpecialAttackId, Tile};
 
 /// A use of a hand-written special.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,10 +44,12 @@ pub struct StubSpecials {
 }
 
 impl HandWrittenSpecials for StubSpecials {
-    fn special_attack(
+    fn special_attack_spending(
         &mut self,
         attack: &SpecialAttackId,
         monster: Tile,
+        _moves: &mut i32,
+        _effects: &mut Vec<Effect>,
         _dice: &mut dyn Dice,
     ) -> bool {
         self.calls.push(SpecialsCall::SpecialAttack {

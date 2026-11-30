@@ -3,13 +3,12 @@ use std::collections::BTreeMap;
 use dice::Dice;
 
 use crate::content::ItemTypeId;
-use crate::creature::Creature;
 use crate::monster::Monster;
 use crate::observables::Death;
-use crate::ports::{Neighbours, Perception};
+use crate::ports::Neighbours;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::{Cleanup, DeathUnit};
-use crate::rules::distance;
+use crate::sight::{Seen, Senses};
 
 const DISARMED: &str = "monster_disarmed";
 const LIGHT_SNARE: &str = "lightsnare";
@@ -20,7 +19,6 @@ const HEAVY_SNARE_ITEMS: [&str; 2] = ["rope_6", "snare_trigger"];
 const BEAR_TRAP_ITEMS: [&str; 1] = ["beartrap"];
 const FRIEND_DIED: &str = "FRIEND_DIED";
 const FRIEND_DIED_MOOD_CHANGE: i32 = 15;
-const ALWAYS_SEEN_WITHIN: i32 = 1;
 
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 struct MoodChange {
@@ -123,12 +121,16 @@ fn die(
         neighbours.specials.death_effect(effect, tile, dice);
     }
     let monster_type = monster.kind.clone();
-    friend_died(monsters, index, neighbours.perception);
+    let senses = Senses {
+        perception: neighbours.perception,
+        light: neighbours.light,
+    };
+    friend_died(monsters, index, &senses);
     neighbours.scripting.monster_died(tile);
     deaths.push(Death { monster_type, tile });
 }
 
-fn friend_died(monsters: &mut [Monster], dying: usize, perception: &dyn Perception) {
+fn friend_died(monsters: &mut [Monster], dying: usize, senses: &Senses<'_>) {
     let Some(friend) = monsters.get(dying) else {
         return;
     };
@@ -137,23 +139,14 @@ fn friend_died(monsters: &mut [Monster], dying: usize, perception: &dyn Percepti
         return;
     }
     let faction = friend.facts.faction.clone();
-    let tile = friend.tile;
+    let seen = Seen::monster(friend);
     for witness in monsters
         .iter_mut()
         .filter(|witness| !witness.is_dead() && witness.facts.faction == faction)
     {
-        if sees_monster_on(witness, tile, perception) {
+        if senses.sees(witness, &seen) {
             witness.morale += change.morale;
             witness.anger += change.anger;
         }
     }
-}
-
-fn sees_monster_on(viewer: &Monster, target: Tile, perception: &dyn Perception) -> bool {
-    let wanted = distance(viewer.tile, target);
-    if wanted <= ALWAYS_SEEN_WITHIN && viewer.tile.z == target.z {
-        return true;
-    }
-    let range = viewer.facts.max_sight_range();
-    wanted <= range && perception.sees(viewer.tile, range, Creature::Monster(target))
 }

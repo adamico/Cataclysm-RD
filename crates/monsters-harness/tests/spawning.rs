@@ -56,10 +56,6 @@ mod replay {
         /// they stand where they were placed until taken back. The Hordes'
         /// Observables are compared.
         Left,
-        /// Every unit, as `Monsters`, and every Observable but the
-        /// attitudes: the layout's monsters aren't hostile, and Monsters'
-        /// attitude is a constant `Attitude::Hostile` until #39 ports it.
-        MonstersButAttitudes,
     }
 
     fn without_monster_turns(case: &Case) -> Case {
@@ -169,16 +165,6 @@ mod replay {
             if turns == Turns::Monsters {
                 assert_eq!(
                     rust, snapshots[number],
-                    "Observables differ after turn {number} (left: Rust, right: BN)"
-                );
-            } else if turns == Turns::MonstersButAttitudes {
-                let mut rust = rust;
-                let mut bn = snapshots[number].clone();
-                for monster in rust.monsters.iter_mut().chain(bn.monsters.iter_mut()) {
-                    monster.attitude.clear();
-                }
-                assert_eq!(
-                    rust, bn,
                     "Observables differ after turn {number} (left: Rust, right: BN)"
                 );
             } else {
@@ -294,7 +280,7 @@ mod replay {
             .replace(".case.jsonl", ".dump.jsonl");
         let snapshots = Snapshot::load_all(Path::new(&dump)).unwrap();
         let case = match turns {
-            Turns::Monsters | Turns::MonstersButAttitudes => case,
+            Turns::Monsters => case,
             Turns::Left => without_monster_turns(&case),
         };
         (case, snapshots)
@@ -332,14 +318,17 @@ mod replay {
         replay_seeds("horde_signal", &EVERY_SEED, Turns::Left);
     }
 
-    /// A Horde spawning at night far from the player: its monsters each head
-    /// for a tile drawn near the Horde's target, as long as it is far and
-    /// the Horde keen, and wander there over the next turns. On turn 3600
-    /// BN plans each without asking whether it sees the player 40 tiles
-    /// off (its sight at night is 4 tiles); Rust's plan asks Perception
-    /// (`map::sees`) for the monster heading for its goal.
+    /// A Horde spawning at night far from the player: its monsters each come
+    /// in standing where they land, so they wander, and head for a tile
+    /// drawn near the Horde's target, as long as it is far and the Horde
+    /// keen, and wander there over the next turns. On turn 3600 BN plans
+    /// each without asking whether it sees the player 40 tiles off (its
+    /// sight at night is 4 tiles); Rust's plan asks Perception
+    /// (`map::sees`) for the monster heading for its goal. In seeds 2 and 3
+    /// a zombie stepping into another pushes it aside and knocks it down,
+    /// and the one knocked down spends its next turn standing up, still
+    /// shown `downed` until its effects next take hold.
     #[test]
-    #[ignore = "#39's: a monster wandering to its goal asks whether it sees the player beyond its night sight range (rate_target's sight checks, monmove.cpp:403-424, come with #39's sight_range)"]
     fn a_hordes_monsters_wander_toward_its_target() {
         replay_seeds("horde_spawns_and_wanders", &EVERY_SEED, Turns::Monsters);
     }
@@ -460,11 +449,7 @@ mod replay {
     /// clutch on her tile through Items, dated the day it was due.
     #[test]
     fn monsters_breed_on_a_day_start() {
-        replay_seeds(
-            "breeding_on_a_day_start",
-            &EVERY_SEED,
-            Turns::MonstersButAttitudes,
-        );
+        replay_seeds("breeding_on_a_day_start", &EVERY_SEED, Turns::Monsters);
     }
 
     /// The cows of `breeding_on_a_day_start`: a cow's calves wait as spawn
@@ -474,7 +459,7 @@ mod replay {
     /// and is spawned.
     #[test]
     fn newborns_come_in_at_the_next_spawn() {
-        replay_seeds("newborns_come_in", &EVERY_SEED, Turns::MonstersButAttitudes);
+        replay_seeds("newborns_come_in", &EVERY_SEED, Turns::Monsters);
     }
 
     /// Hens and a duck taken back once their baby timers are set come back
@@ -483,11 +468,7 @@ mod replay {
     /// was due.
     #[test]
     fn eggs_are_laid_while_away() {
-        replay_seeds(
-            "eggs_laid_while_away",
-            &EVERY_SEED,
-            Turns::MonstersButAttitudes,
-        );
+        replay_seeds("eggs_laid_while_away", &EVERY_SEED, Turns::Monsters);
     }
 
     /// Cows taken back once their baby timers are set come back 1470 days
@@ -495,13 +476,9 @@ mod replay {
     /// come in in the same spawn unit right after her, on tiles drawn near
     /// hers, which she stands on.
     #[test]
-    #[ignore = "#39's: every seed, turn 132624150, a cow that came back draws x_in_y(anger,100) to calm its character aggro (monster::process_triggers, monster.cpp:2150; aggro_character comes with #39), after the calves are placed"]
+    #[ignore = "#53: every seed, turn 132624150: BN's cow that came back has aggro_character set and draws x_in_y(-50,100) to reset it (monster::process_triggers, monster.cpp:2150); Rust's has aggro_character false and draws nothing"]
     fn calves_are_born_while_away() {
-        replay_seeds(
-            "calves_born_while_away",
-            &EVERY_SEED,
-            Turns::MonstersButAttitudes,
-        );
+        replay_seeds("calves_born_while_away", &EVERY_SEED, Turns::Monsters);
     }
 
     #[test]

@@ -13,7 +13,7 @@ const NEMESIS: &str = "nemesis";
 /// A group that is not a Horde stands where it is: it never moves or
 /// answers a sound, but it spawns into the Reality bubble as a Horde does,
 /// and takes its place among the groups at its position.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Horde {
     pub(crate) group: MonsterGroupId,
     pub(crate) position: SubmapPosition,

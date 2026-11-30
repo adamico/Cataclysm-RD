@@ -1,0 +1,18 @@
+# A dog at 1 hit point in a walled corner, far from the player, with three
+# zombies next to it and a dog of its faction 3 tiles off: the zombies,
+# placed first, act before it and attack it, and a hit that lands kills it
+# inside the attacker's act unit (its drops, its death effect, the witness
+# growing angry and afraid), not at the turn's cleanup. Its own turn, after
+# its killer's, it takes no more.
+ter all t_dirt
+ter 59 -1 t_wall
+ter 60 -1 t_wall
+ter 61 -1 t_wall
+ter 59 0 t_wall
+ter 59 1 t_wall
+monster 61 0 mon_zombie
+monster 60 1 mon_zombie
+monster 61 1 mon_zombie
+monster 60 0 mon_dog hp=1
+monster 63 0 mon_dog
+turns 8

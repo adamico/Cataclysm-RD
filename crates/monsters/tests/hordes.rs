@@ -191,7 +191,7 @@ mod helpers {
         fn effect_added(&mut self, _monster: Tile, _effect: &Effect) {}
         fn effect_applied(&mut self, _monster: Tile, _effect: &Effect) {}
         fn effect_removed(&mut self, _monster: Tile, _effect: &Effect) {}
-        fn melee_attacked(&mut self, _monster: Tile, _attacker: Creature) {}
+        fn melee_attacked(&mut self, _monster: Tile, _attacker: Creature, _hit: bool) {}
         fn tamed(&mut self, _monster: Tile, _owner: CharacterId) {}
         fn monster_loaded(&mut self, _monster: Tile) {}
         fn monster_spawned(&mut self, _monster: Tile) {}

@@ -14,7 +14,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/6";
+pub const CASE_FORMAT: &str = "bn-monsters/7";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,6 +156,58 @@ pub struct RecordedTurn {
     pub player: Tile,
 }
 
+/// One of the sounds the monsters hear before a turn (`turn_sound` marks):
+/// an entry of BN's sound cache when `sounds::process_sounds` runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedSound {
+    /// The turn it is heard in.
+    pub turn: Turns,
+    /// Its index in the turn's sounds, which the `hear` units name.
+    pub index: u32,
+    /// Where it comes from.
+    pub source: Tile,
+    /// How loud it is at its source.
+    pub volume: i32,
+    /// Its category, BN's `sounds::sound_t` name (`movement`, `combat`, ...).
+    pub category: String,
+    /// What it sounds like.
+    pub description: String,
+    /// Whether it is the noise of something moving.
+    pub movement: bool,
+    /// Whether a monster made it.
+    pub from_monster: bool,
+    /// The monster faction that made it (empty: none).
+    pub monster_faction: String,
+}
+
+/// How loud one of the turn's sounds was where a monster heard it (a `hear`
+/// unit's `hears` mark): what BN passed to `monster::hear_sound`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedHearing {
+    /// The turn it is heard in.
+    pub turn: Turns,
+    /// Where the monster stood when it heard it.
+    pub listener: Tile,
+    /// The sound's index in the turn's sounds ([`RecordedSound::index`]).
+    pub sound: u32,
+    /// How loud it was there, in BN's mdB.
+    pub heard_volume: i32,
+    /// The ambient noise there, in BN's mdB.
+    pub ambient: i32,
+}
+
+/// The turn's sounds a monster weighs before it hears the loudest (a
+/// `heeds` mark): those its kind doesn't ignore, BN's filtered list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedHeeding {
+    /// The turn.
+    pub turn: Turns,
+    /// Where the monster stands.
+    pub listener: Tile,
+    /// The sounds it weighs, by their index in the turn's sounds.
+    pub sounds: Vec<u32>,
+}
+
 /// A top-level (`d == 0`) draw.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draw {
@@ -239,10 +291,20 @@ pub struct RecordedUnit {
     pub turn: Option<Turns>,
     /// How many units with the same key came before it in the turn.
     pub visit: u32,
-    /// Its draws and calls.
+    /// Its draws and calls. A call back into Monsters from inside another
+    /// context's call (`"port":"Monsters"`, such as `monster::on_hit` inside
+    /// Combat's melee hit) is not a call: its draws and calls are
+    /// Monsters' own, so they follow the call they were made inside.
     pub events: Vec<Event>,
-    /// The Arbitrary orders it walks, as BN recorded them: all but
-    /// species, which are the case's.
+    /// The faction orders the unit walks (`order` marks with a `u`), by
+    /// their `what` (`plan_factions`, `live_factions`) and then by the
+    /// subject Rust asks for: `hostile <faction>` (the factions hostile to
+    /// it), `members <faction>` (its monsters, each by its identity
+    /// `(x,y,z)`), `factions` (the live faction map's factions).
+    pub faction_orders: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    /// The other Arbitrary orders it walks (a monster's `effects`, its
+    /// type's `regeneration_modifiers`, a submap's `loading`, an overmap's
+    /// `joining`), as BN recorded them.
     pub orders: Vec<RecordedOrder>,
     /// The monsters it brought into the Reality bubble (`spawned` marks),
     /// in order: tile and type.
@@ -300,6 +362,19 @@ pub struct SpawnSight {
     pub seen: Vec<Tile>,
 }
 
+/// A monster's question of whether a character next to it has an effect,
+/// and BN's answer (`has_effect` mark): a grabbing monster's lifecycle
+/// asking whether the player is grabbed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CharacterEffect {
+    /// The turn.
+    pub turn: Turns,
+    /// The effect asked about (`grabbed`).
+    pub effect: String,
+    /// Whether the player had it.
+    pub has: bool,
+}
+
 /// One step of a recorded turn that Monsters' public interface is driven
 /// through, in BN's order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -324,7 +399,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/6`.
+/// A recorded Monsters case, `bn-monsters/7`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -353,6 +428,12 @@ pub struct Case {
     pub species_orders: BTreeMap<String, Vec<String>>,
     /// Every replay unit, in the order BN ran them.
     pub units: Vec<RecordedUnit>,
+    /// The sounds the monsters hear before each turn, by turn and index.
+    pub sounds: Vec<RecordedSound>,
+    /// Every sound a monster heard, and how loud, in BN's order.
+    pub hearings: Vec<RecordedHearing>,
+    /// The sounds each monster that hears weighs, turn by turn.
+    pub heedings: Vec<RecordedHeeding>,
     /// The cities of the overmaps near the player (`city` marks), each
     /// centred on the north-west submap of its central overmap tile, in
     /// World generation's order.
@@ -370,6 +451,9 @@ pub struct Case {
     /// The player's spawning sight over each submap BN spawned into and
     /// checked it on.
     pub spawn_sights: Vec<SpawnSight>,
+    /// Every question of a character's effects BN's monsters asked, in
+    /// BN's order (`has_effect` marks).
+    pub character_effects: Vec<CharacterEffect>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -483,6 +567,13 @@ fn unit_key(line: &Value) -> Option<String> {
     let tile = tile_of(line.get("monster")?)?;
     let turn = integer(line, "turn")?;
     let phase = text(line, "phase")?;
+    if phase == "hear" {
+        let sound = integer(line, "sound")?;
+        return Some(format!(
+            "turn {turn} tile {} hear sound {sound}",
+            tile_text(tile)
+        ));
+    }
     if !matches!(phase.as_str(), "lifecycle" | "plan" | "act") {
         return None;
     }
@@ -541,11 +632,59 @@ fn definition(line: &Value) -> Result<Definition, CaseError> {
     })
 }
 
+const MONSTERS_PORT: &str = "Monsters";
+
+fn identity_text(member: &Value) -> Option<String> {
+    if let Some(tile) = member.get("monster").and_then(tile_of) {
+        return Some(tile_text(tile));
+    }
+    member
+        .get("born")
+        .and_then(tile_of)
+        .map(|tile| format!("born {}", tile_text(tile)))
+}
+
+fn strings(value: Option<&Value>) -> Vec<String> {
+    value.and_then(Value::as_array).map_or_default(|items| {
+        items
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    })
+}
+
+fn identities(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .map_or_default(|items| items.iter().filter_map(identity_text).collect())
+}
+
+fn named_lists(
+    line: &Value,
+    list: &str,
+    prefix: &str,
+    read: fn(Option<&Value>) -> Vec<String>,
+    into: &mut BTreeMap<String, Vec<String>>,
+) {
+    let Some(entries) = line.get(list).and_then(Value::as_array) else {
+        return;
+    };
+    for entry in entries {
+        let Some(name) = entry.get(0).and_then(Value::as_str) else {
+            continue;
+        };
+        into.insert(format!("{prefix} {name}"), read(entry.get(1)));
+    }
+}
+
 #[derive(Default)]
 struct Reader {
     case: Case,
     unit_of: HashMap<u64, usize>,
     open_calls: HashMap<usize, Vec<RecordedCall>>,
+    after_calls: HashMap<(usize, usize), Vec<Event>>,
+    hear_units: HashMap<usize, (Turns, u32)>,
 }
 
 impl Reader {
@@ -587,6 +726,17 @@ impl Reader {
         if let Some(number) = line.get("u").and_then(Value::as_u64) {
             self.unit_of.insert(number, index);
         }
+        let sound = line
+            .get("sound")
+            .and_then(Value::as_u64)
+            .and_then(|sound| u32::try_from(sound).ok());
+        if let (Some("hear"), Some(turn), Some(sound)) = (
+            line.get("phase").and_then(Value::as_str),
+            integer(line, "turn"),
+            sound,
+        ) {
+            self.hear_units.insert(index, (turn, sound));
+        }
         if line.get("spawn").and_then(Value::as_str) == Some("submap")
             && let (Some(turn), Some(submap)) =
                 (integer(line, "turn"), line.get("submap").and_then(tile_of))
@@ -604,6 +754,7 @@ impl Reader {
                 .and_then(|visit| u32::try_from(visit).ok())
                 .unwrap_or(0),
             events: Vec::new(),
+            faction_orders: BTreeMap::new(),
             orders: Vec::new(),
             spawned: Vec::new(),
             hooks: Vec::new(),
@@ -680,9 +831,122 @@ impl Reader {
                 call.function
             )));
         }
+        let depth = self.open_calls.get(&unit).map_or(0, Vec::len);
+        if call.port == MONSTERS_PORT {
+            if let Some(enclosing) = depth.checked_sub(1) {
+                self.after_calls
+                    .entry((unit, enclosing))
+                    .or_default()
+                    .extend(call.inside);
+            } else {
+                for event in call.inside {
+                    self.push_event(unit, event);
+                }
+            }
+            return Ok(());
+        }
         call.outputs = Some(own_members(line));
         self.push_event(unit, Event::Call(call));
+        for event in self.after_calls.remove(&(unit, depth)).unwrap_or_default() {
+            self.push_event(unit, event);
+        }
         Ok(())
+    }
+
+    fn read_order(&mut self, line: &Value) {
+        let what = text(line, "what").unwrap_or_default();
+        if what == "species" {
+            self.case.species_orders.insert(
+                text(line, "type").unwrap_or_default(),
+                strings(line.get("species")),
+            );
+            return;
+        }
+        if what != "plan_factions" && what != "live_factions" {
+            self.read_unit_order(line);
+            return;
+        }
+        let Some(unit) = self.unit_of(line) else {
+            return;
+        };
+        let mut lists = BTreeMap::new();
+        named_lists(line, "hostile", "hostile", strings, &mut lists);
+        if what == "plan_factions" {
+            named_lists(line, "members", "members", identities, &mut lists);
+        } else {
+            named_lists(line, "factions", "members", identities, &mut lists);
+            let factions = line
+                .get("factions")
+                .and_then(Value::as_array)
+                .map_or_default(|entries| {
+                    entries
+                        .iter()
+                        .filter_map(|entry| entry.get(0).and_then(Value::as_str))
+                        .map(str::to_owned)
+                        .collect()
+                });
+            lists.insert("factions".to_owned(), factions);
+        }
+        if let Some(recorded) = self.case.units.get_mut(unit) {
+            recorded.faction_orders.insert(what, lists);
+        }
+    }
+
+    fn read_turn_sound(&mut self, line: &Value) {
+        self.case.sounds.push(RecordedSound {
+            turn: integer(line, "turn").unwrap_or(0),
+            index: line
+                .get("index")
+                .and_then(Value::as_u64)
+                .and_then(|index| u32::try_from(index).ok())
+                .unwrap_or(0),
+            source: line.get("at").and_then(tile_of).unwrap_or_default(),
+            volume: integer(line, "volume").unwrap_or(0),
+            category: text(line, "category").unwrap_or_default(),
+            description: text(line, "description").unwrap_or_default(),
+            movement: line.get("movement").and_then(Value::as_bool) == Some(true),
+            from_monster: line.get("from_monster").and_then(Value::as_bool) == Some(true),
+            monster_faction: text(line, "monfaction").unwrap_or_default(),
+        });
+    }
+
+    fn read_hears(&mut self, line: &Value) {
+        let heard = self
+            .unit_of(line)
+            .and_then(|unit| self.hear_units.get(&unit).copied());
+        let listener = line.get("at").and_then(tile_of);
+        if let (Some((turn, sound)), Some(listener)) = (heard, listener) {
+            self.case.hearings.push(RecordedHearing {
+                turn,
+                listener,
+                sound,
+                heard_volume: integer(line, "heard_vol").unwrap_or(0),
+                ambient: integer(line, "ambient").unwrap_or(0),
+            });
+        }
+    }
+
+    fn read_heeds(&mut self, line: &Value) {
+        let (Some(turn), Some(listener)) =
+            (integer(line, "turn"), line.get("at").and_then(tile_of))
+        else {
+            return;
+        };
+        let sounds = line
+            .get("sounds")
+            .and_then(Value::as_array)
+            .map_or_default(|sounds| {
+                sounds
+                    .iter()
+                    .filter_map(Value::as_u64)
+                    .filter_map(|sound| u32::try_from(sound).ok())
+                    .collect()
+            });
+        self.case.heedings.push(RecordedHeeding {
+            turn,
+            listener,
+            sounds,
+        });
     }
 
     fn read_mark(&mut self, line: &Value) -> Result<(), CaseError> {
@@ -692,6 +956,9 @@ impl Reader {
             "area" => self.read_area(line),
             "tile" => self.read_tile(line),
             "order" => self.read_order(line),
+            "turn_sound" => self.read_turn_sound(line),
+            "hears" => self.read_hears(line),
+            "heeds" => self.read_heeds(line),
             "spawned" => self.read_spawned(line),
             "submap" => {
                 if let (Some(at), Some(uniform)) = (
@@ -715,6 +982,7 @@ impl Reader {
                 }
             }
             "spawn_sight" => self.read_spawn_sight(line),
+            "has_effect" => self.read_has_effect(line)?,
             "take_back" => {
                 if let (Some(turn), Some(at)) = (self.turn(), line.get("at").and_then(tile_of)) {
                     self.case.steps.push(TurnStep::TakeBack(turn, at));
@@ -878,24 +1146,8 @@ impl Reader {
             .map(|recorded| recorded.turn)
     }
 
-    fn read_order(&mut self, line: &Value) {
+    fn read_unit_order(&mut self, line: &Value) {
         let what = text(line, "what").unwrap_or_default();
-        if what == "species" {
-            let species = line
-                .get("species")
-                .and_then(Value::as_array)
-                .map_or_default(|species| {
-                    species
-                        .iter()
-                        .filter_map(Value::as_str)
-                        .map(str::to_owned)
-                        .collect()
-                });
-            self.case
-                .species_orders
-                .insert(text(line, "type").unwrap_or_default(), species);
-            return;
-        }
         if what == "effects" || what == "regeneration_modifiers" {
             self.read_lifecycle_order(what, line);
             return;
@@ -974,6 +1226,30 @@ impl Reader {
                 seen: tiles_of(line.get("seen")),
             });
         }
+    }
+
+    fn read_has_effect(&mut self, line: &Value) -> Result<(), CaseError> {
+        let player = line
+            .get("character")
+            .and_then(|character| character.get("player"))
+            .and_then(Value::as_bool)
+            == Some(true);
+        if !player {
+            return Err(CaseError(format!(
+                "a has_effect mark asks about a character who isn't the player, and the harness \
+                 places no NPC: {line}"
+            )));
+        }
+        if let (Some(turn), Some(effect), Some(has)) = (
+            self.turn(),
+            text(line, "effect"),
+            line.get("has").and_then(Value::as_bool),
+        ) {
+            self.case
+                .character_effects
+                .push(CharacterEffect { turn, effect, has });
+        }
+        Ok(())
     }
 
     fn read_spawned(&mut self, line: &Value) {
@@ -1056,6 +1332,14 @@ impl Case {
             .iter()
             .find(|recorded| recorded.turn == turn)
             .map(|recorded| recorded.player)
+    }
+
+    /// The sounds the monsters hear before `turn`, in BN's order.
+    pub fn sounds_in_turn(&self, turn: Turns) -> Vec<&RecordedSound> {
+        self.sounds
+            .iter()
+            .filter(|sound| sound.turn == turn)
+            .collect()
     }
 
     /// Every call BN made in the units of `turn`, those made inside other

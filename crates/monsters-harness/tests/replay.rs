@@ -1,22 +1,23 @@
 //! Replay tests of Monsters (ADR 0004, ADR 0007): each replays every seed
 //! of a recorded layout in `cases/recorded` through Monsters' public
 //! interface. The layout's monsters are placed with `Placed::monster`
-//! (`Monster::of_type`, or `Monster::of_type_with` when the layout sets their
-//! hit points and effects), which draw their starting cooldowns and their effects taking
-//! hold from the case's `placed` units, and arrive in BN's order; then each
-//! recorded turn is one `Monsters::take_turn`
-//! with every Port answered from the case. Per turn the test checks:
-//! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`;
-//! 2. Scripting's spawn hooks for each monster placed, against the case's
+//! (`Monster::of_type`, or `Monster::of_type_with` when the layout sets
+//! their hit points and effects), which draw their starting cooldowns and
+//! their effects taking hold from the case's `placed` units, and arrive in
+//! BN's order; then, each recorded turn, the monsters hear the turn's sounds
+//! (`Monsters::hear_sound`, in BN's order) and the turn is one
+//! `Monsters::take_turn`, with every Port answered from the case. Per turn
+//! the test checks:
+//! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`,
+//!    and the Arbitrary orders it serves (species, the factions a plan walks,
+//!    a monster's effects and its type's regeneration modifiers);
+//! 2. the Port calls: Perception's reads with BN's sight range, Combat's
+//!    hit rolls, attacks, hits and Harm, each checked against BN's, and
+//!    Scripting's spawn hooks for each monster placed, against the case's
 //!    (`CaseScripting`);
 //! 3. the Observables against the dump's snapshot: every monster's tile,
 //!    facing, type, hit points, shown effects and attitude, the sounds they
-//!    made, the deaths and the Hordes. Monsters' attitude rule is a constant
-//!    `Attitude::Hostile` until #39 ports it, so a case whose recorded
-//!    attitude isn't `hostile` fails until then; every replayed layout is
-//!    hostile for that reason, but `dog_sees_dog_die`, whose dogs' attitude
-//!    follows their anger and morale: it compares every Observable but the
-//!    attitude, and its draws tell the dogs' moods apart.
+//!    made, the deaths and the Hordes.
 
 #[cfg(test)]
 mod replay {
@@ -26,7 +27,7 @@ mod replay {
     use std::sync::OnceLock;
 
     use dice::{Dice, ForeignCall};
-    use monsters::{MonsterTypes, Monsters};
+    use monsters::{MonsterTypes, Monsters, Sound};
     use monsters_harness::{
         Case, CaseNeighbours, RECORDED_MONSTER_CONTENT, ReplayDice, Snapshot, harness_dir,
         monster_types,
@@ -47,16 +48,6 @@ mod replay {
         Reversed,
     }
 
-    /// Whether the snapshots' attitudes are compared.
-    #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-    enum Attitudes {
-        /// Compared, as every other Observable.
-        Compared,
-        /// Left out: the layout's monsters aren't hostile, and Monsters'
-        /// attitude is a constant `Attitude::Hostile` until #39 ports it.
-        LeftOutUntil39,
-    }
-
     /// A dice source that wraps the replay of a case.
     trait Replaying<'case>: Dice {
         fn replay(&mut self) -> &mut ReplayDice<'case>;
@@ -74,7 +65,6 @@ mod replay {
         case: &'case Case,
         snapshots: &[Snapshot],
         arrival: Arrival,
-        attitudes: Attitudes,
         dice: &mut Replay,
     ) -> u64 {
         assert!(!case.placed.is_empty(), "the case places no monster");
@@ -102,16 +92,11 @@ mod replay {
         neighbours.end_placing();
         neighbours.begin_turn(case.start_turn);
         let check = |monsters: &Monsters, neighbours: &mut CaseNeighbours, number: usize| {
-            let mut rust = Snapshot::of(
+            let rust = Snapshot::of(
                 &monsters.observables(&neighbours.neighbours()),
                 i32::try_from(number).unwrap(),
             );
-            let mut bn = snapshots[number].clone();
-            if attitudes == Attitudes::LeftOutUntil39 {
-                for monster in rust.monsters.iter_mut().chain(bn.monsters.iter_mut()) {
-                    monster.attitude.clear();
-                }
-            }
+            let bn = snapshots[number].clone();
             assert_eq!(
                 rust, bn,
                 "Observables differ after turn {number} (left: Rust, right: BN)"
@@ -121,6 +106,14 @@ mod replay {
         for number in 1..=usize::try_from(case.turns).unwrap() {
             let turn = case.start_turn + i32::try_from(number).unwrap() - 1;
             neighbours.begin_turn(turn);
+            for heard in case.sounds_in_turn(turn) {
+                let sound = Sound {
+                    kind: heard.category.clone(),
+                    source: heard.source,
+                    volume: heard.volume,
+                };
+                monsters.hear_sound(&sound, dice);
+            }
             monsters.take_turn(turn, &mut neighbours.neighbours(), &SingleThread, dice);
             dice.replay().end_turn(turn);
             neighbours.end_turn();
@@ -141,6 +134,9 @@ mod replay {
             })
             .unwrap_or_default()
     }
+
+    /// Every seed a layout is recorded with.
+    const EVERY_SEED: [u64; 3] = [1, 2, 3];
 
     fn cases_of(layout: &str) -> Vec<PathBuf> {
         let dir = harness_dir().join("cases/recorded").join(layout);
@@ -166,20 +162,32 @@ mod replay {
     /// Replays every seed of `layout`; returns how many units ran out of
     /// BN's order over all seeds.
     fn replay_layout(layout: &str, arrival: Arrival) -> u64 {
-        replay_seeds(layout, arrival, Attitudes::Compared)
+        replay_seeds(layout, arrival, &EVERY_SEED)
     }
 
-    /// Replays every seed of `layout`, comparing the attitudes or not;
-    /// returns how many units ran out of BN's order over all seeds.
-    fn replay_seeds(layout: &str, arrival: Arrival, attitudes: Attitudes) -> u64 {
-        let cases = cases_of(layout);
+    /// Replays the seeds `seeds` of `layout`; returns how many units ran out
+    /// of BN's order over them.
+    fn replay_seeds(layout: &str, arrival: Arrival, seeds: &[u64]) -> u64 {
+        let cases: Vec<PathBuf> = cases_of(layout)
+            .into_iter()
+            .filter(|path| {
+                seeds
+                    .iter()
+                    .any(|seed| path.ends_with(format!("seed-{seed}.case.jsonl")))
+            })
+            .collect();
+        assert_eq!(
+            cases.len(),
+            seeds.len(),
+            "{layout} lacks a seed of {seeds:?}"
+        );
         let runs: Vec<Result<u64, String>> = cases
             .iter()
             .map(|case_path| {
                 let (case, snapshots) = load(case_path);
                 catch_unwind(AssertUnwindSafe(|| {
                     let mut dice = ReplayDice::new(&case);
-                    drive(&case, &snapshots, arrival, attitudes, &mut dice)
+                    drive(&case, &snapshots, arrival, &mut dice)
                 }))
                 .map_err(|payload| {
                     format!(
@@ -239,6 +247,176 @@ mod replay {
     #[test]
     fn zombies_by_water() {
         replay_layout("zombies_by_water", Arrival::Recorded);
+    }
+
+    /// A zombie six tiles from the player at night walks up and attacks:
+    /// its plan targets the player within the sight the night's light
+    /// allows, it steps closer each turn, then bites and hits the player
+    /// through Combat (hit roll, swing, body part, Harm, the player's
+    /// reaction). Seeds 2 and 3: its grabs all miss. Seed 1: the grab lands
+    /// on the last turn, spends the zombie's moves and puts `grabbing` on
+    /// it, so it swings no more.
+    #[test]
+    fn zombie_attacks_player() {
+        replay_layout("zombie_attacks_player", Arrival::Recorded);
+    }
+
+    /// At night a zombie ten tiles from the player is within its farthest
+    /// sight but beyond the sight the light allows: it never looks at the
+    /// player (BN reads the light on the player's tile and stops there).
+    #[test]
+    fn zombie_beyond_night_sight() {
+        replay_layout("zombie_beyond_night_sight", Arrival::Recorded);
+    }
+
+    /// At noon the same zombie sees the player by daylight, at the range
+    /// of its day vision, and walks toward it.
+    #[test]
+    fn zombie_sees_by_day() {
+        replay_layout("zombie_sees_by_day", Arrival::Recorded);
+    }
+
+    /// Three zombies close in on the player from the north, the south-east
+    /// and the west at night: each step picks among the squares closer to
+    /// the player for its direction, and each faces where it steps.
+    #[test]
+    fn zombies_close_in() {
+        replay_layout("zombies_close_in", Arrival::Recorded);
+    }
+
+    /// A bear and its cub, the cub next to the player: the threatened cub
+    /// makes the bear angry and bold (the threat-to-young block runs twice,
+    /// `DoubledCubThreat`), so the bear attacks the player in melee. A hit
+    /// that deals more than 6 and some of it cut makes the player bleed on
+    /// the part hit (`MF_BLEED`, through Combat); one that cuts nothing
+    /// doesn't. The `hit_by_player` its swing puts on the bear isn't shown.
+    #[test]
+    fn bear_and_cub() {
+        replay_layout("bear_and_cub", Arrival::Recorded);
+    }
+
+    /// Two zombies and two dogs: hostile factions meet, the plans walk the
+    /// faction table and its members in BN's order, and the monsters fight
+    /// each other, the hurt ones reacting to the hits. They hear the fight
+    /// (the loudest sound each may hear, as loud as BN heard it): the
+    /// zombies, angered by sound, wander toward it; the dogs, below the
+    /// morale to face it, away.
+    #[test]
+    fn zombies_and_dogs() {
+        replay_layout("zombies_and_dogs", Arrival::Recorded);
+    }
+
+    /// At dawn the light blends a zombie's day and night sight to 21
+    /// tiles: the zombie 10 tiles east looks at the player with that range
+    /// and walks up, the one 25 tiles north never looks.
+    #[test]
+    fn zombies_at_dawn() {
+        replay_layout("zombies_at_dawn", Arrival::Recorded);
+    }
+
+    /// A thorny zombie next to the player: each hit that deals damage
+    /// gives the player its attack effect (paralyzepoison), a hit dealing
+    /// more than 6 with some cut makes the part hit bleed, and its grab
+    /// and sting are hand-written specials. Once its grab lands, each turn
+    /// it keeps its hold, `grabbing` added again, because it asks whether
+    /// the player next to it is grabbed (Characters' `has_effect`, BN's
+    /// answer from the case).
+    #[test]
+    fn thorny_zombie_attacks_player() {
+        replay_layout("thorny_zombie_attacks_player", Arrival::Recorded);
+    }
+
+    /// The thorny zombie grabs the player on the first turn and keeps its
+    /// hold while the player stands next to it; at turn 3603 the player
+    /// stands 4 tiles off, so no grabbed creature is next to the zombie, it
+    /// asks nothing and lets go in its lifecycle, before its effects take
+    /// hold, so `grabbing` no longer shows after that turn; later it
+    /// walks after the player.
+    #[test]
+    fn thorny_zombie_lets_go() {
+        replay_layout("thorny_zombie_lets_go", Arrival::Recorded);
+    }
+
+    /// A dog at 1 hit point walled into a corner by three zombies, far from
+    /// the player: a zombie's hit that lands kills it inside that zombie's
+    /// act unit, not at the turn's cleanup: its drops, its death effect and
+    /// a dog of its faction 3 tiles off seeing it die and growing angry and
+    /// afraid all fall there. The dead dog takes no turn after its killer.
+    /// In seed 1 a zombie whose target died earlier in the turn plans again
+    /// with the dead dog still listed (`DeadListedUntilCleanup`), so it
+    /// never weighs the other dog. Seeds 1 and 2 only: in seed 3 the dog
+    /// lives through the first turn and flees along a route from
+    /// Pathfinding, which is #40's.
+    #[test]
+    fn zombie_kills_dog() {
+        replay_seeds("zombie_kills_dog", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// A zombie child next to the player scratches it: the scratch names
+    /// its body parts, so the child picks the part hit by weight from one
+    /// `rng_bits` draw, and Combat's Harm lands on that part.
+    #[test]
+    fn zombie_child_scratches() {
+        replay_layout("zombie_child_scratches", Arrival::Recorded);
+    }
+
+    /// A giant wolf spider next to the player: a bite that cuts or stabs
+    /// poisons the player (VENOM).
+    #[test]
+    fn spider_bites_player() {
+        replay_layout("spider_bites_player", Arrival::Recorded);
+    }
+
+    /// A mink (`HIT_AND_RUN`) runs up to the player by day and bites it:
+    /// each attack gives it `run`, and while it runs it shows as fleeing
+    /// and plans away from the player, as on the turn `run` wears off;
+    /// then it comes back.
+    #[test]
+    fn mink_hits_and_runs() {
+        replay_layout("mink_hits_and_runs", Arrival::Recorded);
+    }
+
+    /// At night, zombies 3 or 4 tiles from the player: the blind one and
+    /// the one with poor sight (`no_sight`, fenced in so it never moves and
+    /// loses it) see nothing farther than one tile and never look at the
+    /// player, while a control without either walks up.
+    #[test]
+    fn blind_zombies() {
+        replay_layout("blind_zombies", Arrival::Recorded);
+    }
+
+    /// At night a zombie with poor sight (`no_sight`) hears the player
+    /// shout and walks toward it: stepping off its tile onto terrain that
+    /// doesn't limit sight takes `no_sight` away, so on its next turn it
+    /// sees the player and chases. Seeds 1 and 2 only: seed 3 shows
+    /// ADR 0007's divergence "The sight-range cache".
+    #[test]
+    fn zombie_walks_off_poor_sight() {
+        replay_seeds("zombie_walks_off_poor_sight", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// Seed 3 of `zombie_walks_off_poor_sight`: the zombie stumbles off
+    /// its tile in the first turn and hears the shout on the next, while
+    /// BN's sight range cached for that turn is still 1.
+    #[test]
+    #[ignore = "ADR 0007 divergence \"The sight-range cache\": seed 3, turn 3601, BN's sight range cached while hearing (creature.cpp:463-479, sounds.cpp:2267) is still 1, so BN never reads the light; the port reads it"]
+    fn zombie_walks_off_poor_sight_cached_while_hearing() {
+        replay_seeds("zombie_walks_off_poor_sight", Arrival::Recorded, &[3]);
+    }
+
+    /// A rabbit and a cat, scared of sound, hear a loud bang (the cat with
+    /// its good hearing) and wander away from it.
+    #[test]
+    fn small_animals_hear_a_bang() {
+        replay_layout("small_animals_hear_a_bang", Arrival::Recorded);
+    }
+
+    /// A zombie walled in behind a closed door hears the player's shouts
+    /// (alert, 90 dB, no monster's: at the edge of what a horde monster
+    /// heeds) through the walls, and wanders toward them.
+    #[test]
+    fn zombie_behind_door() {
+        replay_layout("zombie_behind_door", Arrival::Recorded);
     }
 
     /// A zombie at 1 hit point that bleeds to death in its lifecycle and one
@@ -312,15 +490,10 @@ mod replay {
     /// it draws its morale and anger restoring, which a dog at rest doesn't.
     /// The one beside is seen with no read, the one 3 tiles off through
     /// Perception, and the other pair is past every dog's sight. The dogs'
-    /// attitude isn't compared: it follows their mood, which no Observable
-    /// shows, and Monsters' is a constant until #39.
+    /// attitude follows their mood.
     #[test]
     fn dog_sees_dog_die() {
-        replay_seeds(
-            "dog_sees_dog_die",
-            Arrival::Recorded,
-            Attitudes::LeftOutUntil39,
-        );
+        replay_layout("dog_sees_dog_die", Arrival::Recorded);
     }
 
     /// A burning dog dying as it is placed, 3 tiles from a zombie, far from
@@ -381,6 +554,9 @@ mod replay {
         fn roll_remainder(&mut self, value: f64) -> i32 {
             self.replay.roll_remainder(value)
         }
+        fn rng_bits(&mut self) -> u32 {
+            self.replay.rng_bits()
+        }
         fn foreign(&mut self, name: &str) -> Option<ForeignCall> {
             self.replay.foreign(name)
         }
@@ -406,13 +582,7 @@ mod replay {
                 chance: 10,
                 done: false,
             };
-            drive(
-                &case,
-                &snapshots,
-                Arrival::Recorded,
-                Attitudes::Compared,
-                &mut dice,
-            );
+            drive(&case, &snapshots, Arrival::Recorded, &mut dice);
         }))
         .expect_err("a wrong draw replays");
         let message = failure_text(failure.as_ref());

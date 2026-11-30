@@ -3,11 +3,12 @@ use std::path::PathBuf;
 use monsters::{LoadError, MonsterGroups, MonsterTypes};
 
 /// The Content files that define the monster types of the recorded cases:
-/// the species, the special attacks, the effects, and the files of the
-/// types.
-pub const RECORDED_MONSTER_CONTENT: [&str; 10] = [
+/// the species, the special attacks, the monster factions, the effects
+/// (which of them show), and the files of the types.
+pub const RECORDED_MONSTER_CONTENT: [&str; 12] = [
     "json/species.json",
     "json/monster_attacks.json",
+    "json/monster_factions.json",
     "json/effects.json",
     "json/monsters/slugs.json",
     "json/monsters/zed-classic.json",
@@ -16,6 +17,7 @@ pub const RECORDED_MONSTER_CONTENT: [&str; 10] = [
     "json/monsters/zed_misc.json",
     "json/monsters/mammal.json",
     "json/monsters/zed_soldiers.json",
+    "json/monsters/insect_spider.json",
 ];
 
 /// The Content files that define the recorded cases' Horde groups and every
@@ -40,11 +42,14 @@ pub const RECORDED_HORDE_CONTENT: [&str; 15] = [
 
 /// The Content files of the cases where monsters spawn into the Reality
 /// bubble: the Horde groups and their types, as [`RECORDED_HORDE_CONTENT`],
-/// with the special attacks whose starting cooldowns each new monster draws,
+/// with the monster factions that say who a monster may fight and how it
+/// sees the player, the special attacks whose starting cooldowns each new
+/// monster draws,
 /// the effects a layout gives its monsters, the cows' group, the hens that
 /// lay eggs, and the types the layouts take back (a feral human, an
 /// immobile and a stationary zombie, a vortex).
-pub const RECORDED_SPAWN_CONTENT: [&str; 22] = [
+pub const RECORDED_SPAWN_CONTENT: [&str; 23] = [
+    "json/monster_factions.json",
     "json/species.json",
     "json/monster_attacks.json",
     "json/effects.json",

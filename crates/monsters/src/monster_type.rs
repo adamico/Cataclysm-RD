@@ -5,10 +5,11 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 
 use crate::content::{
-    DeathEffectId, EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId,
-    SpecialAttackId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, FactionId, ItemGroupId, ItemTypeId,
+    MonsterGroupId, MonsterTypeId, SpecialAttackId,
 };
 use crate::effect_type::{EffectTypeJson, EffectTypes};
+use crate::faction::{FactionJson, MonsterFactions};
 
 const MONSTER: &str = "MONSTER";
 const SPECIES: &str = "SPECIES";
@@ -21,7 +22,25 @@ const INLINE_WEAPON_DROPS: &str = "weapon drops";
 const DEFAULT_VISION_DAY: i32 = 40;
 const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
+const DEFAULT_ATTACK_COST: i32 = 100;
+const NO_DEFENCE: &str = "NONE";
+const MELEE: &str = "melee";
+const BITE: &str = "bite";
+const DEFAULT_MELEE_BASH: f32 = 9.0;
+const DEFAULT_MELEE_MOST_SCALE: f32 = 1.0;
+const DEFAULT_MELEE_MOVE_COST: i32 = 100;
+const DEFAULT_NO_INFECTION_CHANCE: i32 = 14;
+const BASH_DAMAGE: &str = "bash";
+const CUT_DAMAGE: &str = "cut";
+const STAB_DAMAGE: &str = "stab";
+const BASHES: &str = "BASHES";
+const BORES: &str = "BORES";
+const DESTROYS: &str = "DESTROYS";
+const BORING_BASH_SCALE: f64 = 15.0;
+const DESTROYING_BASH_SCALE: f64 = 2.5;
 const INDISTINCT_FOOTSTEPS: &str = "indistinct footsteps.";
+const NO_BODY_PART: &str = "NUM_BP";
+const DEFAULT_EFFECT_CHANCE: i32 = 100;
 const NO_UPGRADE_TIME: i32 = -1;
 const NO_BABY_COUNT: i32 = -1;
 
@@ -37,16 +56,44 @@ impl std::fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SpecialAttack {
     pub(crate) id: SpecialAttackId,
     pub(crate) cooldown: i32,
     pub(crate) written_in_content: bool,
+    pub(crate) melee: Option<MeleeAttack>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct AttackEffect {
+    pub(crate) effect: EffectId,
+    pub(crate) duration: i32,
+    pub(crate) on_the_part_hit: bool,
+    pub(crate) body_part: Option<String>,
+    pub(crate) chance: i32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct DamageUnit {
+    pub(crate) damage_type: DamageTypeId,
+    pub(crate) amount: f32,
+    pub(crate) armour_penetration: f32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct MeleeAttack {
+    pub(crate) damage: Vec<DamageUnit>,
+    pub(crate) least_scale: f32,
+    pub(crate) most_scale: f32,
+    pub(crate) move_cost: i32,
+    pub(crate) accuracy: Option<i32>,
+    pub(crate) body_parts: Vec<(String, f32)>,
+    pub(crate) no_infection_chance: Option<i32>,
 }
 
 /// A monster type's facts, from **Content**: what every monster of the type
 /// starts with and how it behaves.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct MonsterType {
     pub(crate) id: MonsterTypeId,
     pub(crate) hit_points: i32,
@@ -59,6 +106,14 @@ pub struct MonsterType {
     pub(crate) size: Size,
     pub(crate) species: Vec<SpeciesFacts>,
     pub(crate) special_attacks: Vec<SpecialAttack>,
+    pub(crate) factions: Arc<MonsterFactions>,
+    pub(crate) aggro_character: bool,
+    pub(crate) melee: MeleeFacts,
+    pub(crate) tracking_distance: i32,
+    pub(crate) baby_monster: Option<MonsterTypeId>,
+    pub(crate) bash_skill: i32,
+    pub(crate) defence: Option<(DefenceId, i32)>,
+    pub(crate) attack_effects: Vec<AttackEffect>,
     pub(crate) materials: Vec<String>,
     pub(crate) liquid: bool,
     pub(crate) fire_armour: i32,
@@ -89,6 +144,15 @@ pub(crate) struct Triggers {
     pub(crate) anger: BTreeSet<String>,
     pub(crate) fear: BTreeSet<String>,
     pub(crate) placate: BTreeSet<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct MeleeFacts {
+    pub(crate) skill: i32,
+    pub(crate) dice: i32,
+    pub(crate) sides: i32,
+    pub(crate) attack_cost: i32,
+    pub(crate) damage: Vec<DamageUnit>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -149,6 +213,16 @@ impl Size {
         }
     }
 
+    pub(crate) fn power_rating(self) -> f32 {
+        match self {
+            Self::Tiny => -1.0,
+            Self::Small => 0.0,
+            Self::Medium => 1.0,
+            Self::Large => 2.0,
+            Self::Huge => 3.0,
+        }
+    }
+
     pub(crate) fn footstep_volume_change(self) -> i32 {
         match self {
             Self::Tiny => -20,
@@ -169,6 +243,22 @@ pub(crate) struct SpeciesFacts {
 impl MonsterType {
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.flags.contains(flag)
+    }
+
+    pub(crate) fn in_species(&self, species: &str) -> bool {
+        self.species.iter().any(|facts| facts.id == species)
+    }
+
+    pub(crate) fn has_anger_trigger(&self, trigger: &str) -> bool {
+        self.triggers.anger.contains(trigger)
+    }
+
+    pub(crate) fn has_fear_trigger(&self, trigger: &str) -> bool {
+        self.triggers.fear.contains(trigger)
+    }
+
+    pub(crate) fn has_placate_trigger(&self, trigger: &str) -> bool {
+        self.triggers.placate.contains(trigger)
     }
 
     pub(crate) fn max_sight_range(&self) -> i32 {
@@ -197,10 +287,6 @@ impl MonsterType {
     pub(crate) fn made_of(&self, material: &str) -> bool {
         self.materials.iter().any(|made_of| made_of == material)
     }
-
-    pub(crate) fn in_species(&self, species: &str) -> bool {
-        self.species.iter().any(|facts| facts.id == species)
-    }
 }
 
 /// Every monster type **Content** defines, by id.
@@ -212,10 +298,12 @@ pub struct MonsterTypes {
 impl MonsterTypes {
     /// Loads the monster types from BN's JSON `documents`: their `MONSTER`
     /// objects, with the `SPECIES` and `monster_attack` objects they name,
-    /// and the `effect_type` objects of the effects a monster may have.
-    /// Pass every document a monster type copies from, and the effects:
-    /// a monster never gets an effect whose type no document defines, as
-    /// BN refuses an unknown effect.
+    /// the `MONSTER_FACTION` objects, and the `effect_type` objects of the
+    /// effects a monster may have, which also say which effects a monster's
+    /// description shows (`show_in_info`). Pass every document a monster
+    /// type copies from, and the effects: a monster never gets an effect
+    /// whose type no document defines, as BN refuses an unknown effect, and
+    /// such an effect is not shown.
     ///
     /// # Errors
     ///
@@ -225,11 +313,13 @@ impl MonsterTypes {
         let monsters: Vec<MonsterJson> = objects(documents, MONSTER)?;
         let species: Vec<SpeciesJson> = objects(documents, SPECIES)?;
         let attacks: Vec<AttackJson> = objects(documents, MONSTER_ATTACK)?;
+        let factions: Vec<FactionJson> = objects(documents, MonsterFactions::type_name())?;
         let effect_types = Arc::new(
             EffectTypes::of_json(objects::<EffectTypeJson>(documents, EFFECT_TYPE)?)
                 .map_err(LoadError)?,
         );
         let catalogue = Catalogue {
+            factions: Arc::new(MonsterFactions::of_json(&factions)),
             templates: monsters
                 .iter()
                 .filter_map(|monster| {
@@ -301,6 +391,8 @@ struct AttackObjectJson {
     kind: Option<String>,
     attack_type: Option<String>,
     cooldown: Option<i32>,
+    #[serde(flatten)]
+    melee: MeleeJson,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -333,7 +425,125 @@ struct ReproductionJson {
 #[derive(Clone, Debug, Deserialize)]
 struct AttackJson {
     id: String,
+    attack_type: Option<String>,
     cooldown: Option<i32>,
+    #[serde(flatten)]
+    melee: MeleeJson,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct MeleeJson {
+    damage_max_instance: Option<DamageJson>,
+    min_mul: Option<f32>,
+    max_mul: Option<f32>,
+    move_cost: Option<i32>,
+    accuracy: Option<i32>,
+    body_parts: Option<Vec<(String, f32)>>,
+    no_infection_chance: Option<i32>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum DamageJson {
+    Units(Vec<DamageUnitJson>),
+    Unit(DamageUnitJson),
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct DamageUnitJson {
+    damage_type: String,
+    amount: Option<f32>,
+    armor_penetration: Option<f32>,
+}
+
+impl DamageJson {
+    fn units(&self) -> Vec<DamageUnit> {
+        let units = match self {
+            Self::Units(units) => units.as_slice(),
+            Self::Unit(unit) => std::slice::from_ref(unit),
+        };
+        units
+            .iter()
+            .map(|unit| DamageUnit {
+                damage_type: DamageTypeId(unit.damage_type.clone()),
+                amount: unit.amount.unwrap_or(0.0),
+                armour_penetration: unit.armor_penetration.unwrap_or(0.0),
+            })
+            .collect()
+    }
+}
+
+fn default_melee_damage() -> Vec<DamageUnit> {
+    [
+        (BASH_DAMAGE, DEFAULT_MELEE_BASH),
+        (CUT_DAMAGE, 0.0),
+        (STAB_DAMAGE, 0.0),
+    ]
+    .iter()
+    .map(|(damage_type, amount)| DamageUnit {
+        damage_type: DamageTypeId((*damage_type).to_owned()),
+        amount: *amount,
+        armour_penetration: 0.0,
+    })
+    .collect()
+}
+
+impl MeleeJson {
+    fn attack(&self, attack_type: &str) -> Option<MeleeAttack> {
+        if attack_type != MELEE && attack_type != BITE {
+            return None;
+        }
+        Some(MeleeAttack {
+            damage: self
+                .damage_max_instance
+                .as_ref()
+                .map_or_else(default_melee_damage, DamageJson::units),
+            least_scale: self.min_mul.unwrap_or(0.0),
+            most_scale: self.max_mul.unwrap_or(DEFAULT_MELEE_MOST_SCALE),
+            move_cost: self.move_cost.unwrap_or(DEFAULT_MELEE_MOVE_COST),
+            accuracy: self.accuracy.filter(|accuracy| *accuracy >= 0),
+            body_parts: weighted_body_parts(self.body_parts.as_deref().unwrap_or_default()),
+            no_infection_chance: (attack_type == BITE).then(|| {
+                self.no_infection_chance
+                    .unwrap_or(DEFAULT_NO_INFECTION_CHANCE)
+            }),
+        })
+    }
+}
+
+fn weighted_body_parts(entries: &[(String, f32)]) -> Vec<(String, f32)> {
+    let mut parts: Vec<(String, f32)> = Vec::new();
+    for (part, weight) in entries.iter().filter(|(_, weight)| *weight >= 0.0) {
+        if let Some(known) = parts.iter_mut().find(|(known, _)| known == part) {
+            known.1 = *weight;
+        } else {
+            parts.push((part.clone(), *weight));
+        }
+    }
+    parts
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct AttackEffectJson {
+    id: String,
+    duration: Option<i32>,
+    #[serde(rename = "affect_hit_bp")]
+    on_the_part_hit: Option<bool>,
+    #[serde(rename = "bp")]
+    body_part: Option<String>,
+    chance: Option<i32>,
+}
+
+impl AttackEffectJson {
+    fn effect(&self) -> AttackEffect {
+        AttackEffect {
+            effect: EffectId(self.id.clone()),
+            duration: self.duration.unwrap_or(0),
+            on_the_part_hit: self.on_the_part_hit.unwrap_or(false),
+            body_part: self.body_part.clone().filter(|part| part != NO_BODY_PART),
+            chance: self.chance.unwrap_or(DEFAULT_EFFECT_CHANCE),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -354,6 +564,9 @@ struct NumbersJson {
     morale: Option<f64>,
     vision_day: Option<f64>,
     vision_night: Option<f64>,
+    melee_skill: Option<f64>,
+    melee_dice: Option<f64>,
+    melee_dice_sides: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -426,6 +639,18 @@ struct MonsterJson {
     morale: Option<i32>,
     vision_day: Option<i32>,
     vision_night: Option<i32>,
+    melee_skill: Option<i32>,
+    melee_dice: Option<i32>,
+    melee_dice_sides: Option<i32>,
+    melee_cut: Option<i32>,
+    melee_damage: Option<DamageJson>,
+    attack_cost: Option<i32>,
+    tracking_distance: Option<i32>,
+    bash_skill: Option<i32>,
+    aggro_character: Option<bool>,
+    reproduction: Option<ReproductionJson>,
+    special_when_hit: Option<(String, i32)>,
+    attack_effs: Option<Vec<AttackEffectJson>>,
     volume: Option<String>,
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
@@ -445,7 +670,6 @@ struct MonsterJson {
     death_function: Option<OneOrMany>,
     on_death: Option<OnDeathJson>,
     upgrades: Option<UpgradesJson>,
-    reproduction: Option<ReproductionJson>,
     baby_flags: Option<Vec<String>>,
     relative: Option<NumbersJson>,
     proportional: Option<NumbersJson>,
@@ -454,6 +678,10 @@ struct MonsterJson {
 }
 
 #[derive(Clone, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags of a monster type's JSON, each its own setting"
+)]
 struct Resolved {
     hit_points: i32,
     speed: i32,
@@ -461,6 +689,18 @@ struct Resolved {
     morale: i32,
     vision_day: i32,
     vision_night: i32,
+    melee_skill: i32,
+    melee_dice: i32,
+    melee_sides: i32,
+    melee_damage: Vec<DamageUnit>,
+    attack_cost: i32,
+    tracking_distance: i32,
+    bash_skill: Option<i32>,
+    faction: String,
+    triggers: Triggers,
+    aggro_character: bool,
+    defence: Option<(DefenceId, i32)>,
+    attack_effects: Vec<AttackEffect>,
     volume_millilitres: i64,
     flags: BTreeSet<String>,
     species: BTreeSet<String>,
@@ -471,8 +711,6 @@ struct Resolved {
     regenerates: i32,
     regenerates_in_dark: bool,
     regeneration_modifiers: BTreeMap<String, RegenerationModifier>,
-    triggers: Triggers,
-    faction: String,
     death_drops: Vec<ItemGroupId>,
     weapon_drops: Option<ItemGroupId>,
     death_effects: Vec<String>,
@@ -494,6 +732,18 @@ impl Default for Resolved {
             morale: 0,
             vision_day: DEFAULT_VISION_DAY,
             vision_night: DEFAULT_VISION_NIGHT,
+            melee_skill: 0,
+            melee_dice: 0,
+            melee_sides: 0,
+            melee_damage: Vec::new(),
+            attack_cost: DEFAULT_ATTACK_COST,
+            tracking_distance: 0,
+            bash_skill: None,
+            faction: String::new(),
+            triggers: Triggers::default(),
+            aggro_character: true,
+            defence: Some((DefenceId(NO_DEFENCE.to_owned()), 0)),
+            attack_effects: Vec::new(),
             volume_millilitres: 0,
             flags: BTreeSet::new(),
             species: BTreeSet::new(),
@@ -504,8 +754,6 @@ impl Default for Resolved {
             regenerates: 0,
             regenerates_in_dark: false,
             regeneration_modifiers: BTreeMap::new(),
-            triggers: Triggers::default(),
-            faction: String::new(),
             death_drops: Vec::new(),
             weapon_drops: None,
             death_effects: Vec::new(),
@@ -531,6 +779,7 @@ impl Resolved {
 }
 
 struct Catalogue<'json> {
+    factions: Arc<MonsterFactions>,
     templates: HashMap<String, &'json MonsterJson>,
     species: HashMap<String, SpeciesJson>,
     attacks: HashMap<String, AttackJson>,
@@ -568,49 +817,8 @@ impl<'json> Catalogue<'json> {
         if let Some(volume) = &object.volume {
             resolved.volume_millilitres = millilitres(volume)?;
         }
-        let relative = object.relative.clone().unwrap_or_default();
-        let proportional = object.proportional.clone().unwrap_or_default();
-        let numbers = [
-            (
-                &mut resolved.hit_points,
-                object.hp,
-                relative.hp,
-                proportional.hp,
-            ),
-            (
-                &mut resolved.speed,
-                object.speed,
-                relative.speed,
-                proportional.speed,
-            ),
-            (
-                &mut resolved.aggression,
-                object.aggression,
-                relative.aggression,
-                proportional.aggression,
-            ),
-            (
-                &mut resolved.morale,
-                object.morale,
-                relative.morale,
-                proportional.morale,
-            ),
-            (
-                &mut resolved.vision_day,
-                object.vision_day,
-                relative.vision_day,
-                proportional.vision_day,
-            ),
-            (
-                &mut resolved.vision_night,
-                object.vision_night,
-                relative.vision_night,
-                proportional.vision_night,
-            ),
-        ];
-        for (value, assigned, added, scaled) in numbers {
-            *value = assign(*value, assigned, added, scaled);
-        }
+        apply_numbers(object, resolved);
+        apply_behaviour(object, resolved);
         if let Some(flags) = &object.flags {
             resolved.flags = flags.names().into_iter().collect();
         }
@@ -778,6 +986,7 @@ impl<'json> Catalogue<'json> {
                 id: SpecialAttackId(name.clone()),
                 cooldown: *cooldown,
                 written_in_content: self.attacks.contains_key(name),
+                melee: self.attacks.get(name).and_then(AttackJson::melee),
             }),
             SpecialAttackJson::Object(object) => {
                 let kind = object.kind.as_deref().unwrap_or(MONSTER_ATTACK);
@@ -788,6 +997,7 @@ impl<'json> Catalogue<'json> {
                         id: SpecialAttackId(id.to_owned()),
                         cooldown: object.cooldown.unwrap_or(0),
                         written_in_content: true,
+                        melee: object.melee.attack(attack_type),
                     });
                 }
                 let id = object
@@ -802,6 +1012,7 @@ impl<'json> Catalogue<'json> {
                         .or_else(|| defined.and_then(|attack| attack.cooldown))
                         .unwrap_or(0),
                     written_in_content: defined.is_some(),
+                    melee: defined.and_then(AttackJson::melee),
                 })
             }
         }
@@ -830,6 +1041,25 @@ impl<'json> Catalogue<'json> {
             }
         }
         MonsterType {
+            faction: FactionId(resolved.faction.clone()),
+            factions: Arc::clone(&self.factions),
+            triggers,
+            aggro_character: resolved.aggro_character,
+            melee: MeleeFacts {
+                skill: resolved.melee_skill,
+                dice: resolved.melee_dice,
+                sides: resolved.melee_sides,
+                attack_cost: resolved.attack_cost,
+                damage: resolved.melee_damage.clone(),
+            },
+            tracking_distance: resolved.tracking_distance,
+            baby_monster: (!resolved.baby_monster.is_empty())
+                .then(|| MonsterTypeId(resolved.baby_monster.clone())),
+            bash_skill: resolved
+                .bash_skill
+                .unwrap_or_else(|| bash_skill_of(resolved, &flags)),
+            defence: resolved.defence.clone(),
+            attack_effects: resolved.attack_effects.clone(),
             id: MonsterTypeId(id.to_owned()),
             hit_points: resolved.hit_points.max(LEAST_HIT_POINTS),
             speed: resolved.speed,
@@ -851,8 +1081,6 @@ impl<'json> Catalogue<'json> {
                 .iter()
                 .map(|(effect, modifier)| (EffectId(effect.clone()), *modifier))
                 .collect(),
-            triggers,
-            faction: FactionId(resolved.faction.clone()),
             death_drops: resolved.death_drops.clone(),
             weapon_drops: resolved.weapon_drops.clone(),
             death_effects: resolved
@@ -920,6 +1148,146 @@ impl Upgrade {
             into: None,
             into_group: None,
         }
+    }
+}
+
+impl AttackJson {
+    fn melee(&self) -> Option<MeleeAttack> {
+        self.melee
+            .attack(self.attack_type.as_deref().unwrap_or(MONSTER_ATTACK))
+    }
+}
+
+fn apply_numbers(object: &MonsterJson, resolved: &mut Resolved) {
+    let relative = object.relative.clone().unwrap_or_default();
+    let proportional = object.proportional.clone().unwrap_or_default();
+    let numbers = [
+        (
+            &mut resolved.hit_points,
+            object.hp,
+            relative.hp,
+            proportional.hp,
+        ),
+        (
+            &mut resolved.speed,
+            object.speed,
+            relative.speed,
+            proportional.speed,
+        ),
+        (
+            &mut resolved.aggression,
+            object.aggression,
+            relative.aggression,
+            proportional.aggression,
+        ),
+        (
+            &mut resolved.morale,
+            object.morale,
+            relative.morale,
+            proportional.morale,
+        ),
+        (
+            &mut resolved.vision_day,
+            object.vision_day,
+            relative.vision_day,
+            proportional.vision_day,
+        ),
+        (
+            &mut resolved.vision_night,
+            object.vision_night,
+            relative.vision_night,
+            proportional.vision_night,
+        ),
+        (
+            &mut resolved.melee_skill,
+            object.melee_skill,
+            relative.melee_skill,
+            proportional.melee_skill,
+        ),
+        (
+            &mut resolved.melee_dice,
+            object.melee_dice,
+            relative.melee_dice,
+            proportional.melee_dice,
+        ),
+        (
+            &mut resolved.melee_sides,
+            object.melee_dice_sides,
+            relative.melee_dice_sides,
+            proportional.melee_dice_sides,
+        ),
+    ];
+    for (value, assigned, added, scaled) in numbers {
+        *value = assign(*value, assigned, added, scaled);
+    }
+}
+
+fn apply_behaviour(object: &MonsterJson, resolved: &mut Resolved) {
+    let replace = |into: &mut i32, value: Option<i32>| {
+        if let Some(value) = value {
+            *into = value;
+        }
+    };
+    replace(&mut resolved.attack_cost, object.attack_cost);
+    replace(&mut resolved.tracking_distance, object.tracking_distance);
+    if let Some(bash_skill) = object.bash_skill {
+        resolved.bash_skill = Some(bash_skill);
+    }
+    if let Some(damage) = &object.melee_damage {
+        resolved.melee_damage = damage.units();
+    }
+    if let Some(cut_bonus) = object.melee_cut {
+        add_cut_bonus(&mut resolved.melee_damage, cut_bonus);
+    }
+    if let Some(aggro_character) = object.aggro_character {
+        resolved.aggro_character = aggro_character;
+    }
+    if let Some((defence, chance)) = &object.special_when_hit {
+        resolved.defence = Some((DefenceId(defence.clone()), *chance));
+    }
+    if let Some(effects) = &object.attack_effs {
+        resolved.attack_effects = effects.iter().map(AttackEffectJson::effect).collect();
+    }
+}
+
+fn add_cut_bonus(damage: &mut Vec<DamageUnit>, cut_bonus: i32) {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "BN adds the int bonus to a float amount"
+    )]
+    let bonus = cut_bonus as f32;
+    add_damage(damage, CUT_DAMAGE, bonus);
+}
+
+pub(crate) fn add_damage(units: &mut Vec<DamageUnit>, damage_type: &str, amount: f32) {
+    if let Some(unit) = units
+        .iter_mut()
+        .find(|unit| unit.damage_type.0 == damage_type)
+    {
+        unit.amount += amount;
+        return;
+    }
+    units.push(DamageUnit {
+        damage_type: DamageTypeId(damage_type.to_owned()),
+        amount,
+        armour_penetration: 0.0,
+    });
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "BN scales an int bash skill by a float and keeps the int"
+)]
+fn bash_skill_of(resolved: &Resolved, flags: &BTreeSet<String>) -> i32 {
+    let most = resolved.melee_dice * resolved.melee_sides;
+    if flags.contains(BORES) {
+        (f64::from(most) * BORING_BASH_SCALE) as i32
+    } else if flags.contains(DESTROYS) {
+        (f64::from(most) * DESTROYING_BASH_SCALE) as i32
+    } else if flags.contains(BASHES) {
+        most
+    } else {
+        0
     }
 }
 

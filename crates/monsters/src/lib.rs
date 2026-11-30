@@ -11,35 +11,49 @@
 //! the traits in [`ports`] (ADR 0006).
 //!
 //! A monster's facts come from its [`MonsterType`], loaded from **Content**
-//! into [`MonsterTypes`], and a Horde's from its [`MonsterGroup`], in
-//! [`MonsterGroups`]. Ported so far: a lone monster with nothing to chase,
-//! wandering where it stands; its effects taking hold and wearing off, and
-//! its regeneration; its death, outside an attack, at a turn's cleanup;
-//! Hordes moving and answering loud sounds; monsters spawning into the
-//! Reality bubble and taken back out of it; and the daily step: monsters
-//! breeding, their newborns coming in at the next spawn, and dying groups
-//! shrinking. Attitude reads as hostile until
-//! its rule is ported.
+//! into [`MonsterTypes`], with the monster factions that say who it may
+//! fight, and a Horde's from its [`MonsterGroup`], in [`MonsterGroups`].
+//! Ported so far: a monster wandering where it stands, and one that sees a
+//! character or a hostile monster within the sight its light allows, chases
+//! it and fights it in melee through Combat, and one that hears the turn's
+//! sounds and wanders toward the loudest, or away from it; its effects
+//! taking hold and wearing off, and its regeneration; its death at a turn's
+//! cleanup, or in a fight; Hordes moving and answering loud sounds;
+//! monsters spawning into the Reality bubble and taken back out of it; and
+//! the daily step: monsters breeding, their newborns coming in at the next
+//! spawn, and dying groups shrinking. Its attitude is worked out each time
+//! it is read.
 
+mod acting;
+mod attitude;
 mod content;
 mod creature;
 mod death;
+mod distance;
 mod effect_type;
 mod effects;
+mod faction;
+mod hearing;
 mod horde;
 mod horde_rules;
 mod loading;
+mod melee;
 mod monster;
 mod monster_group;
 mod monster_type;
+mod movement;
 mod observables;
 mod phases;
+mod planning;
 pub mod ports;
 mod position;
+mod pushing;
 mod quirks;
 mod replay_unit;
 mod reproduction;
 mod rules;
+mod scene;
+mod sight;
 mod spawning;
 mod store;
 

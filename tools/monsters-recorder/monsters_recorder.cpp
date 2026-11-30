@@ -146,6 +146,13 @@ struct monmove_tag {
     friend type get( monmove_tag );
 };
 template struct robber<monmove_tag, &game::monmove>;
+// monster::dead, which only die() sets (is_dead() also counts hit points
+// at 0 or less, before die() runs).
+struct monster_dead_tag {
+    using type = bool monster::*;
+    friend type get( monster_dead_tag );
+};
+template struct robber<monster_dead_tag, &monster::dead>;
 struct bubble_submaps_tag {
     using type = tripoint_range<tripoint_bub_sm> ( map::* )() const;
     friend type get( bubble_submaps_tag );
@@ -1278,6 +1285,61 @@ void check_no_stranded_horde()
     }
 }
 
+// The turn's sounds as the monsters hear them (`sounds::process_sounds`):
+// one `turn_sound` mark per entry of the map's sound cache, by its index,
+// which the `hear` units name.
+void note_turn_sounds( map &m )
+{
+    if( !recording() ) {
+        return;
+    }
+    const auto &sounds = m.m_sound_cache.sound_instances;
+    for( size_t i = 0; i < sounds.size(); ++i ) {
+        const sound_event &e = sounds[i].sound;
+        draw_recorder::mark( "turn_sound", "\"turn\":" + std::to_string( turn_now() ) + ",\"index\":" +
+                             std::to_string( i ) + ",\"at\":" + xyz( e.origin ) + ",\"volume\":" +
+                             std::to_string( e.volume ) + ",\"category\":" + quote( sound_category_name( e.category ) ) +
+                             ",\"description\":" + quote( e.description ) + ",\"id\":" + quote( e.id ) +
+                             ",\"movement\":" + b( e.movement_noise ) + ",\"from_player\":" + b( e.from_player ) +
+                             ",\"from_monster\":" + b( e.from_monster ) + ",\"monfaction\":" +
+                             quote( e.monfaction.str() ) );
+    }
+}
+
+// Which of the turn's sounds each monster that hears weighs (`heeds`
+// marks, after `sounds::process_sounds`): the filtered list BN kept for the
+// monster's filter key, by `turn_sound` index, and the monster's tile. The
+// key is made as `process_sounds` makes it.
+void note_heeded_sounds( map &m )
+{
+    if( !recording() || m.m_sound_cache.sound_instances.empty() ) {
+        return;
+    }
+    const auto &filtered = m.m_sound_cache.sound_list_filtered;
+    for( monster &critter : g->all_monsters() ) {
+        if( !critter.can_hear() || critter.is_hallucination() || !m.inbounds( critter.bub_pos() ) ) {
+            continue;
+        }
+        sound_filter_key key;
+        key.monfaction = critter.faction.id();
+        key.noise_fear = critter.type->has_fear_trigger( mon_trigger::SOUND );
+        key.noise_angers = critter.type->has_anger_trigger( mon_trigger::SOUND );
+        const bool fears_enemy_sounds = key.noise_fear &&
+                                        critter.type->has_fear_trigger( mon_trigger::HOSTILE_CLOSE );
+        key.horde_monster = critter.friendly == 0 && !fears_enemy_sounds && key.noise_angers;
+        const auto found = filtered.find( key );
+        if( found == filtered.end() ) {
+            fail( "a monster that hears has no filtered sound list" );
+        }
+        std::string indices;
+        for( const short i : found->second ) {
+            indices += std::string( indices.empty() ? "" : "," ) + std::to_string( i );
+        }
+        draw_recorder::mark( "heeds", "\"turn\":" + std::to_string( turn_now() ) + ",\"at\":" +
+                             xyz( critter.abs_pos() ) + ",\"sounds\":[" + indices + "]" );
+    }
+}
+
 void one_turn( const layout &L, bool record )
 {
     map &m = get_map();
@@ -1354,9 +1416,11 @@ void one_turn( const layout &L, bool record )
     T.visits.clear();
     T.last_signal_sound = 0;
     m.cull_heard_sounds();
+    note_turn_sounds( m );
     T.in_process_sounds = true;
     sounds::process_sounds();
     T.in_process_sounds = false;
+    note_heeded_sounds( m );
     draw_recorder::leave_unit();
 
     T.phase = turn_phase::before;
@@ -1388,6 +1452,9 @@ void one_turn( const layout &L, bool record )
     calendar::turn += 1_turns;
 }
 
+// The seed the player of every case is made from.
+constexpr unsigned PLAYER_SEED = 1;
+
 int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, const std::string &out_dir,
               bool record, const std::string &case_name, const std::string &layout_path )
 {
@@ -1406,6 +1473,11 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
             throw std::runtime_error( "seed 0 is ignored by rng_set_engine_seed; use >0" );
         }
         calendar::turn = calendar::turn_zero + time_duration::from_turns( L.clock );
+        // Every seed starts with the same fresh player, made from the same
+        // draws, not the one the last seed's monsters hurt.
+        rng_set_engine_seed( PLAYER_SEED );
+        g->u = avatar();
+        g->u.create( character_type::NOW );
         action_time_scale::set_calendar_turns_this_tick( 1 );
         get_options().get_option( "WANDER_SPAWNS" ).setValue( L.wander_spawns ? "true" : "false" );
         rng_set_engine_seed( seed );
@@ -1419,7 +1491,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/6" );
+                                  "bn-monsters/7" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -1584,9 +1656,14 @@ extern "C" void __wrap__ZN7monster3dieEP8Creature( monster *self, Creature *kill
                    called_from( RA, "game::monmove" ) ) {
             open_lifecycle( *self );
         }
-        event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
-               ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
-               ",\"hp\":" + std::to_string( self->get_hp() ) );
+        // A monster dies once: BN's die() returns at once for a monster
+        // already dead (killed in a fight, die() is called again by the
+        // attack's later checks and by the cleanup).
+        if( !( self->*get( monster_dead_tag() ) ) ) {
+            event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
+                   ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
+                   ",\"hp\":" + std::to_string( self->get_hp() ) );
+        }
     }
     __real__ZN7monster3dieEP8Creature( self, killer );
 }
@@ -1701,6 +1778,10 @@ extern "C" void __wrap__ZN7monster10hear_soundERK11sound_eventssbb( monster *sel
             fail( "a monster heard a sound that isn't in the turn's sounds" );
         }
         open_unit( turn_key() + "," + unit_identity( *self ) + ",\"phase\":\"hear\",\"sound\":" + std::to_string( index ) );
+        draw_recorder::mark( "hears", "\"at\":" + xyz( self->abs_pos() ) + ",\"heard_vol\":" +
+                             std::to_string( heard_vol ) + ",\"ambient\":" +
+                             std::to_string( ambient ) + ",\"reinforce\":" + b( reinforce ) + ",\"afraid\":" +
+                             b( afraid ) );
     }
     __real__ZN7monster10hear_soundERK11sound_eventssbb( self, source, heard_vol, ambient, reinforce, afraid );
     if( recording() && T.in_process_sounds ) {
@@ -2184,7 +2265,8 @@ extern "C" void __wrap__ZN8Creature10add_effectERK6effectbb( Creature *self, con
 {
     foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( e.get_id().str() ) + ",\"dur\":" + std::to_string( to_turns<int>( e.get_duration() ) ) +
-                  ",\"intensity\":" + std::to_string( e.get_intensity() ), RA );
+                  ",\"intensity\":" + std::to_string( e.get_intensity() ) + ",\"bp\":" + quote( e.get_bp().str() ),
+                  RA );
     __real__ZN8Creature10add_effectERK6effectbb( self, e, force, deferred );
     foreign_ret( "Combat", "Creature::add_effect", "" );
 }
@@ -2199,7 +2281,7 @@ __wrap__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0
 {
     foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( id.str() ) + ",\"dur\":" + std::to_string( to_turns<int>( dur ) ) + ",\"intensity\":" +
-                  std::to_string( intensity ), RA );
+                  std::to_string( intensity ) + ",\"bp\":" + quote( bp.str() ), RA );
     __real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
         self, id, dur, bp, intensity, force, deferred );
     foreign_ret( "Combat", "Creature::add_effect", "" );
@@ -2222,6 +2304,26 @@ __wrap__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_
     foreign_ret( "Combat", "projectile_attack", "\"end\":" + xyz( r.end_point ) + ",\"hit\":" +
                  creature_ref( r.hit_critter ) );
     return r;
+}
+
+// -- Ports: Characters (effects read) ---------------------------------------------------
+// The `has_effect` mark: a monster's lifecycle asking whether a character
+// next to it is grabbed (monster::process_turn's "Persist grabs" loop), the
+// answer Characters gives. A pure read with no draws, so a mark, not a call.
+// Every other has_effect (on monsters, from elsewhere) is not Monsters'
+// question of a Port and is passed straight through.
+
+extern "C" bool __real__ZNK8Creature10has_effectERK9string_idI11effect_typeE( const Creature *, efftype_ref );
+extern "C" bool __wrap__ZNK8Creature10has_effectERK9string_idI11effect_typeE( const Creature *self,
+        efftype_ref id )
+{
+    const bool has = __real__ZNK8Creature10has_effectERK9string_idI11effect_typeE( self, id );
+    if( recording() && !self->is_monster() && id.str() == "grabbed" &&
+        called_from( RA, "monster::process_turn" ) ) {
+        draw_recorder::mark( "has_effect", "\"character\":" + creature_ref( self ) + ",\"effect\":" +
+                             quote( id.str() ) + ",\"has\":" + b( has ) );
+    }
+    return has;
 }
 
 // -- Ports: NPC society ------------------------------------------------------------------
@@ -2338,9 +2440,11 @@ __wrap__ZNK3map5routeERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scal
 #define SPECIAL_ATTACK( sym, name ) \
     extern "C" bool __real_##sym( monster * ); \
     extern "C" bool __wrap_##sym( monster *z ) { \
-        foreign_call( "HandWrittenSpecials", "mattack::" name, "\"monster\":" + identity_object( *z ), RA ); \
+        foreign_call( "HandWrittenSpecials", "mattack::" name, "\"monster\":" + identity_object( *z ) + \
+                      ",\"moves\":" + std::to_string( z->moves ), RA ); \
         const bool r = __real_##sym( z ); \
-        foreign_ret( "HandWrittenSpecials", "mattack::" name, "\"r\":" + b( r ) ); \
+        foreign_ret( "HandWrittenSpecials", "mattack::" name, "\"r\":" + b( r ) + ",\"moves\":" + \
+                     std::to_string( z->moves ) ); \
         return r; \
     }
 #define DEATH_EFFECT( sym, name ) \
@@ -2380,9 +2484,24 @@ std::string damage_json( const damage_instance &d )
     std::string out;
     for( const damage_unit &u : d.damage_units ) {
         out += std::string( out.empty() ? "" : "," ) + "[" + quote( name_by_dt( u.type ) ) + "," + num( u.amount ) + "," +
-               num( u.res_pen ) + "]";
+               num( u.res_pen ) + "," + num( u.damage_multiplier ) + "]";
     }
     return "[" + out + "]";
+}
+
+// What a hit dealt of each damage type, through the armour: the types it
+// dealt anything of, by BN's name.
+std::string dealt_json( const dealt_damage_instance &dealt )
+{
+    std::string out;
+    for( size_t i = 0; i < dealt.dealt_dams.size(); ++i ) {
+        const int amount = dealt.dealt_dams[i];
+        if( amount != 0 ) {
+            out += std::string( out.empty() ? "" : "," ) +
+                   quote( name_by_dt( static_cast<damage_type>( i ) ) ) + ":" + std::to_string( amount );
+        }
+    }
+    return "{" + out + "}";
 }
 
 // The Arbitrary orders a monster's lifecycle walks (ADR 0007, #41), recorded
@@ -2450,7 +2569,8 @@ void wrap_deal_melee_hit( Creature *self, Creature *source, int hit_spread, bool
                   b( critical ) + ",\"harm\":" + damage_json( d ), RA );
     real_deal_melee_hit( self, source, hit_spread, critical, d, dealt );
     foreign_ret( "Combat", "Creature::deal_melee_hit", "\"total\":" + std::to_string( dealt.total_damage() ) +
-                 ",\"bp\":" + quote( dealt.bp_hit.str() ) + ",\"hp\":" + std::to_string( self->get_hp() ) );
+                 ",\"bp\":" + quote( dealt.bp_hit.str() ) + ",\"dealt\":" + dealt_json( dealt ) + ",\"hp\":" +
+                 std::to_string( self->get_hp() ) );
 }
 dealt_damage_instance deal_damage_with( deal_damage_fn real, Creature *self, Creature *source, bodypart_id bp,
                                         const damage_instance &d, void *ret_addr )
@@ -2473,7 +2593,56 @@ dealt_damage_instance wrap_character_deal_damage( Creature *self, Creature *sour
 {
     return deal_damage_with( real_character_deal_damage, self, source, bp, d, RA );
 }
+
+// A creature hit reacts (`Creature::on_hit`, virtual): a character's
+// reaction is Combat's, a monster's is Monsters' own rule. A monster's is
+// recorded as a call back into Monsters (`"port":"Monsters"`), so a replay
+// can tell its draws from the Combat call they sit in (`deal_melee_hit`).
+using on_hit_fn = void ( * )( Creature *, Creature *, bodypart_id, const dealt_projectile_attack * );
+on_hit_fn real_character_on_hit = nullptr;
+on_hit_fn real_monster_on_hit = nullptr;
+void wrap_character_on_hit( Creature *self, Creature *source, bodypart_id bp, const dealt_projectile_attack *proj )
+{
+    foreign_call( "Combat", "Character::on_hit", "\"target\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"projectile\":" +
+                  b( proj != nullptr ), RA );
+    real_character_on_hit( self, source, bp, proj );
+    foreign_ret( "Combat", "Character::on_hit", "\"hp\":" + std::to_string( self->get_hp() ) );
+}
+void wrap_monster_on_hit( Creature *self, Creature *source, bodypart_id bp, const dealt_projectile_attack *proj )
+{
+    foreign_call( "Monsters", "monster::on_hit", "\"monster\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"projectile\":" +
+                  b( proj != nullptr ), RA );
+    real_monster_on_hit( self, source, bp, proj );
+    const monster *m = dynamic_cast<const monster *>( self );
+    foreign_ret( "Monsters", "monster::on_hit", "\"hp\":" + std::to_string( self->get_hp() ) +
+                 ( m == nullptr ? std::string() : ",\"anger\":" + std::to_string( m->anger ) + ",\"morale\":" +
+                   std::to_string( m->morale ) ) );
+}
 } // namespace
+
+// -- Ports: Combat through link-time wrappers --------------------------------------------
+
+extern "C" float __real__ZN5melee15melee_hit_rangeEf( float );
+extern "C" float __wrap__ZN5melee15melee_hit_rangeEf( float accuracy )
+{
+    foreign_call( "Combat", "melee::melee_hit_range", "\"accuracy\":" + num( accuracy ), RA );
+    const float r = __real__ZN5melee15melee_hit_rangeEf( accuracy );
+    foreign_ret( "Combat", "melee::melee_hit_range", "\"r\":" + num( r ) );
+    return r;
+}
+
+extern "C" const bodypart_str_id &__real__ZNK8Creature16select_body_partEPS_i( const Creature *, Creature *, int );
+extern "C" const bodypart_str_id &__wrap__ZNK8Creature16select_body_partEPS_i( const Creature *self,
+        Creature *source, int hit_roll )
+{
+    foreign_call( "Combat", "Creature::select_body_part", "\"creature\":" + creature_ref( self ) + ",\"source\":" +
+                  creature_ref( source ) + ",\"hit_roll\":" + std::to_string( hit_roll ), RA );
+    const bodypart_str_id &r = __real__ZNK8Creature16select_body_partEPS_i( self, source, hit_roll );
+    foreign_ret( "Combat", "Creature::select_body_part", "\"bp\":" + quote( r.str() ) );
+    return r;
+}
 
 extern "C" char _ZTV7monster[];
 extern "C" char _ZTV9Character[];
@@ -2484,6 +2653,8 @@ extern "C" char _ZN8Creature17deal_melee_attackEPS_i[];
 extern "C" char _ZN8Creature14deal_melee_hitEPS_ibRK15damage_instanceR21dealt_damage_instance[];
 extern "C" char _ZN8Creature11deal_damageEPS_6int_idI14body_part_typeERK15damage_instance[];
 extern "C" char _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance[];
+extern "C" char _ZN9Character6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
+extern "C" char _ZN7monster6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
 extern "C" char _ZN7monster24process_effects_internalEv[];
 
 namespace
@@ -2535,6 +2706,12 @@ void patch_vtables()
     patch_virtual( "Character::deal_damage",
                    _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance,
                    &wrap_character_deal_damage, real_character_deal_damage );
+    patch_virtual( "Character::on_hit",
+                   _ZN9Character6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack,
+                   &wrap_character_on_hit, real_character_on_hit );
+    patch_virtual( "monster::on_hit",
+                   _ZN7monster6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack,
+                   &wrap_monster_on_hit, real_monster_on_hit );
     // monster::die is virtual too: the cleanup (Creature_tracker) calls it
     // through the vtable, so its --wrap wrapper goes into the slot as well.
     // Creature::process_effects calls it through the vtable.

@@ -8,11 +8,11 @@ use crate::loading::{self, UPGRADE_FACTOR};
 use crate::monster::{HordeAttraction, Monster, START_OF_CATACLYSM};
 use crate::monster_group::{GroupEntry, MonsterGroup, MonsterGroups};
 use crate::monster_type::MonsterTypes;
+use crate::movement::{can_move_to, chooses_to_step};
 use crate::ports::{Characters, Neighbours, RealityBubble};
 use crate::position::{SUBMAP_WIDTH, SubmapPosition, Tile, Turns};
 use crate::replay_unit::SpawnUnit;
 use crate::reproduction::{Nursery, SpawnPoint, SpawnPoints, make_pet};
-use crate::rules::{can_move_to, chooses_to_step};
 
 const LOADING_ORDER: &str = "loading";
 const PLACING_TRIES: usize = 10;
@@ -108,7 +108,7 @@ fn place_spawn_point(
         let Some(tile) = tile else {
             continue;
         };
-        baby.spawn_at(tile);
+        baby.spawn(tile);
         load_into(bubble, &mut baby, turn, neighbours, dice);
         neighbours.scripting.monster_spawned(tile);
         if point.pet {
@@ -181,6 +181,7 @@ fn load_taken_back(
         {
             continue;
         }
+        monster.spawn(tile);
         load_into(bubble, &mut monster, turn, neighbours, dice);
         bubble.in_bubble.push(monster);
     }
@@ -218,7 +219,7 @@ fn spawn_group(
             if group.roams {
                 head_near_target(&mut member, group, tile, dice);
             }
-            member.tile = tile;
+            member.spawn(tile);
             load_into(bubble, &mut member, turn, neighbours, dice);
             bubble.in_bubble.push(member);
             break;

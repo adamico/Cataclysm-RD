@@ -70,6 +70,7 @@ crate monsters
     trait Fields
     trait HandWrittenSpecials
     struct Harm
+    struct HarmOutcome
     struct HarmUnit
     struct HordeTarget
     trait Items
@@ -148,12 +149,15 @@ pub trait RealityBubble {
         monster_type: &MonsterTypeId,
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
+    fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32);
 }
 
 pub trait Characters {
     fn player(&self) -> CharacterId;
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
+    fn power_rating(&self, character: CharacterId) -> f32;
     fn player_sees_for_spawning(&self, tile: Tile) -> bool;
+    fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool;
 }
 
 pub trait Items {
@@ -178,17 +182,44 @@ pub trait Perception: Sync {
 
 pub trait Light: Sync {
     fn level(&self, tile: Tile) -> f32;
+    fn is_lit(&self, _tile: Tile) -> bool;
 }
 
 pub trait Combat {
+    fn hit_roll(&mut self, accuracy: f32, dice: &mut dyn Dice) -> f32;
     fn melee_attack(
         &mut self,
         attacker: Tile,
         target: Creature,
-        accuracy: i32,
+        hit_roll: i32,
+        dice: &mut dyn Dice,
+    ) -> i32;
+    fn melee_hit_outcome(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> Option<i32>;
+    ) -> HarmOutcome;
+    fn add_effect(
+        &mut self,
+        _target: CharacterId,
+        _effect: &EffectId,
+        _duration: Turns,
+        _body_part: Option<&str>,
+        _dice: &mut dyn Dice,
+    );
+    fn harm(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        body_parts: &[(String, f32)],
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> i32;
+    fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
     fn ranged_attack(
         &mut self,
         attacker: Tile,
@@ -238,7 +269,7 @@ pub trait Scripting {
     fn effect_added(&mut self, monster: Tile, effect: &Effect);
     fn effect_applied(&mut self, monster: Tile, effect: &Effect);
     fn effect_removed(&mut self, monster: Tile, effect: &Effect);
-    fn melee_attacked(&mut self, monster: Tile, attacker: Creature);
+    fn melee_attacked(&mut self, attacker: Tile, target: Creature, hit: bool);
     fn tamed(&mut self, monster: Tile, owner: CharacterId);
     fn monster_loaded(&mut self, monster: Tile);
     fn monster_spawned(&mut self, monster: Tile);
@@ -251,10 +282,12 @@ pub trait Scripting {
 }
 
 pub trait HandWrittenSpecials {
-    fn special_attack(
+    fn special_attack_spending(
         &mut self,
         attack: &SpecialAttackId,
         monster: Tile,
+        moves: &mut i32,
+        effects: &mut Vec<Effect>,
         dice: &mut dyn Dice,
     ) -> bool;
     fn death_effect(

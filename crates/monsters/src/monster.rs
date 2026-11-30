@@ -56,9 +56,9 @@ pub struct Effect {
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Vision {
-    pub(crate) day: i32,
-    pub(crate) night: i32,
+pub(crate) struct EffectsThisTurn {
+    pub(crate) fleeing: bool,
+    pub(crate) vision_impaired: bool,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -77,13 +77,19 @@ pub(crate) struct SpecialCooldown {
 }
 
 /// One monster in the Reality bubble.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "BN's monster keeps each of these flags as its own field"
+)]
 pub struct Monster {
     pub(crate) kind: MonsterTypeId,
     pub(crate) tile: Tile,
     pub(crate) facing: Facing,
     pub(crate) hit_points: i32,
     pub(crate) effects: Vec<Effect>,
+    pub(crate) removed_effects: Vec<Effect>,
+    pub(crate) effects_this_turn: EffectsThisTurn,
     pub(crate) friendly: i32,
     pub(crate) anger: i32,
     pub(crate) morale: i32,
@@ -91,7 +97,12 @@ pub struct Monster {
     pub(crate) moves: i32,
     pub(crate) goal: Tile,
     pub(crate) cooldowns: Vec<SpecialCooldown>,
-    pub(crate) wander_turns: i32,
+    pub(crate) wander_to: Tile,
+    pub(crate) wander_force: i32,
+    pub(crate) aggro_character: bool,
+    pub(crate) path: Vec<Tile>,
+    pub(crate) repath_requested: bool,
+    pub(crate) turn_start: Option<Tile>,
     pub(crate) last_updated: Turns,
     pub(crate) upgrades: bool,
     pub(crate) upgrade_time: i32,
@@ -119,6 +130,8 @@ impl Monster {
             facing: Facing::default(),
             hit_points,
             effects: Vec::new(),
+            removed_effects: Vec::new(),
+            effects_this_turn: EffectsThisTurn::default(),
             friendly: 0,
             anger,
             morale,
@@ -126,7 +139,12 @@ impl Monster {
             moves: 0,
             goal: tile,
             cooldowns: Vec::new(),
-            wander_turns: 0,
+            wander_to: tile,
+            wander_force: 0,
+            aggro_character: true,
+            path: Vec::new(),
+            repath_requested: false,
+            turn_start: None,
             last_updated: START_OF_CATACLYSM,
             upgrades: false,
             upgrade_time: NO_UPGRADE_TIME,
@@ -166,6 +184,8 @@ impl Monster {
             facing: Facing::default(),
             hit_points: monster_type.hit_points,
             effects: Vec::new(),
+            removed_effects: Vec::new(),
+            effects_this_turn: EffectsThisTurn::default(),
             friendly: 0,
             anger: monster_type.aggression,
             morale: monster_type.morale,
@@ -173,7 +193,12 @@ impl Monster {
             moves: monster_type.speed,
             goal: tile,
             cooldowns,
-            wander_turns: 0,
+            wander_to: tile,
+            wander_force: 0,
+            aggro_character: monster_type.aggro_character,
+            path: Vec::new(),
+            repath_requested: false,
+            turn_start: None,
             last_updated: START_OF_CATACLYSM,
             upgrades: monster_type
                 .upgrade
@@ -235,14 +260,18 @@ impl Monster {
         self.facts.has_flag(flag)
     }
 
-    pub(crate) fn wander_to(&mut self, destination: Tile, turns: i32) {
-        if turns > self.wander_turns {
-            self.goal = destination;
-            self.wander_turns = turns;
+    pub(crate) fn hit_points_most(&self) -> i32 {
+        self.facts.hit_points
+    }
+
+    pub(crate) fn wander_to(&mut self, destination: Tile, force: i32) {
+        if force > self.wander_force {
+            self.wander_to = destination;
+            self.wander_force = force;
         }
     }
 
-    pub(crate) fn spawn_at(&mut self, tile: Tile) {
+    pub(crate) fn spawn(&mut self, tile: Tile) {
         self.tile = tile;
         self.goal = tile;
     }
