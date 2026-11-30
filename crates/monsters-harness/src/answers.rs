@@ -190,6 +190,12 @@ impl RealityBubble for CaseRealityBubble {
         (least.x..=most.x).contains(&tile.x) && (least.y..=most.y).contains(&tile.y)
     }
 
+    /// The least corner of the `area` mark's bubble, or of the last
+    /// `bubble` mark's once the player moved: BN's map shifts with them.
+    fn north_west(&self) -> Tile {
+        self.corners.0
+    }
+
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool {
         let name = flag_name(flag);
         [self.terrain_of(tile), self.furniture_of(tile)]

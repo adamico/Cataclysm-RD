@@ -473,7 +473,6 @@ mod replay {
     /// tile drawn near it (BN's `random_point`, map.cpp:8005), catches up,
     /// and is spawned.
     #[test]
-    #[ignore = "Rust's random_point draws absolute tiles (rng(2133,2139)); BN's draws the map's own (rng(33,39), map_selector.cpp:42): every seed, turn 132624150"]
     fn newborns_come_in_at_the_next_spawn() {
         replay_seeds("newborns_come_in", &EVERY_SEED, Turns::MonstersButAttitudes);
     }
@@ -496,7 +495,7 @@ mod replay {
     /// come in in the same spawn unit right after her, on tiles drawn near
     /// hers, which she stands on.
     #[test]
-    #[ignore = "Rust's random_point draws absolute tiles; BN's draws the map's own (map_selector.cpp:42): turn 132624150"]
+    #[ignore = "#39's: every seed, turn 132624150, a cow that came back draws x_in_y(anger,100) to calm its character aggro (monster::process_triggers, monster.cpp:2150; aggro_character comes with #39), after the calves are placed"]
     fn calves_are_born_while_away() {
         replay_seeds(
             "calves_born_while_away",
