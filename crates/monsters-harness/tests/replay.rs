@@ -342,14 +342,14 @@ mod replay {
     /// act unit, not at the turn's cleanup: its drops, its death effect and
     /// a dog of its faction 3 tiles off seeing it die and growing angry and
     /// afraid all fall there. The dead dog takes no turn after its killer.
-    /// Seed 2 only: in seed 1, after the kill, a zombie whose target died
-    /// plans again and Rust asks whether it sees the other dog, which BN
-    /// never asked (a finding for the translator); in seed 3 the dog lives
-    /// through the first turn and flees along a route from Pathfinding,
-    /// which is #40's.
+    /// In seed 1 a zombie whose target died earlier in the turn plans again
+    /// with the dead dog still listed (`DeadListedUntilCleanup`), so it
+    /// never weighs the other dog. Seeds 1 and 2 only: in seed 3 the dog
+    /// lives through the first turn and flees along a route from
+    /// Pathfinding, which is #40's.
     #[test]
     fn zombie_kills_dog() {
-        replay_seeds("zombie_kills_dog", Arrival::Recorded, &[2]);
+        replay_seeds("zombie_kills_dog", Arrival::Recorded, &[1, 2]);
     }
 
     /// A zombie child next to the player scratches it: the scratch names
