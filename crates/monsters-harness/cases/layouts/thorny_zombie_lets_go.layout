@@ -1,8 +1,8 @@
-# A thorny zombie next to the player grabs it on the first turn; at turn
-# 3603 the player stands 4 tiles off, so no grabbed creature is next to the
-# zombie and it lets go (BN's process_turn removes grabbing), then it
-# follows the player.
+# A thorny zombie south of the player grabs it on the first turn; at turn
+# 3603 the player stands 4 tiles north, in the zombie's column, so no
+# grabbed creature is next to the zombie and it lets go (BN's process_turn
+# removes grabbing), then it follows the player.
 ter all t_dirt
-monster 1 0 mon_zombie_thorny
-player 3603 -3 0
+monster 0 1 mon_zombie_thorny
+player 3603 0 -3
 turns 10
