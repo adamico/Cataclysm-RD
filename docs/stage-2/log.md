@@ -191,7 +191,7 @@ The person made four decisions, all on [#45](https://github.com/adamico/Cataclys
 | Monsters harness     | 0           |                  | 331,108, incomplete           | test-writer, two sessions: recorder format 6, re-recording, five layouts, the gate; the bubble's corner in the harness |
 | review               | 0           |                  | 33,772, incomplete            | reviewer, two sessions: changes, then approve                                                                          |
 | conducting           | 0           |                  | 231,555                       | briefs, ADR 0007 twice, notes and this entry                                                                           |
-| harness              |             |                  |                               | merging into the integration branch and re-running the checks                                                          |
+| harness              |             | 69 s             | 74,672                        | merging into the integration branch and re-running the checks                                                          |
 
 The relay ran from 08:44 CET to about 11:45 CET on 2026-11-30, with pauses while the person decided. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here. The harness didn't capture three sessions, so their rows are incomplete sums of the sessions it did: translator round 3, test-writer round 2 and reviewer round 1 are missing.
 
@@ -216,10 +216,10 @@ Where monster-faction attitude lives was the conductor's call, before the relay:
 
 | kind of work         | human hours | agent wall clock          | tokens (harness) | what                                                                                                                                   |
 | -------------------- | ----------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Monsters translation | 0           | about 145 min, incomplete |                  | translator, thirteen sessions: targeting, attitude, sight, melee, hearing, hit effects, death in a fight, grabs, pushing, review fixes |
-| Monsters harness     | 0           | about 210 min, incomplete |                  | test-writer, four rounds: the recorder's formats and fixes, case stubs for every new Port answer, 20 layouts, three gates, full runs   |
-| review               | 0           | about 12.5 min            |                  | reviewer, two sessions, each ending in an escalation                                                                                   |
-| merging              | 0           | about 37 min, incomplete  |                  | a helper for the three merges of the integration branch: joining the formats into one, re-recording every case                         |
-| conducting           | 0           |                           |                  | briefs, five ADR 0007 edits, notes and this entry                                                                                      |
+| Monsters translation | 0           | about 145 min, incomplete | 2,381,577        | translator, thirteen sessions: targeting, attitude, sight, melee, hearing, hit effects, death in a fight, grabs, pushing, review fixes |
+| Monsters harness     | 0           | about 210 min, incomplete | 1,274,403        | test-writer, four rounds: the recorder's formats and fixes, case stubs for every new Port answer, 20 layouts, three gates, full runs   |
+| review               | 0           | about 12.5 min            | 215,485          | reviewer, two sessions, each ending in an escalation                                                                                   |
+| merging              | 0           | about 37 min, incomplete  | 961,711          | a helper for the three merges of the integration branch: joining the formats into one, re-recording every case                         |
+| conducting           | 0           |                           | 301,248          | briefs, five ADR 0007 edits, notes and this entry                                                                                      |
 
 The relay ran from 18:06 CET on 2026-11-29 to about 13:50 CET on 2026-11-30, with long pauses while the person decided and overnight. The agent times are the harness's per-session durations; sessions resumed by message aren't all counted, so three rows are incomplete. The person's time is the decisions above; their timestamps are on the issue's comments and aren't measured here.
