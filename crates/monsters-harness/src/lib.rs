@@ -4,7 +4,7 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/6` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/7` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
@@ -35,7 +35,9 @@
 //!    `Monsters::add_horde` in order; [`monster_groups`] of
 //!    [`RECORDED_HORDE_CONTENT`] gives their groups' average speeds, and
 //!    [`CaseWorldGeneration`] the case's cities.
-//! 2. Per recorded turn, each of the turn's [`Case::steps`] in BN's order:
+//! 2. Per recorded turn (the case's `recorded_turns`: a layout's clock jump
+//!    skips turns), each of the turn's [`Case::steps`] in BN's order:
+//!    `Monsters::daily_step` on a day start ([`TurnStep::DailyStep`]),
 //!    `Monsters::move_hordes` for a move, `Monsters::signal_hordes` for a
 //!    loud sound, `Monsters::spawn_into_submap` for a spawn unit; then
 //!    [`ReplayDice::end_turn`] and compare the Hordes of [`Snapshot::of`]

@@ -1,14 +1,12 @@
-use std::collections::BTreeMap;
-
 use dice::Dice;
 
 use crate::attitude::{Toward, attitude};
 use crate::content::EffectId;
 use crate::effects::{process_effects, speed_with};
-use crate::horde::Horde;
 use crate::monster::{Attitude, Monster};
-use crate::ports::{Characters, Neighbours, RealityBubble};
-use crate::position::{SubmapPosition, Tile, Turns};
+use crate::ports::{Characters, Neighbours};
+use crate::position::{Tile, Turns};
+use crate::reproduction::{Nursery, SpawnPoints, TURNS_PER_DAY, try_reproduce};
 
 const TURNS_PER_TICK: i32 = 1;
 const MOOD_RESTORE_CHANCE: i32 = 10;
@@ -20,12 +18,14 @@ const STALK: &str = "STALK";
 const GRABBING: &str = "grabbing";
 const GRABBED: &str = "grabbed";
 const GRAB_RENEWAL: Turns = 2;
+const MILKABLE: &str = "MILKABLE";
 
 pub(crate) fn lifecycle(
     monsters: &mut [Monster],
     index: usize,
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
+    spawn_points: &mut SpawnPoints,
     dice: &mut dyn Dice,
 ) {
     let renewals = monsters
@@ -53,7 +53,23 @@ pub(crate) fn lifecycle(
         monster.moves += speed_with(monster.facts.speed, added_speed);
     }
     fields_act_on(monster, neighbours, dice);
+    if begins_a_day(turn) {
+        if monster.has_flag(MILKABLE) {
+            refill_udders(monster);
+        }
+        let mut nursery = Nursery {
+            spawn_points,
+            items: neighbours.items,
+        };
+        try_reproduce(monster, turn, &mut nursery, dice);
+    }
 }
+
+const fn begins_a_day(turn: Turns) -> bool {
+    turn / TURNS_PER_DAY != (turn - TURNS_PER_TICK) / TURNS_PER_DAY
+}
+
+fn refill_udders(_monster: &mut Monster) {}
 
 fn grabbed_creatures_next_to(
     monsters: &[Monster],
@@ -139,13 +155,4 @@ pub(crate) fn process_triggers(monster: &mut Monster, dice: &mut dyn Dice) {
     }
     monster.morale = monster.morale.clamp(-MOOD_LIMIT, MOOD_LIMIT);
     monster.anger = monster.anger.clamp(-MOOD_LIMIT, MOOD_LIMIT);
-}
-
-pub(crate) fn daily_step(
-    _in_bubble: &mut Vec<Monster>,
-    _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
-    _turn: Turns,
-    _reality_bubble: &mut dyn RealityBubble,
-    _dice: &mut dyn Dice,
-) {
 }

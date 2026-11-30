@@ -12,6 +12,7 @@ use crate::planning::{CharacterFacts, FactionTable, Planning, compute_plan};
 use crate::ports::Neighbours;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::{Cleanup, Phase, ReplayUnit};
+use crate::reproduction::SpawnPoints;
 use crate::rules::{fields_act_on, lifecycle, process_triggers};
 use crate::scene::Scene;
 use crate::sight::Senses;
@@ -51,6 +52,7 @@ pub(crate) struct TurnOutput<'turn> {
     pub(crate) sounds: &'turn mut Vec<Sound>,
     pub(crate) makers: &'turn mut Vec<FactionId>,
     pub(crate) deaths: &'turn mut Vec<Death>,
+    pub(crate) spawn_points: &'turn mut SpawnPoints,
 }
 
 pub(crate) fn take_turn<Pool: ThreadPool>(
@@ -101,7 +103,7 @@ fn act_out<Pool: ThreadPool>(
 
     for (index, &tile) in start_tiles.iter().enumerate() {
         dice.begin_unit(&unit(tile, Phase::Lifecycle, 0));
-        lifecycle(monsters, index, turn, neighbours, dice);
+        lifecycle(monsters, index, turn, neighbours, output.spawn_points, dice);
     }
 
     let (player, npcs) = characters_of(neighbours);

@@ -227,6 +227,12 @@ impl RealityBubble for CaseRealityBubble {
         (least.x..=most.x).contains(&tile.x) && (least.y..=most.y).contains(&tile.y)
     }
 
+    /// The least corner of the `area` mark's bubble, or of the last
+    /// `bubble` mark's once the player moved: BN's map shifts with them.
+    fn north_west(&self) -> Tile {
+        self.corners.0
+    }
+
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool {
         let name = flag_name(flag);
         [self.terrain_of(tile), self.furniture_of(tile)]
@@ -586,7 +592,10 @@ const SPAWN_RATE_MOST: f64 = 1.0;
 /// - a corpse: BN's recorded corpse call. BN makes the corpse inside the
 ///   normal death effect, so in the recorded cases it is answered with that
 ///   hand-written special, and Monsters doesn't call this;
-/// - an item left on a tile: no call is recorded.
+/// - an item left on a tile: no call is recorded;
+/// - a clutch of eggs: BN's recorded call adding the egg stack to the map
+///   from `monster::reproduce`, whose tile, egg, count (`charges`), day
+///   laid (`birthday`) and friendliness must be Rust's.
 ///
 /// Every call is also kept, in order.
 #[derive(Clone, Debug, Default)]
@@ -631,6 +640,69 @@ impl Items for CaseItems {
 
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
         self.calls.spawn_item(tile, item_type);
+    }
+
+    fn lay_eggs(
+        &mut self,
+        tile: Tile,
+        egg: &ItemTypeId,
+        count: i32,
+        laid_on: Turns,
+        friendly: bool,
+        dice: &mut dyn Dice,
+    ) {
+        self.calls
+            .lay_eggs(tile, egg, count, laid_on, friendly, dice);
+        let Some(call) = dice.foreign(EGG_LAYING) else {
+            return;
+        };
+        let rust = Clutch {
+            tile,
+            egg: egg.0.clone(),
+            count: f64::from(count),
+            laid_on: f64::from(laid_on),
+            friendly: f64::from(u8::from(friendly)),
+        };
+        let bn = Clutch {
+            tile: tile_of_call(&call, "at"),
+            egg: call
+                .string_arguments
+                .iter()
+                .find(|(name, _)| name == "item")
+                .map_or_default(|(_, value)| value.clone()),
+            count: call.arg("charges"),
+            laid_on: call.arg("birthday"),
+            friendly: call.arg("friendly"),
+        };
+        assert!(
+            rust == bn,
+            "replay mismatch in {}: Rust laid {rust:?}, BN {bn:?}",
+            site_of(&call)
+        );
+    }
+}
+
+const EGG_LAYING: &str = "map::add_item_or_charges";
+
+#[derive(Debug, PartialEq)]
+struct Clutch {
+    tile: Tile,
+    egg: String,
+    count: f64,
+    laid_on: f64,
+    friendly: f64,
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a recorded tile's coordinates are whole numbers"
+)]
+fn tile_of_call(call: &ForeignCall, name: &str) -> Tile {
+    let at = |index: usize| call.arg(&format!("{name}.{index}")) as i32;
+    Tile {
+        x: at(0),
+        y: at(1),
+        z: at(2),
     }
 }
 

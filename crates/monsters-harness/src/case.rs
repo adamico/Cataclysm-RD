@@ -14,7 +14,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/6";
+pub const CASE_FORMAT: &str = "bn-monsters/7";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -379,6 +379,9 @@ pub struct CharacterEffect {
 /// through, in BN's order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TurnStep {
+    /// A day begins (`daily_step` mark): BN's daily step of the groups
+    /// near the player, before the Hordes move.
+    DailyStep(Turns),
     /// The Hordes move (`move_hordes` mark), and with `WANDER_SPAWNS`
     /// monsters taken back join them.
     HordesMove(Turns),
@@ -396,7 +399,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/6`.
+/// A recorded Monsters case, `bn-monsters/7`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -1016,6 +1019,11 @@ impl Reader {
             "call" => self.read_call(line),
             "ret" => self.read_ret(line)?,
             "city" => self.read_city(line),
+            "daily_step" => {
+                if let Some(turn) = integer(line, "turn") {
+                    self.case.steps.push(TurnStep::DailyStep(turn));
+                }
+            }
             "move_hordes" => {
                 if let Some(turn) = integer(line, "turn") {
                     self.case.horde_passes.push(HordePass::Move(turn));

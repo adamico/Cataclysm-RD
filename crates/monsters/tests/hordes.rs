@@ -106,6 +106,9 @@ mod helpers {
         fn is_inside(&self, _tile: Tile) -> bool {
             true
         }
+        fn north_west(&self) -> Tile {
+            Tile::default()
+        }
         fn has_flag(&self, _tile: Tile, _flag: MapFlag) -> bool {
             false
         }

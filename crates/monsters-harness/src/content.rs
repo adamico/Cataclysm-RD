@@ -42,16 +42,20 @@ pub const RECORDED_HORDE_CONTENT: [&str; 15] = [
 
 /// The Content files of the cases where monsters spawn into the Reality
 /// bubble: the Horde groups and their types, as [`RECORDED_HORDE_CONTENT`],
-/// with the special attacks whose starting cooldowns each new monster draws,
-/// the effects a layout gives its monsters, the cows' group, and the types
-/// the layouts take back (a feral human, an
+/// with the monster factions that say who a monster may fight and how it
+/// sees the player, the special attacks whose starting cooldowns each new
+/// monster draws,
+/// the effects a layout gives its monsters, the cows' group, the hens that
+/// lay eggs, and the types the layouts take back (a feral human, an
 /// immobile and a stationary zombie, a vortex).
-pub const RECORDED_SPAWN_CONTENT: [&str; 21] = [
+pub const RECORDED_SPAWN_CONTENT: [&str; 23] = [
+    "json/monster_factions.json",
     "json/species.json",
     "json/monster_attacks.json",
     "json/effects.json",
     "json/monstergroups/mammal.json",
     "json/monstergroups/zombies.json",
+    "json/monsters/bird.json",
     "json/monsters/feral_humans.json",
     "json/monsters/mammal.json",
     "json/monsters/zed-animal.json",

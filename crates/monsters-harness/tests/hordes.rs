@@ -1,7 +1,8 @@
 //! Replay tests of Hordes (ADR 0004, ADR 0007): each replays every seed of
 //! a recorded Horde layout in `cases/recorded` through Monsters' public
 //! interface, the Hordes alone. The layout's Hordes are added in its order,
-//! which is BN's insertion order; then on each recorded turn the Hordes
+//! which is BN's insertion order; then on each recorded turn the groups
+//! take their daily step on a day start (#45), the Hordes
 //! move when BN moved them (every 2.5 minutes) and a loud sound signals
 //! them when BN signalled them, with World generation's cities from the
 //! case. Per turn the test checks:
@@ -93,7 +94,7 @@ mod replay {
         };
         check(&monsters, &mut neighbours, 0);
         for number in 1..=usize::try_from(case.turns).unwrap() {
-            let turn = case.start_turn + i32::try_from(number).unwrap() - 1;
+            let turn = case.recorded_turns[number - 1].turn;
             let player = case
                 .player_at(turn)
                 .unwrap_or_else(|| panic!("no player on turn {turn}"))
@@ -101,6 +102,7 @@ mod replay {
             neighbours.begin_turn(turn);
             for step in &case.steps {
                 match *step {
+                    TurnStep::DailyStep(at) if at == turn => monsters.daily_step(player),
                     TurnStep::HordesMove(at) if at == turn => monsters.move_hordes(
                         turn,
                         player,
@@ -261,5 +263,17 @@ mod replay {
     #[test]
     fn horde_overmaps_beyond() {
         replay_seeds("horde_overmaps_beyond", &EVERY_SEED);
+    }
+
+    /// The day begins, and before the Hordes move the groups near the
+    /// player take their daily step: a dying Horde and a dying group keep
+    /// four fifths of their population, a dying group of one is emptied
+    /// and gone, an empty group and an empty Horde are gone, and a Horde
+    /// that isn't dying is left as it is. A group emptied by spawning 150
+    /// turns before is gone too, so the Horde after it on its submap takes
+    /// index 0 when the Hordes move.
+    #[test]
+    fn dying_groups_shrink_and_empty_groups_go_each_day() {
+        replay_seeds("dying_groups", &EVERY_SEED);
     }
 }

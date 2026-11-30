@@ -22,6 +22,7 @@ pub struct Horde {
     pub(crate) interest: i32,
     pub(crate) target: SubmapPosition,
     pub(crate) roams: bool,
+    pub(crate) dying: bool,
     pub(crate) members: Vec<Monster>,
 }
 
@@ -38,6 +39,7 @@ impl Horde {
             interest: 0,
             target: position,
             roams: true,
+            dying: false,
             members: Vec::new(),
         }
     }
@@ -46,6 +48,14 @@ impl Horde {
     #[must_use]
     pub fn standing(mut self) -> Self {
         self.roams = false;
+        self
+    }
+
+    /// The same group, dying out, as BN's groups do once a queen of their
+    /// kind dies: each day it keeps four fifths of its population.
+    #[must_use]
+    pub fn dying(mut self) -> Self {
+        self.dying = true;
         self
     }
 

@@ -18,9 +18,11 @@
 //! it and fights it in melee through Combat, and one that hears the turn's
 //! sounds and wanders toward the loudest, or away from it; its effects
 //! taking hold and wearing off, and its regeneration; its death at a turn's
-//! cleanup, or in a fight; Hordes moving and answering loud sounds; and
-//! monsters spawning into the Reality bubble and taken back out of it. Its
-//! attitude is worked out each time it is read.
+//! cleanup, or in a fight; Hordes moving and answering loud sounds;
+//! monsters spawning into the Reality bubble and taken back out of it; and
+//! the daily step: monsters breeding, their newborns coming in at the next
+//! spawn, and dying groups shrinking. Its attitude is worked out each time
+//! it is read.
 
 mod acting;
 mod attitude;
@@ -48,6 +50,7 @@ mod position;
 mod pushing;
 mod quirks;
 mod replay_unit;
+mod reproduction;
 mod rules;
 mod scene;
 mod sight;
