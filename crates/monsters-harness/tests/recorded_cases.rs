@@ -365,8 +365,14 @@ mod recorded_cases {
         assert_eq!(corpses, 2, "each death leaves its corpse through Items");
     }
 
-    /// The one call back into Monsters: a monster hit reacting.
-    const MONSTERS_CALL_BACK: &str = "monster::on_hit";
+    /// The calls back into Monsters: a monster hit reacting, and, inside a
+    /// round of a monster's gun, the monster it hit processing an effect
+    /// the round put on it and dying of the round.
+    const MONSTERS_CALLS_BACK: [&str; 3] = [ON_HIT, "monster::add_effect", "monster::die"];
+    /// A monster hit reacting.
+    const ON_HIT: &str = "monster::on_hit";
+    /// The call a gun's round's calls back into Monsters are lifted after.
+    const LIFTED_AFTER: &str = "ranged::fire_gun";
 
     #[test]
     fn every_call_out_of_monsters_is_on_one_of_its_ports() {
@@ -376,7 +382,15 @@ mod recorded_cases {
                 if label(line) == "call" {
                     let port = line["port"].as_str().unwrap();
                     if port == "Monsters" {
-                        assert_eq!(line["fn"], MONSTERS_CALL_BACK, "{}: {line}", path.display());
+                        let function = line["fn"].as_str().unwrap();
+                        assert!(
+                            MONSTERS_CALLS_BACK.contains(&function),
+                            "{}: {line}",
+                            path.display()
+                        );
+                        if function != ON_HIT {
+                            assert_eq!(line["after"], LIFTED_AFTER, "{}: {line}", path.display());
+                        }
                         continue;
                     }
                     assert!(PORTS.contains(&port), "{}: {line}", path.display());
@@ -419,7 +433,7 @@ mod recorded_cases {
         let inside = &lines[hit..ret];
         let reaction = inside
             .iter()
-            .position(|line| label(line) == "call" && line["fn"] == MONSTERS_CALL_BACK)
+            .position(|line| label(line) == "call" && line["fn"] == ON_HIT)
             .expect("the dog's reaction inside the hit");
         assert_eq!(inside[reaction]["port"], "Monsters");
         assert!(

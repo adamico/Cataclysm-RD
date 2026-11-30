@@ -4,8 +4,9 @@ use std::sync::Mutex;
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
     Armour, AttackFacts, AttackOutcome, Characters, City, Combat, Corpse, FieldOutcome, Fields,
-    HandWrittenSpecials, Harm, HarmOutcome, HordeTarget, Items, Light, MapFlag, Neighbours,
-    Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome, WorldGeneration,
+    FireOutcome, HandWrittenSpecials, Harm, HarmOutcome, HordeTarget, Items, Light, MapFlag,
+    MonsterHarm, Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
+    WorldGeneration,
 };
 use monsters::{
     Attitude, CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId,
@@ -1035,14 +1036,17 @@ fn integer_argument(call: &ForeignCall, name: &str) -> i32 {
 ///   its duration and its body part (when Rust names none, BN's part for the
 ///   whole creature);
 /// - a character's reaction to a hit: `Character::on_hit`;
-/// - a ranged attack: the recorded projectile attack;
 /// - a monster's gun attack: `item::ammo_sufficient` (the gun, and the
 ///   ammunition loaded, which must be as much as the monster carries of
 ///   it, up to the gun's capacity, each kind carried once), then, if the
 ///   gun had enough, the recorded shot (the attacker, the aim, the gun and
 ///   its mode, and the stand-in shooter's stats, skills, critical hits and
 ///   friendliness), answering the rounds it fired (`r`) of that
-///   ammunition.
+///   ammunition, and what each round did to each monster it hit (its
+///   `harmed`: the monster, the hit points it took off, and the effects it
+///   put on, with their durations and intensities), in the order they
+///   landed. The monster's own part of each hit (the effects' processing,
+///   its death, its reaction to the hit) follows the shot.
 ///
 /// Live dice answer that every attack misses and Harm takes nothing off.
 /// Harm received is not recorded yet: it takes nothing off.
@@ -1057,6 +1061,9 @@ const AMMUNITION_CHECK: &str = "item::ammo_sufficient";
 const FIRE_GUN: &str = "ranged::fire_gun";
 const NO_ITEM: &str = "null";
 const DEFAULT_GUN_MODE: &str = "DEFAULT";
+const INSIDE: &str = "inside";
+const ROUND: &str = "projectile_attack";
+const HARMED: &str = "harmed";
 
 const STAND_IN_SKILL_LEVEL: i32 = 8;
 const SKILLS: &str = "shooter.skills.";
@@ -1101,6 +1108,47 @@ fn check_text(call: &ForeignCall, name: &str, rust: &str) {
         site_of(call),
         call.name
     );
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes damage, durations and intensities as exact integers"
+)]
+fn monsters_harmed(shot: &ForeignCall) -> Vec<MonsterHarm> {
+    let mut harmed = Vec::new();
+    for round in 0.. {
+        let Some(function) = named_text(shot, &format!("{INSIDE}.{round}.fn")) else {
+            break;
+        };
+        if function != ROUND {
+            continue;
+        }
+        for hit in 0.. {
+            let landed = format!("{INSIDE}.{round}.{HARMED}.{hit}");
+            if named_number(shot, &format!("{landed}.0.monster.0")).is_none() {
+                break;
+            }
+            let mut effects = Vec::new();
+            for index in 0.. {
+                let effect = format!("{landed}.2.{index}");
+                let Some(id) = named_text(shot, &format!("{effect}.0")) else {
+                    break;
+                };
+                let part = |part: usize| shot.ret(&format!("{effect}.{part}")) as i32;
+                effects.push(Effect {
+                    effect: EffectId(id.to_owned()),
+                    duration: part(1),
+                    intensity: part(2),
+                });
+            }
+            harmed.push(MonsterHarm {
+                monster: tile_argument(shot, &format!("{landed}.0.monster")),
+                effects,
+                hit_points_lost: shot.ret(&format!("{landed}.1")) as i32,
+            });
+        }
+    }
+    harmed
 }
 
 impl Combat for CaseCombat {
@@ -1263,21 +1311,14 @@ impl Combat for CaseCombat {
         }
     }
 
-    fn ranged_attack(
-        &mut self,
-        _attacker: Tile,
-        _aim: Tile,
-        _gun: &ItemTypeId,
-        dice: &mut dyn Dice,
-    ) {
-        dice.foreign("projectile_attack");
-    }
-
-    fn fire_gun(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> AttackOutcome {
+    fn fire_gun_attack(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> FireOutcome {
         let Some(check) = dice.foreign(AMMUNITION_CHECK) else {
-            return AttackOutcome::Fired {
-                ammunition: None,
-                rounds: 0,
+            return FireOutcome {
+                outcome: AttackOutcome::Fired {
+                    ammunition: None,
+                    rounds: 0,
+                },
+                monsters_harmed: Vec::new(),
             };
         };
         check_text(&check, "gun", &attack.gun.0);
@@ -1321,11 +1362,15 @@ impl Combat for CaseCombat {
             site_of(&check),
             attack.ammunition
         );
+        let out_of_ammunition = FireOutcome {
+            outcome: AttackOutcome::OutOfAmmunition,
+            monsters_harmed: Vec::new(),
+        };
         if check.ret("r") == 0.0 {
-            return AttackOutcome::OutOfAmmunition;
+            return out_of_ammunition;
         }
         let Some(shot) = dice.foreign(FIRE_GUN) else {
-            return AttackOutcome::OutOfAmmunition;
+            return out_of_ammunition;
         };
         check_attacker(&shot, "attacker", attack.attacker);
         check_tile(&shot, "aim", attack.aim);
@@ -1337,9 +1382,12 @@ impl Combat for CaseCombat {
         };
         check_text(&shot, "mode", mode);
         check_shooter(&shot, attack);
-        AttackOutcome::Fired {
-            ammunition,
-            rounds: integer_result(&shot, "r"),
+        FireOutcome {
+            outcome: AttackOutcome::Fired {
+                ammunition,
+                rounds: integer_result(&shot, "r"),
+            },
+            monsters_harmed: monsters_harmed(&shot),
         }
     }
 

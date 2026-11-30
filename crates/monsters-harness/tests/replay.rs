@@ -522,11 +522,22 @@ mod replay {
     }
 
     /// A light turret by day with a zombie 6 tiles off and the player out of
-    /// sight: it targets the zombie first, then fires at it.
+    /// sight: it targets the zombie first, then fires at it. Its burst makes
+    /// the zombie bleed and takes its hit points off round by round; the
+    /// round that kills it kills it inside the turret's act, and the zombie
+    /// still reacts to that hit.
     #[test]
-    #[ignore = "translator finding (#42): every seed, turn 43203: the turret's burst hits the zombie inside ranged::fire_gun (Harm through deal_projectile_attack, bleed, monster::on_hit's draws, and its death in the turret's act unit); Combat::fire_gun answers only the rounds fired, so Rust's zombie takes no Harm, draws nothing and still acts"]
     fn turret_shoots_zombie() {
         replay_layout("turret_shoots_zombie", Arrival::Recorded);
+    }
+
+    /// A light turret by day shoots a static zombie, whose defence
+    /// (ZAPBACK) a hit sets off at a chance of 100: the zombie reacts to
+    /// every round that hits it and rolls for its defence, but a round's
+    /// hit never sets the defence off from the zombie's reaction.
+    #[test]
+    fn turret_shoots_static_zombie() {
+        replay_layout("turret_shoots_static_zombie", Arrival::Recorded);
     }
 
     /// A laser turret next to the player at night: its gun needs the sun,

@@ -1621,6 +1621,42 @@ void foreign_ret( const char *port, const char *fn, const std::string &outputs )
 
 #define RA __builtin_return_address( 0 )
 
+// A monster's gun attack (#42): Combat fires every round of the burst inside
+// one `ranged::fire_gun` call, and a round that hits a monster runs that
+// monster's own rules there, in the round: the processing of an effect the
+// Harm put on it, its death (`check_dead_state`, creature.cpp:1244) and its
+// reaction to the hit (`monster::on_hit` from monster.cpp:2632, a call inside
+// monster.cpp that --wrap can't see). Each is recorded as a call back into
+// Monsters with `"after":"ranged::fire_gun"`: a replay serves its draws to
+// Monsters after the whole shot, in the order the rounds landed. What each
+// round did to the monster (the damage it dealt, the effects it put on) goes
+// on the round's `projectile_attack` ret (`harmed`), as Combat's answer.
+struct gun_shot_state {
+    // Inside a monster's recorded `ranged::fire_gun`.
+    bool firing = false;
+    // The monster `monster::deal_projectile_attack` runs for, in a round.
+    const monster *target = nullptr;
+    // Inside Combat's part of the hit (`Creature::deal_projectile_attack`),
+    // outside the monster's own calls.
+    bool combat_part = false;
+    // The monsters the round hit (a round can go through one into the
+    // next), each `[monster, dealt, [[effect, turns, intensity], ...]]`,
+    // and the effects put on the one it is hitting.
+    std::string harmed;
+    std::string effects;
+    // The monster's reaction to the hit is being recorded.
+    bool on_hit_open = false;
+};
+gun_shot_state shot;
+const char *const after_the_shot = ",\"after\":\"ranged::fire_gun\"";
+
+// Whether a call on `self` is the shot's target's own rule, inside Combat's
+// part of a round.
+bool targets_shot( const Creature *self )
+{
+    return shot.firing && shot.combat_part && self != nullptr && self == shot.target;
+}
+
 // -- the turn's structure: units ---------------------------------------------------
 
 extern "C" void __real__ZN7monster13process_itemsEv( monster * );
@@ -1661,6 +1697,19 @@ extern "C" void __wrap__ZN7monster3dieEP8Creature( monster *self, Creature *kill
         // A monster dies once: BN's die() returns at once for a monster
         // already dead (killed in a fight, die() is called again by the
         // attack's later checks and by the cleanup).
+        if( !( self->*get( monster_dead_tag() ) ) && targets_shot( self ) ) {
+            // Killed by a round of a monster's gun: its death is Monsters' own.
+            foreign_call( "Monsters", "monster::die", "\"monster\":" + identity_object( *self ) +
+                          after_the_shot, RA );
+            event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
+                   ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
+                   ",\"hp\":" + std::to_string( self->get_hp() ) );
+            shot.combat_part = false;
+            __real__ZN7monster3dieEP8Creature( self, killer );
+            shot.combat_part = true;
+            foreign_ret( "Monsters", "monster::die", "" );
+            return;
+        }
         if( !( self->*get( monster_dead_tag() ) ) ) {
             event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
                    ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
@@ -2258,6 +2307,28 @@ extern "C" std::vector<detached_ptr<item>> __wrap__ZN10item_group10items_fromERK
 
 // -- Ports: Combat (effects applied, as the Fields recorder wraps them) ----------------
 
+// An effect a round of a monster's gun puts on the monster it hit: Combat's
+// answer for the round (`projectile_attack`'s `harmed`), and its processing on
+// the monster (`monster::process_one_effect`, such as a bleed's
+// `one_in( 9 )`), Monsters' own, after the shot.
+template<typename Add>
+void shot_effect_added( Creature *self, const std::string &id, int turns, int intensity, void *ret_addr,
+                        Add add )
+{
+    if( !targets_shot( self ) ) {
+        add();
+        return;
+    }
+    shot.effects += std::string( shot.effects.empty() ? "" : "," ) + "[" + quote( id ) + "," +
+                    std::to_string( turns ) + "," + std::to_string( intensity ) + "]";
+    foreign_call( "Monsters", "monster::add_effect", "\"monster\":" + creature_ref( self ) + after_the_shot,
+                  ret_addr );
+    shot.combat_part = false;
+    add();
+    shot.combat_part = true;
+    foreign_ret( "Monsters", "monster::add_effect", "" );
+}
+
 using efftype_ref = const string_id<effect_type> &;
 using bp_ref = const string_id<body_part_type> &;
 
@@ -2269,7 +2340,9 @@ extern "C" void __wrap__ZN8Creature10add_effectERK6effectbb( Creature *self, con
                   quote( e.get_id().str() ) + ",\"dur\":" + std::to_string( to_turns<int>( e.get_duration() ) ) +
                   ",\"intensity\":" + std::to_string( e.get_intensity() ) + ",\"bp\":" + quote( e.get_bp().str() ),
                   RA );
-    __real__ZN8Creature10add_effectERK6effectbb( self, e, force, deferred );
+    shot_effect_added( self, e.get_id().str(), to_turns<int>( e.get_duration() ), e.get_intensity(), RA, [&] {
+        __real__ZN8Creature10add_effectERK6effectbb( self, e, force, deferred );
+    } );
     foreign_ret( "Combat", "Creature::add_effect", "" );
 }
 
@@ -2284,8 +2357,10 @@ __wrap__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0
     foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( id.str() ) + ",\"dur\":" + std::to_string( to_turns<int>( dur ) ) + ",\"intensity\":" +
                   std::to_string( intensity ) + ",\"bp\":" + quote( bp.str() ), RA );
-    __real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
-        self, id, dur, bp, intensity, force, deferred );
+    shot_effect_added( self, id.str(), to_turns<int>( dur ), intensity, RA, [&] {
+        __real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
+            self, id, dur, bp, intensity, force, deferred );
+    } );
     foreign_ret( "Combat", "Creature::add_effect", "" );
 }
 
@@ -2300,12 +2375,74 @@ __wrap__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_
 {
     foreign_call( "Combat", "projectile_attack", "\"from\":" + xyz( source ) + ",\"aim\":" + xyz( target ) +
                   ",\"origin\":" + creature_ref( origin ), RA );
+    // A projectile fired inside a round (a defence the round set off,
+    // ballistics.cpp:737) keeps the round's own hits.
+    std::string round_hits = std::move( shot.harmed );
+    shot.harmed.clear();
     dealt_projectile_attack r =
         __real__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb(
             proj, source, target, dispersion, origin, source_weapon, in_veh, first );
+    // A round of a monster's gun: each monster it hit, the damage it dealt
+    // (the hit points it took off) and the effects it put on, in order.
+    const std::string harm = shot.firing ? ",\"harmed\":[" + shot.harmed + "]" : "";
+    shot.harmed = std::move( round_hits );
     foreign_ret( "Combat", "projectile_attack", "\"end\":" + xyz( r.end_point ) + ",\"hit\":" +
-                 creature_ref( r.hit_critter ) );
+                 creature_ref( r.hit_critter ) + harm );
     return r;
+}
+
+// A round hitting a monster (`monster::deal_projectile_attack`, from
+// ballistics.cpp:622): Combat's part (`Creature::deal_projectile_attack`,
+// from monster.cpp:2628) deals the Harm; then the monster reacts to the hit
+// (`monster::on_hit`), Monsters' own, recorded from the end of Combat's part
+// to the end of the round.
+extern "C" void __real__ZN7monster22deal_projectile_attackEP8CreatureP4itemR23dealt_projectile_attackb(
+    monster *, Creature *, item *, dealt_projectile_attack &, bool );
+extern "C" void __wrap__ZN7monster22deal_projectile_attackEP8CreatureP4itemR23dealt_projectile_attackb(
+    monster *self, Creature *source, item *source_weapon, dealt_projectile_attack &attack, bool manual_retaliation )
+{
+    if( !shot.firing ) {
+        __real__ZN7monster22deal_projectile_attackEP8CreatureP4itemR23dealt_projectile_attackb( self, source,
+                source_weapon, attack, manual_retaliation );
+        return;
+    }
+    const monster *outer = shot.target;
+    shot.target = self;
+    __real__ZN7monster22deal_projectile_attackEP8CreatureP4itemR23dealt_projectile_attackb( self, source,
+            source_weapon, attack, manual_retaliation );
+    if( shot.on_hit_open ) {
+        shot.on_hit_open = false;
+        foreign_ret( "Monsters", "monster::on_hit", "\"hp\":" + std::to_string( self->get_hp() ) );
+    }
+    shot.target = outer;
+}
+
+extern "C" void __real__ZN8Creature22deal_projectile_attackEPS_P4itemR23dealt_projectile_attack( Creature *,
+        Creature *, item *, dealt_projectile_attack & );
+extern "C" void __wrap__ZN8Creature22deal_projectile_attackEPS_P4itemR23dealt_projectile_attack( Creature *self,
+        Creature *source, item *source_weapon, dealt_projectile_attack &attack )
+{
+    const bool round = shot.firing && self != nullptr && self == shot.target && !shot.combat_part;
+    shot.combat_part = round || shot.combat_part;
+    if( round ) {
+        shot.effects.clear();
+    }
+    __real__ZN8Creature22deal_projectile_attackEPS_P4itemR23dealt_projectile_attack( self, source, source_weapon,
+            attack );
+    if( !round ) {
+        return;
+    }
+    shot.combat_part = false;
+    if( attack.hit_critter != self ) {
+        return;
+    }
+    shot.harmed += std::string( shot.harmed.empty() ? "" : "," ) + "[" + creature_ref( self ) + "," +
+                   std::to_string( attack.dealt_dam.total_damage() ) + ",[" + shot.effects + "]]";
+    if( !shot.target->is_hallucination() ) {
+        foreign_call( "Monsters", "monster::on_hit", "\"monster\":" + creature_ref( self ) + ",\"source\":" +
+                      creature_ref( source ) + after_the_shot, RA );
+        shot.on_hit_open = true;
+    }
 }
 
 // -- Ports: Combat and the Reality bubble for the gun and leap actors (#42) ------------
@@ -2368,8 +2505,11 @@ extern "C" int __wrap__ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tr
                       ",\"ammo\":" + quote( gun.ammo_current().str() ) + ",\"charges\":" +
                       std::to_string( gun.ammo_remaining() ) + ",\"shooter\":" + shooter_json( who ), RA );
     }
+    const bool outer = shot.firing;
+    shot.firing = ours || outer;
     const int r = __real__ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEEi(
                       who, target, shots );
+    shot.firing = outer;
     if( ours ) {
         foreign_ret( "Combat", "ranged::fire_gun", "\"r\":" + std::to_string( r ) );
     }

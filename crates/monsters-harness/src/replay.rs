@@ -12,7 +12,7 @@ const SPECIES: &str = "species";
 const FACTION_ORDERS: [&str; 2] = ["plan_factions", "live_factions"];
 const NO_TRAP: &str = "tr_null";
 
-const ANSWERED_WITH_THE_DICE: [&str; 18] = [
+const ANSWERED_WITH_THE_DICE: [&str; 17] = [
     "map::creature_in_field",
     "map::emit_field",
     "map::bash",
@@ -26,7 +26,6 @@ const ANSWERED_WITH_THE_DICE: [&str; 18] = [
     "Creature::select_body_part",
     "Creature::deal_damage",
     "Character::on_hit",
-    "projectile_attack",
     "item::ammo_sufficient",
     "ranged::fire_gun",
     "Pathfinding::route",
