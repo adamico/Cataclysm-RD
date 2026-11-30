@@ -21,7 +21,8 @@
 //! - [`Combat`]: attacks a monster makes, and **Harm** it receives.
 //! - [`NpcSociety`]: factions, aggro, pets, bonding, riding and leashing.
 //! - [`Fields`]: the fields on a monster's tile, and the fields it emits.
-//! - [`WorldGeneration`]: the cities Hordes wander toward.
+//! - [`WorldGeneration`]: the cities Hordes wander toward, and the overmap
+//!   terrain they cross.
 //! - [`Scripting`]: the Lua hooks Content's scripts set on monsters and Hordes.
 //!
 //! Two are temporary seams onto Monsters' own code that is not ported yet,
@@ -37,7 +38,7 @@ use dice::Dice;
 
 use crate::content::{
     DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
-    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId,
+    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId, TerrainId,
 };
 use crate::creature::{CharacterId, Creature};
 use crate::monster::{Attitude, Effect};
@@ -227,7 +228,10 @@ pub trait Items {
     /// Leaves `corpse` on `tile`. Rolling the bionics inside it, from its
     /// monster type's harvest, is an Items rule, so the call takes the dice.
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
-    /// Drops a dead monster's death drops on `tile`, rolled from `group`.
+    /// Drops a dead monster's death drops on `tile`, rolled from `group`:
+    /// a monster type's death drops, or the weapon it fights with. Items
+    /// rolls the group, then keeps each item at its spawn rate, as BN's
+    /// options set it, so the call takes the dice.
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
     /// Leaves one item of `item_type` on `tile`, such as the bear trap a
     /// monster breaks free of.
@@ -427,16 +431,22 @@ pub trait Fields {
 /// A city, as far as a Horde wanders toward it.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct City {
-    /// Its centre, on the overmap.
+    /// Its centre: the north-west submap of its central overmap tile.
     pub centre: SubmapPosition,
     /// Its size, in overmap tiles.
     pub size: i32,
 }
 
-/// What World generation made of the world beyond the Reality bubble.
+/// What World generation made of the world beyond the Reality bubble, as
+/// far as Hordes cross it.
 pub trait WorldGeneration {
-    /// The city nearest to `from`, if there is one.
-    fn nearest_city(&self, from: SubmapPosition) -> Option<City>;
+    /// The cities on the overmap that `on` lies on, in the order World
+    /// generation keeps them: of two equally near, a Horde heads for the
+    /// first.
+    fn cities(&self, on: SubmapPosition) -> Vec<City>;
+    /// The overmap terrain of the overmap tile that `at` lies in: forests
+    /// and rivers slow a Horde down.
+    fn terrain(&self, at: SubmapPosition) -> TerrainId;
 }
 
 /// What a Horde's behaviour script chose: either may be left as it was.

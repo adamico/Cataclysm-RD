@@ -3,10 +3,10 @@ use std::collections::BTreeMap;
 use dice::Dice;
 
 use crate::attitude::{Toward, attitude};
+use crate::effects::{process_effects, speed_with};
 use crate::horde::Horde;
 use crate::monster::{Attitude, Monster};
-use crate::observables::Sound;
-use crate::ports::{Neighbours, RealityBubble, WorldGeneration};
+use crate::ports::{Neighbours, RealityBubble};
 use crate::position::{SubmapPosition, Tile, Turns};
 
 const TURNS_PER_TICK: i32 = 1;
@@ -19,13 +19,17 @@ const STALK: &str = "STALK";
 
 pub(crate) fn lifecycle(
     monster: &mut Monster,
+    turn: Turns,
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) {
-    for cooldown in &mut monster.cooldowns {
-        cooldown.turns_left = (cooldown.turns_left - TURNS_PER_TICK).max(0);
+    if !monster.is_dead() {
+        for cooldown in &mut monster.cooldowns {
+            cooldown.turns_left = (cooldown.turns_left - TURNS_PER_TICK).max(0);
+        }
+        let added_speed = process_effects(monster, turn, neighbours.light, dice);
+        monster.moves += speed_with(monster.facts.speed, added_speed);
     }
-    monster.moves += monster.facts.speed;
     fields_act_on(monster, neighbours, dice);
 }
 
@@ -94,20 +98,6 @@ pub(crate) fn free_spawn_tiles(
     _neighbours: &Neighbours<'_>,
 ) -> Vec<Tile> {
     Vec::new()
-}
-
-pub(crate) fn move_horde(
-    _horde: &mut Horde,
-    _world_generation: &dyn WorldGeneration,
-    _dice: &mut dyn Dice,
-) {
-}
-
-pub(crate) fn signal_hordes(
-    _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
-    _sound: &Sound,
-    _dice: &mut dyn Dice,
-) {
 }
 
 pub(crate) fn spawn_into_submap(

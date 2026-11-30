@@ -331,7 +331,8 @@ bool called_from( void *ret_addr, const char *function_prefix )
 // centred on them: bubble tile BUB0 + (x, y). Horde positions are submaps
 // from the player's submap.
 tripoint_bub_ms BUB0{ 66, 66, 0 };
-const point_abs_sm BUBBLE_ORIGIN{ 175, 175 };
+// The bubble's north-west submap; a layout's `origin` moves it.
+point_abs_sm BUBBLE_ORIGIN{ 175, 175 };
 
 struct layout {
     int clock = 3600;
@@ -363,6 +364,7 @@ struct layout {
         int turn;
         int x;
         int y;
+        int z = 0;
         int volume;
         std::string category;
         std::string description;
@@ -379,6 +381,9 @@ struct layout {
         std::vector<std::string> members;
     };
     std::vector<horde> hordes;
+    // Overmap terrain set on the overmap tile holding a submap from the
+    // player's (x, y: submaps).
+    std::vector<cell> omts;
     bool wander_spawns = false;
 };
 
@@ -459,7 +464,16 @@ layout read_layout( const std::string &path )
             L.mons.push_back( m );
         } else if( kw == "sound" ) {
             layout::sound s;
-            ss >> s.turn >> s.x >> s.y >> s.volume >> s.category;
+            ss >> s.turn >> s.x >> s.y;
+            // An optional z=<n> after the tile: the sound's level (default 0).
+            std::string volume;
+            ss >> volume;
+            if( volume.rfind( "z=", 0 ) == 0 ) {
+                s.z = std::stoi( volume.substr( 2 ) );
+                ss >> volume;
+            }
+            s.volume = std::stoi( volume );
+            ss >> s.category;
             std::getline( ss, s.description );
             s.description.erase( 0, s.description.find_first_not_of( ' ' ) );
             L.sounds.push_back( s );
@@ -483,6 +497,15 @@ layout read_layout( const std::string &path )
                 }
             }
             L.hordes.push_back( h );
+        } else if( kw == "omt" ) {
+            layout::cell c;
+            ss >> c.x >> c.y >> c.id;
+            L.omts.push_back( c );
+        } else if( kw == "origin" ) {
+            int x = 0;
+            int y = 0;
+            ss >> x >> y;
+            BUBBLE_ORIGIN = point_abs_sm( x, y );
         } else if( kw == "wander_spawns" ) {
             L.wander_spawns = true;
         } else {
@@ -666,6 +689,8 @@ void check_budget()
 // Horde's unit at the draw that opens a Horde's turn, told by its call site.
 struct horde_visit {
     std::string key;
+    overmap *om = nullptr;
+    tripoint_om_sm local;
 };
 struct horde_pass {
     bool active = false;
@@ -731,6 +756,12 @@ void horde_draw_hook( uintptr_t pc, const char *fn )
                 open_next_horde();
             }
             H.state = 'd';
+            // The move roll's chance comes from the overmap terrain under
+            // the Horde (World generation's), read just before it.
+            const horde_visit &v = H.visits[H.next - 1];
+            draw_recorder::mark( "call", "\"port\":\"WorldGeneration\",\"fn\":\"overmap::ter\",\"at\":" +
+                                 xyz( project_combine( v.om->pos(), v.local ) ) + ",\"r\":" +
+                                 quote( v.om->ter( project_to<coords::omt>( v.local ) ).id().str() ) );
         } else if( helper == "rng" && f.line == 3907 && H.state == 'd' ) {
             // the move roll's interest and speed draws
         } else {
@@ -1003,6 +1034,10 @@ void lay_out( const layout &L )
         overmap &om = buffer.get( project_to<coords::om>( at.xy() ) );
         ( om.*get( add_mon_group_tag() ) )( mg );
     }
+    for( const auto &c : L.omts ) {
+        const tripoint_abs_sm at = origin_sm + tripoint( c.x, c.y, 0 );
+        buffer.ter_set( project_to<coords::omt>( at ), oter_id( c.id ) );
+    }
     // Nothing but the layout's monsters: no spawn points left in the bubble's
     // submaps, at any level, and no monster from making the overmap.
     for( const tripoint_bub_sm &gp : ( m.*get( bubble_submaps_tag() ) )() ) {
@@ -1039,11 +1074,11 @@ void lay_out( const layout &L )
 // Places the layout's monsters, each in its own `placed` unit keyed by its
 // tile: BN's monster constructor draws each special attack's starting
 // cooldown there (`monster.cpp:387`), and the spawn hooks run. The layout's
-// own settings (hit points, friendliness, moves, effects) are the case's
-// setup, not BN's placing: they are set after it in an `outside` unit that
-// a replay doesn't serve (it starts from the monster as the turn-0 dump
-// shows it), and are no foreign call. Adding an effect processes it at once
-// (`monster::process_one_effect`), which draws.
+// own settings (hit points, friendliness, moves, effects) follow in the same
+// unit (#41), after a `layout` mark that names them: a replay places the
+// monster with them, and adding an effect processes it at once
+// (`monster::process_one_effect`), which draws. They are the case's setup,
+// not BN's placing, so no foreign call is recorded while they are set.
 void place_monsters( const layout &L )
 {
     for( const auto &mon : L.mons ) {
@@ -1051,7 +1086,6 @@ void place_monsters( const layout &L )
         note_species( mtype_id( mon.at.id ).obj() );
         open_unit( "\"placed\":" + xyz( at ) );
         monster *z = g->place_critter_at( mtype_id( mon.at.id ), at );
-        draw_recorder::leave_unit();
         if( z == nullptr ) {
             throw std::runtime_error( "cannot place " + mon.at.id );
         }
@@ -1060,9 +1094,22 @@ void place_monsters( const layout &L )
                   xyz( at ) );
         }
         if( !mon.hp && !mon.friendly && !mon.moves && mon.effects.empty() ) {
+            draw_recorder::leave_unit();
             continue;
         }
-        open_unit( "\"outside\":\"layout\",\"at\":" + xyz( at ) );
+        std::string settings = "\"hp\":" + std::to_string( mon.hp ? *mon.hp : z->get_hp() );
+        if( mon.friendly ) {
+            settings += ",\"friendly\":" + std::to_string( *mon.friendly );
+        }
+        if( mon.moves ) {
+            settings += ",\"moves\":" + std::to_string( *mon.moves );
+        }
+        std::string effects;
+        for( const auto &e : mon.effects ) {
+            effects += std::string( effects.empty() ? "" : "," ) + "[" + quote( e.id ) + "," +
+                       std::to_string( e.turns ) + "," + std::to_string( e.intensity ) + "]";
+        }
+        draw_recorder::mark( "layout", settings + ",\"effects\":[" + effects + "]" );
         T.observing = true;
         if( mon.hp ) {
             z->set_hp( *mon.hp );
@@ -1191,7 +1238,7 @@ void one_turn( const layout &L, bool record )
         }
         sound_event e;
         e.volume = static_cast<short>( s.volume );
-        e.origin = BUB0 + point( s.x, s.y );
+        e.origin = BUB0 + tripoint( s.x, s.y, s.z );
         e.category = sound_category( s.category );
         e.description = s.description;
         sounds::sound( e );
@@ -1280,7 +1327,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/3" );
+                                  "bn-monsters/5" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -1611,7 +1658,7 @@ extern "C" void __wrap__ZN7overmap11move_hordesEv( overmap *self )
         if( !mg.horde || mg.horde_behaviour == "nemesis" ) {
             continue;
         }
-        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"move\"" ) } );
+        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"move\"" ), self, entry.first } );
     }
     // Monsters joining a Horde join in the hash order of the despawned
     // monsters (an Arbitrary order, ADR 0007).
@@ -1671,7 +1718,8 @@ extern "C" void __wrap__ZN7overmap13signal_hordesERKN6coords11coord_pointI8tripo
         if( !mg.horde || mg.horde_behaviour == "nemesis" || sig_power < rl_dist( p, mg.abs_pos ) ) {
             continue;
         }
-        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"signal\",\"sound\":" + source ) } );
+        H.visits.push_back( { horde_key( *self, entry.first, indices.at( &mg ), "\"signal\",\"sound\":" + source ),
+                              self, entry.first } );
     }
     draw_recorder::mark( "signal", "\"at\":" + xyz( p ) + ",\"power\":" + std::to_string( sig_power ) + ",\"sound\":" +
                          source );
@@ -2139,6 +2187,55 @@ std::string dealt_json( const dealt_damage_instance &dealt )
     return "{" + out + "}";
 }
 
+// The Arbitrary orders a monster's lifecycle walks (ADR 0007, #41), recorded
+// in its lifecycle unit when its effects are processed: its effects, in the
+// hash order of BN's effects map (`monster::process_effects_internal`,
+// monster.cpp:3898), when it has two or more not removed; and its type's
+// regeneration modifiers, in the order of BN's std::map of them (interned id
+// order, monster.cpp:3910), when the type has two or more.
+using process_effects_fn = void ( * )( monster * );
+process_effects_fn real_process_effects_internal = nullptr;
+void note_lifecycle_orders( const monster &m )
+{
+    if( T.phase != turn_phase::lifecycle || T.lifecycle_current != &m ) {
+        fail( "a " + m.type->id.str() + "'s effects are processed outside its lifecycle unit: not a "
+              "recordable case" );
+    }
+    std::string effects;
+    std::set<std::string> seen;
+    for( const auto &by_type : m.get_effects() ) {
+        for( const auto &on : by_type.second ) {
+            if( on.second.is_removed() ) {
+                continue;
+            }
+            if( !seen.insert( by_type.first.str() ).second ) {
+                fail( "a " + m.type->id.str() + " has " + by_type.first.str() + " on two body parts: not a "
+                      "recordable case" );
+            }
+            effects += std::string( effects.empty() ? "" : "," ) + quote( by_type.first.str() );
+        }
+    }
+    if( seen.size() >= 2 ) {
+        draw_recorder::mark( "order", "\"what\":\"effects\",\"at\":" + xyz( m.abs_pos() ) + ",\"effects\":[" +
+                             effects + "]" );
+    }
+    if( m.type->regeneration_modifiers.size() >= 2 ) {
+        std::string modifiers;
+        for( const auto &modifier : m.type->regeneration_modifiers ) {
+            modifiers += std::string( modifiers.empty() ? "" : "," ) + quote( modifier.first.str() );
+        }
+        draw_recorder::mark( "order", "\"what\":\"regeneration_modifiers\",\"type\":" + quote( m.type->id.str() ) +
+                             ",\"effects\":[" + modifiers + "]" );
+    }
+}
+void wrap_process_effects_internal( monster *self )
+{
+    if( recording() ) {
+        note_lifecycle_orders( *self );
+    }
+    real_process_effects_internal( self );
+}
+
 int wrap_deal_melee_attack( Creature *self, Creature *source, int hitroll )
 {
     foreign_call( "Combat", "Creature::deal_melee_attack", "\"target\":" + creature_ref( self ) + ",\"source\":" +
@@ -2241,6 +2338,7 @@ extern "C" char _ZN8Creature11deal_damageEPS_6int_idI14body_part_typeERK15damage
 extern "C" char _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK15damage_instance[];
 extern "C" char _ZN9Character6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
 extern "C" char _ZN7monster6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
+extern "C" char _ZN7monster24process_effects_internalEv[];
 
 namespace
 {
@@ -2299,6 +2397,9 @@ void patch_vtables()
                    &wrap_monster_on_hit, real_monster_on_hit );
     // monster::die is virtual too: the cleanup (Creature_tracker) calls it
     // through the vtable, so its --wrap wrapper goes into the slot as well.
+    // Creature::process_effects calls it through the vtable.
+    patch_virtual( "monster::process_effects_internal", _ZN7monster24process_effects_internalEv,
+                   &wrap_process_effects_internal, real_process_effects_internal );
     die_fn real_die = nullptr;
     patch_virtual( "monster::die", reinterpret_cast<char *>( &__real__ZN7monster3dieEP8Creature ),
                    &__wrap__ZN7monster3dieEP8Creature, real_die );

@@ -7,14 +7,15 @@ use crate::content::FactionId;
 use crate::creature::Creature;
 use crate::hearing::Hearing;
 use crate::horde::Horde;
+use crate::horde_rules::{self, HordeStore, HordeWorld};
 use crate::monster::Monster;
+use crate::monster_group::MonsterGroups;
 use crate::observables::{
     Death, EffectIntensity, HordeObservable, MonsterMessage, MonsterObservable, Observables, Sound,
 };
-use crate::phases;
-use crate::ports::{Neighbours, RealityBubble, WorldGeneration};
+use crate::phases::{self, TurnOutput};
+use crate::ports::{Neighbours, RealityBubble, Scripting, WorldGeneration};
 use crate::position::{SubmapPosition, Tile, Turns};
-use crate::replay_unit::HordeUnit;
 use crate::rules;
 
 /// **Monsters**: every monster in the Reality bubble, in **Arrival order**,
@@ -26,7 +27,7 @@ use crate::rules;
 pub struct Monsters {
     in_bubble: Vec<Monster>,
     taken_back: BTreeMap<SubmapPosition, Vec<Monster>>,
-    hordes: BTreeMap<SubmapPosition, Vec<Horde>>,
+    hordes: HordeStore,
     deaths: Vec<Death>,
     messages: Vec<MonsterMessage>,
     sounds: Vec<Sound>,
@@ -49,9 +50,14 @@ impl Monsters {
     /// Arrival order, hears the sounds pushed in since the last turn, each
     /// hearing a replay unit `turn T tile (x,y,z) hear sound N` of its tile
     /// when the last turn began and the sound's place among them; then the
-    /// lifecycle of every monster, then the **Plan** of every monster from
-    /// one snapshot, run on `pool`, then each monster in Arrival order
-    /// applies its plan, decides and acts.
+    /// monsters left dead from before die for good, then the lifecycle of
+    /// every monster (its effects, regenerating, the fields on its tile),
+    /// then the **Plan** of every living monster from one snapshot, run on
+    /// `pool`, then each living monster in Arrival order applies its plan,
+    /// decides and acts until it has no moves left or is dead; then the
+    /// monsters that died in the turn die for good. Dying drops a monster's
+    /// death drops, sets off its death effects and runs Scripting's death
+    /// hook.
     pub fn take_turn<Pool: ThreadPool>(
         &mut self,
         turn: Turns,
@@ -76,29 +82,41 @@ impl Monsters {
             turn,
             neighbours,
             pool,
-            (&mut self.sounds, &mut self.sound_makers),
+            TurnOutput {
+                sounds: &mut self.sounds,
+                makers: &mut self.sound_makers,
+                deaths: &mut self.deaths,
+            },
             dice,
         );
     }
 
-    /// Moves every Horde, as every 2.5 minutes of game time. Each Horde's
-    /// move is one replay unit.
+    /// Moves the Hordes near the `player`, as every 2.5 minutes of game time
+    /// (ADR 0007): overmap by overmap, the nearest first, and on each by
+    /// position and then in the order they came. Each Horde's move is one
+    /// replay unit. A Horde loses a little interest each move; once it
+    /// reaches its target or loses interest, its behaviour script may choose
+    /// another, or else it wanders: toward the nearest city for a `city`
+    /// Horde, or anywhere close. It then steps a submap toward its target
+    /// when a roll on its interest and its group's average speed passes,
+    /// less often on a forest or a river. A Horde whose roll passes comes
+    /// last at its position, after the whole overmap has moved. A Horde that
+    /// has spawned all its monsters is gone after the move.
     pub fn move_hordes(
         &mut self,
         turn: Turns,
+        player: SubmapPosition,
+        groups: &MonsterGroups,
         world_generation: &dyn WorldGeneration,
+        scripting: &mut dyn Scripting,
         dice: &mut dyn Dice,
     ) {
-        for (&position, hordes) in &mut self.hordes {
-            for (index, horde) in hordes.iter_mut().enumerate() {
-                dice.begin_unit(&HordeUnit {
-                    turn,
-                    position,
-                    index,
-                });
-                rules::move_horde(horde, world_generation, dice);
-            }
-        }
+        let mut world = HordeWorld {
+            groups,
+            world_generation,
+            scripting,
+        };
+        horde_rules::move_hordes(&mut self.hordes, turn, player, &mut world, dice);
     }
 
     /// The Reality bubble loads `submap`: monsters taken back out of it, and
@@ -149,9 +167,20 @@ impl Monsters {
         self.heard.push(sound.clone());
     }
 
-    /// A loud `sound` reaches the Hordes.
-    pub fn signal_hordes(&mut self, sound: &Sound, dice: &mut dyn Dice) {
-        rules::signal_hordes(&mut self.hordes, sound, dice);
+    /// A loud sound, the turn's `sound`-th, reaches the Hordes within `power`
+    /// submaps of the submap `at`, in the order they move. Each Horde it
+    /// reaches is one replay unit, and may take up the sound: it heads for
+    /// it, or, already heading close to it, heads between the two and grows
+    /// keener.
+    pub fn signal_hordes(
+        &mut self,
+        turn: Turns,
+        sound: usize,
+        at: SubmapPosition,
+        power: i32,
+        dice: &mut dyn Dice,
+    ) {
+        horde_rules::signal_hordes(&mut self.hordes, turn, sound, at, power, dice);
     }
 
     /// The step taken once a day: refilling, reproduction, and dying Hordes shrinking.
@@ -177,6 +206,7 @@ impl Monsters {
             monsters: self
                 .in_bubble
                 .iter()
+                .filter(|monster| !monster.is_dead())
                 .map(|monster| observable_of(monster, neighbours))
                 .collect(),
             hordes: self
@@ -204,7 +234,7 @@ fn observable_of(monster: &Monster, neighbours: &Neighbours<'_>) -> MonsterObser
         effects: monster
             .effects
             .iter()
-            .filter(|effect| monster.facts.shows_effect(&effect.effect))
+            .filter(|effect| monster.shows(effect))
             .map(|effect| EffectIntensity {
                 effect: effect.effect.clone(),
                 intensity: effect.intensity,

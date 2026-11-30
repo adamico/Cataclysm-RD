@@ -4,14 +4,16 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/3` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/5` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
 //!    each replay unit's draws by its key, whatever order Rust begins the
 //!    units in, the species orders, and the recorded foreign calls.
 //! 3. Place the layout's monsters: for each of [`Case::placed`],
-//!    `Monster::of_type` with the replay dice (the `placed` unit), then
+//!    `Monster::of_type` with the replay dice (the `placed` unit), or
+//!    `Monster::of_type_with` and its [`Placed::settings`] when the layout
+//!    sets its hit points or effects, then
 //!    `Monsters::arrive`; [`ReplayDice::end_placing`].
 //! 4. A [`CaseNeighbours`] answers every Port from the case. Per recorded
 //!    turn: [`CaseNeighbours::begin_turn`], `Monsters::take_turn` with
@@ -24,6 +26,18 @@
 //!
 //! Monster types load from [`RECORDED_MONSTER_CONTENT`]; a layout with a
 //! type from another file adds the file there.
+//!
+//! A replay test of a Horde case drives the Hordes alone, from the case's
+//! Horde units (the case's monsters, if any, are left out):
+//!
+//! 1. [`layout_hordes`] are the layout's Hordes, each added with
+//!    `Monsters::add_horde` in order; [`monster_groups`] of
+//!    [`RECORDED_HORDE_CONTENT`] gives their groups' average speeds, and
+//!    [`CaseWorldGeneration`] the case's cities.
+//! 2. Per recorded turn, each of the turn's [`Case::horde_passes`]:
+//!    `Monsters::move_hordes` for a move, `Monsters::signal_hordes` for a
+//!    loud sound; then [`ReplayDice::end_turn`] and compare the Hordes of
+//!    [`Snapshot::of`] with the dump's.
 //!
 //! A mismatch panics, naming the unit's key, the draw's index and BN's call
 //! site: that is how a replay test fails.
@@ -49,21 +63,26 @@ mod answers;
 mod case;
 mod content;
 mod dump;
+mod layout;
 mod replay;
 mod stubs;
 mod unit_log;
 
 pub use answers::{
-    CaseCombat, CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble,
-    CaseSpecials,
+    CaseCombat, CaseFields, CaseItems, CaseLight, CaseNeighbours, CasePerception,
+    CaseRealityBubble, CaseSpecials, CaseWorldGeneration,
 };
 pub use case::{
-    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, Placed, RecordedCall,
-    RecordedHearing, RecordedHeeding, RecordedSound, RecordedTile, RecordedTrap, RecordedTurn,
-    RecordedUnit,
+    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, HordePass, LayoutSettings, Placed,
+    RecordedCall, RecordedHearing, RecordedHeeding, RecordedOrder, RecordedSignal, RecordedSound,
+    RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
 };
-pub use content::{RECORDED_MONSTER_CONTENT, content_dir, harness_dir, monster_types};
+pub use content::{
+    RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, content_dir, harness_dir, monster_groups,
+    monster_types,
+};
 pub use dump::{DUMP_FORMAT, HeardSound, SeenDeath, SeenHorde, SeenMonster, Snapshot};
+pub use layout::layout_hordes;
 pub use replay::{ReplayDice, answered_with_the_dice, foreign_call};
 pub use stubs::StubbedNeighbours;
 pub use unit_log::UnitLog;

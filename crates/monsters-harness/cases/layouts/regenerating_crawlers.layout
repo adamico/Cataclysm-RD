@@ -1,0 +1,11 @@
+# Hurt sludge crawlers, out of the player's sight, which regenerate 50 hit
+# points a turn, less while they burn or corrode: the type's two
+# regeneration modifiers apply in BN's Arbitrary order over them, and at a
+# fire of intensity 3 the rounding differs with the order (50 * 0.3 * 0.7
+# rounds to 11 one way, 10 the other).
+ter all t_dirt
+monster 55 0 mon_sludge_crawler hp=150 effect=onfire:14:3 effect=corroding:20:2
+monster -55 0 mon_sludge_crawler hp=200 effect=corroding:10:1 effect=onfire:20:3
+monster 0 55 mon_sludge_crawler hp=280 effect=onfire:6:2
+monster 0 -55 mon_sludge_crawler hp=290
+turns 12

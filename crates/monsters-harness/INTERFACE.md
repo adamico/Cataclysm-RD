@@ -9,6 +9,7 @@ crate monsters_harness
   mod answers (private)
     struct CaseCombat
     struct CaseFields
+    struct CaseItems
     struct CaseLight
     struct CaseNeighbours
       fn begin_turn
@@ -19,6 +20,8 @@ crate monsters_harness
     struct CaseRealityBubble
       fn of
     struct CaseSpecials
+    struct CaseWorldGeneration
+      fn of
   mod case (private)
     struct Area
     struct Case
@@ -31,12 +34,17 @@ crate monsters_harness
     struct Definition
     struct Draw
     enum Event
+    enum HordePass
+      fn turn
+    struct LayoutSettings
     struct Placed
     struct RecordedCall
       fn draws_inside
       fn input_tile
     struct RecordedHearing
     struct RecordedHeeding
+    struct RecordedOrder
+    struct RecordedSignal
     struct RecordedSound
     struct RecordedTile
     struct RecordedTrap
@@ -45,6 +53,7 @@ crate monsters_harness
   mod content (private)
     fn content_dir
     fn harness_dir
+    fn monster_groups
     fn monster_types
   mod dump (private)
     struct HeardSound
@@ -55,6 +64,8 @@ crate monsters_harness
       fn load_all
       fn of
       fn parse_all
+  mod layout (private)
+    fn layout_hordes
   mod replay (private)
     struct ReplayDice
       fn end_placing

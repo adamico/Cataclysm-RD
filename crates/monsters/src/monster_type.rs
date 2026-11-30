@@ -2,16 +2,23 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 
 use crate::content::{
-    DamageTypeId, DefenceId, EffectId, FactionId, MonsterTypeId, SpecialAttackId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, FactionId, ItemGroupId, MonsterTypeId,
+    SpecialAttackId,
 };
+use crate::effect_type::{EffectTypeJson, EffectTypes};
 use crate::faction::{FactionJson, MonsterFactions};
 
 const MONSTER: &str = "MONSTER";
 const SPECIES: &str = "SPECIES";
 const MONSTER_ATTACK: &str = "monster_attack";
 const EFFECT_TYPE: &str = "effect_type";
+const LIQUID: &str = "LIQUID";
+const NORMAL_DEATH: &str = "NORMAL";
+const INLINE_DEATH_DROPS: &str = "death drops";
+const INLINE_WEAPON_DROPS: &str = "weapon drops";
 const DEFAULT_VISION_DAY: i32 = 40;
 const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
@@ -97,10 +104,7 @@ pub struct MonsterType {
     pub(crate) size: Size,
     pub(crate) species: Vec<SpeciesFacts>,
     pub(crate) special_attacks: Vec<SpecialAttack>,
-    pub(crate) faction: FactionId,
     pub(crate) factions: Arc<MonsterFactions>,
-    pub(crate) shown_effects: Arc<BTreeSet<EffectId>>,
-    pub(crate) triggers: Triggers,
     pub(crate) aggro_character: bool,
     pub(crate) melee: MeleeFacts,
     pub(crate) tracking_distance: i32,
@@ -108,7 +112,27 @@ pub struct MonsterType {
     pub(crate) bash_skill: i32,
     pub(crate) defence: Option<(DefenceId, i32)>,
     pub(crate) attack_effects: Vec<AttackEffect>,
+    pub(crate) materials: Vec<String>,
+    pub(crate) liquid: bool,
+    pub(crate) fire_armour: i32,
+    pub(crate) regenerates: i32,
+    pub(crate) regenerates_in_dark: bool,
+    pub(crate) regeneration_modifiers: Vec<(EffectId, RegenerationModifier)>,
+    pub(crate) triggers: Triggers,
+    pub(crate) faction: FactionId,
+    pub(crate) death_drops: Vec<ItemGroupId>,
+    pub(crate) weapon_drops: Option<ItemGroupId>,
+    pub(crate) death_effects: Vec<DeathEffectId>,
+    pub(crate) effect_types: Arc<EffectTypes>,
 }
+
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub(crate) struct RegenerationModifier {
+    pub(crate) base: f32,
+    pub(crate) scaling: f32,
+}
+
+impl Eq for RegenerationModifier {}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Triggers {
@@ -185,10 +209,6 @@ pub(crate) struct SpeciesFacts {
 }
 
 impl MonsterType {
-    pub(crate) fn shows_effect(&self, effect: &EffectId) -> bool {
-        self.shown_effects.contains(effect)
-    }
-
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.flags.contains(flag)
     }
@@ -231,6 +251,10 @@ impl MonsterType {
     pub(crate) fn indistinct_footsteps() -> &'static str {
         INDISTINCT_FOOTSTEPS
     }
+
+    pub(crate) fn made_of(&self, material: &str) -> bool {
+        self.materials.iter().any(|made_of| made_of == material)
+    }
 }
 
 /// Every monster type **Content** defines, by id.
@@ -242,10 +266,12 @@ pub struct MonsterTypes {
 impl MonsterTypes {
     /// Loads the monster types from BN's JSON `documents`: their `MONSTER`
     /// objects, with the `SPECIES` and `monster_attack` objects they name,
-    /// the `MONSTER_FACTION` objects, and the effect types that say which
-    /// effects a monster's description shows (`show_in_info`; an effect no
-    /// document defines is not shown). Pass every document a monster type
-    /// copies from.
+    /// the `MONSTER_FACTION` objects, and the `effect_type` objects of the
+    /// effects a monster may have, which also say which effects a monster's
+    /// description shows (`show_in_info`). Pass every document a monster
+    /// type copies from, and the effects: a monster never gets an effect
+    /// whose type no document defines, as BN refuses an unknown effect, and
+    /// such an effect is not shown.
     ///
     /// # Errors
     ///
@@ -256,16 +282,12 @@ impl MonsterTypes {
         let species: Vec<SpeciesJson> = objects(documents, SPECIES)?;
         let attacks: Vec<AttackJson> = objects(documents, MONSTER_ATTACK)?;
         let factions: Vec<FactionJson> = objects(documents, MonsterFactions::type_name())?;
-        let effects: Vec<EffectTypeJson> = objects(documents, EFFECT_TYPE)?;
+        let effect_types = Arc::new(
+            EffectTypes::of_json(objects::<EffectTypeJson>(documents, EFFECT_TYPE)?)
+                .map_err(LoadError)?,
+        );
         let catalogue = Catalogue {
             factions: Arc::new(MonsterFactions::of_json(&factions)),
-            shown_effects: Arc::new(
-                effects
-                    .into_iter()
-                    .filter(|effect| effect.show_in_info)
-                    .map(|effect| EffectId(effect.id))
-                    .collect(),
-            ),
             templates: monsters
                 .iter()
                 .filter_map(|monster| {
@@ -287,7 +309,8 @@ impl MonsterTypes {
         };
         let mut by_id = HashMap::new();
         for id in monsters.iter().filter_map(|monster| monster.id.as_ref()) {
-            let monster_type = catalogue.finish(id, &catalogue.resolve(id)?);
+            let mut monster_type = catalogue.finish(id, &catalogue.resolve(id)?);
+            monster_type.effect_types = Arc::clone(&effect_types);
             by_id.insert(monster_type.id.clone(), monster_type);
         }
         Ok(Self { by_id })
@@ -497,6 +520,12 @@ struct ListsJson {
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
     special_attacks: Option<Vec<SpecialAttackJson>>,
+    regeneration_modifiers: Option<Vec<RegenerationModifierJson>>,
+    death_drops: Option<DropsJson>,
+    anger_triggers: Option<OneOrMany>,
+    fear_triggers: Option<OneOrMany>,
+    placate_triggers: Option<OneOrMany>,
+    death_function: Option<OneOrMany>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -504,6 +533,43 @@ struct DeletedListsJson {
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
     special_attacks: Option<OneOrMany>,
+    regeneration_modifiers: Option<OneOrMany>,
+    anger_triggers: Option<OneOrMany>,
+    fear_triggers: Option<OneOrMany>,
+    placate_triggers: Option<OneOrMany>,
+    death_function: Option<OneOrMany>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct RegenerationModifierJson {
+    effect: String,
+    base_mod: Option<f32>,
+    scaling_mod: Option<f32>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum DropsJson {
+    Named(String),
+    Inline(IgnoredAny),
+}
+
+impl DropsJson {
+    fn group(&self, owner: &str, what: &str) -> ItemGroupId {
+        match self {
+            Self::Named(name) => ItemGroupId(name.clone()),
+            Self::Inline(_) => ItemGroupId(format!("{owner} {what}")),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct OnDeathJson {
+    death_function: Option<OneOrMany>,
+    #[serde(rename = "spawn_mon")]
+    spawned_monster: Option<String>,
+    #[serde(rename = "spawn_mon_near")]
+    spawned_monsters_near: Option<IgnoredAny>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -527,10 +593,6 @@ struct MonsterJson {
     attack_cost: Option<i32>,
     tracking_distance: Option<i32>,
     bash_skill: Option<i32>,
-    default_faction: Option<String>,
-    anger_triggers: Option<OneOrMany>,
-    fear_triggers: Option<OneOrMany>,
-    placate_triggers: Option<OneOrMany>,
     aggro_character: Option<bool>,
     reproduction: Option<ReproductionJson>,
     special_when_hit: Option<(String, i32)>,
@@ -539,6 +601,20 @@ struct MonsterJson {
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
     special_attacks: Option<Vec<SpecialAttackJson>>,
+    material: Option<OneOrMany>,
+    phase: Option<String>,
+    armor_fire: Option<f64>,
+    regenerates: Option<i32>,
+    regenerates_in_dark: Option<bool>,
+    regeneration_modifiers: Option<Vec<RegenerationModifierJson>>,
+    anger_triggers: Option<OneOrMany>,
+    fear_triggers: Option<OneOrMany>,
+    placate_triggers: Option<OneOrMany>,
+    default_faction: Option<String>,
+    death_drops: Option<DropsJson>,
+    monster_weapon: Option<DropsJson>,
+    death_function: Option<OneOrMany>,
+    on_death: Option<OnDeathJson>,
     relative: Option<NumbersJson>,
     proportional: Option<NumbersJson>,
     extend: Option<ListsJson>,
@@ -546,6 +622,10 @@ struct MonsterJson {
 }
 
 #[derive(Clone, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags of a monster type's JSON, each its own setting"
+)]
 struct Resolved {
     hit_points: i32,
     speed: i32,
@@ -570,6 +650,16 @@ struct Resolved {
     flags: BTreeSet<String>,
     species: BTreeSet<String>,
     special_attacks: BTreeMap<String, SpecialAttack>,
+    materials: Vec<String>,
+    liquid: bool,
+    fire_armour: f64,
+    regenerates: i32,
+    regenerates_in_dark: bool,
+    regeneration_modifiers: BTreeMap<String, RegenerationModifier>,
+    death_drops: Vec<ItemGroupId>,
+    weapon_drops: Option<ItemGroupId>,
+    death_effects: Vec<String>,
+    spawns_on_death: bool,
 }
 
 impl Default for Resolved {
@@ -598,20 +688,22 @@ impl Default for Resolved {
             flags: BTreeSet::new(),
             species: BTreeSet::new(),
             special_attacks: BTreeMap::new(),
+            materials: Vec::new(),
+            liquid: false,
+            fire_armour: 0.0,
+            regenerates: 0,
+            regenerates_in_dark: false,
+            regeneration_modifiers: BTreeMap::new(),
+            death_drops: Vec::new(),
+            weapon_drops: None,
+            death_effects: Vec::new(),
+            spawns_on_death: false,
         }
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
-struct EffectTypeJson {
-    id: String,
-    #[serde(default)]
-    show_in_info: bool,
-}
-
 struct Catalogue<'json> {
     factions: Arc<MonsterFactions>,
-    shown_effects: Arc<BTreeSet<EffectId>>,
     templates: HashMap<String, &'json MonsterJson>,
     species: HashMap<String, SpeciesJson>,
     attacks: HashMap<String, AttackJson>,
@@ -649,67 +741,7 @@ impl<'json> Catalogue<'json> {
         if let Some(volume) = &object.volume {
             resolved.volume_millilitres = millilitres(volume)?;
         }
-        let relative = object.relative.clone().unwrap_or_default();
-        let proportional = object.proportional.clone().unwrap_or_default();
-        let numbers = [
-            (
-                &mut resolved.hit_points,
-                object.hp,
-                relative.hp,
-                proportional.hp,
-            ),
-            (
-                &mut resolved.speed,
-                object.speed,
-                relative.speed,
-                proportional.speed,
-            ),
-            (
-                &mut resolved.aggression,
-                object.aggression,
-                relative.aggression,
-                proportional.aggression,
-            ),
-            (
-                &mut resolved.morale,
-                object.morale,
-                relative.morale,
-                proportional.morale,
-            ),
-            (
-                &mut resolved.vision_day,
-                object.vision_day,
-                relative.vision_day,
-                proportional.vision_day,
-            ),
-            (
-                &mut resolved.vision_night,
-                object.vision_night,
-                relative.vision_night,
-                proportional.vision_night,
-            ),
-            (
-                &mut resolved.melee_skill,
-                object.melee_skill,
-                relative.melee_skill,
-                proportional.melee_skill,
-            ),
-            (
-                &mut resolved.melee_dice,
-                object.melee_dice,
-                relative.melee_dice,
-                proportional.melee_dice,
-            ),
-            (
-                &mut resolved.melee_sides,
-                object.melee_dice_sides,
-                relative.melee_dice_sides,
-                proportional.melee_dice_sides,
-            ),
-        ];
-        for (value, assigned, added, scaled) in numbers {
-            *value = assign(*value, assigned, added, scaled);
-        }
+        apply_numbers(object, resolved);
         apply_behaviour(object, resolved);
         if let Some(flags) = &object.flags {
             resolved.flags = flags.names().into_iter().collect();
@@ -732,7 +764,15 @@ impl<'json> Catalogue<'json> {
                 self.add_attacks(attacks, &mut resolved.special_attacks)?;
             }
         }
+        self.apply_dying(object, resolved);
         if let Some(delete) = &object.delete {
+            for modifier in delete
+                .regeneration_modifiers
+                .iter()
+                .flat_map(OneOrMany::names)
+            {
+                resolved.regeneration_modifiers.remove(&modifier);
+            }
             for flag in delete.flags.iter().flat_map(OneOrMany::names) {
                 resolved.flags.remove(&flag);
             }
@@ -744,6 +784,105 @@ impl<'json> Catalogue<'json> {
             }
         }
         Ok(())
+    }
+
+    #[expect(
+        clippy::unused_self,
+        reason = "applied with the other parts of an object, from the same catalogue"
+    )]
+    fn apply_dying(&self, object: &MonsterJson, resolved: &mut Resolved) {
+        let owner = object
+            .id
+            .as_deref()
+            .or(object.abstract_id.as_deref())
+            .unwrap_or_default();
+        if let Some(materials) = &object.material {
+            resolved.materials = materials.names();
+        }
+        if let Some(phase) = &object.phase {
+            resolved.liquid = phase == LIQUID;
+        }
+        if let Some(fire_armour) = object.armor_fire {
+            resolved.fire_armour = fire_armour;
+        }
+        if let Some(faction) = &object.default_faction {
+            resolved.faction.clone_from(faction);
+        }
+        if let Some(regenerates) = object.regenerates {
+            resolved.regenerates = regenerates;
+        }
+        if let Some(in_dark) = object.regenerates_in_dark {
+            resolved.regenerates_in_dark = in_dark;
+        }
+        let extend = object.extend.clone().unwrap_or_default();
+        let delete = object.delete.clone().unwrap_or_default();
+        let triggers = [
+            (
+                &object.anger_triggers,
+                &extend.anger_triggers,
+                &delete.anger_triggers,
+                &mut resolved.triggers.anger,
+            ),
+            (
+                &object.fear_triggers,
+                &extend.fear_triggers,
+                &delete.fear_triggers,
+                &mut resolved.triggers.fear,
+            ),
+            (
+                &object.placate_triggers,
+                &extend.placate_triggers,
+                &delete.placate_triggers,
+                &mut resolved.triggers.placate,
+            ),
+        ];
+        for (given, extended, deleted, triggers) in triggers {
+            if let Some(given) = given {
+                *triggers = given.names().into_iter().collect();
+            }
+            triggers.extend(extended.iter().flat_map(OneOrMany::names));
+            for trigger in deleted.iter().flat_map(OneOrMany::names) {
+                triggers.remove(&trigger);
+            }
+        }
+        if let Some(modifiers) = &object.regeneration_modifiers {
+            resolved.regeneration_modifiers.clear();
+            add_regeneration_modifiers(modifiers, &mut resolved.regeneration_modifiers);
+        } else if let Some(modifiers) = &extend.regeneration_modifiers {
+            add_regeneration_modifiers(modifiers, &mut resolved.regeneration_modifiers);
+        }
+        if let Some(weapon) = &object.monster_weapon {
+            resolved.weapon_drops = Some(weapon.group(owner, INLINE_WEAPON_DROPS));
+        }
+        if let Some(drops) = &object.death_drops {
+            resolved.death_drops = vec![drops.group(owner, INLINE_DEATH_DROPS)];
+        }
+        if let Some(drops) = &extend.death_drops {
+            resolved
+                .death_drops
+                .push(drops.group(owner, INLINE_DEATH_DROPS));
+        }
+        let death_functions = match &object.on_death {
+            Some(on_death) => {
+                if on_death.spawned_monster.is_some() || on_death.spawned_monsters_near.is_some() {
+                    resolved.spawns_on_death = true;
+                }
+                on_death.death_function.as_ref()
+            }
+            None => object.death_function.as_ref(),
+        };
+        if let Some(death_functions) = death_functions {
+            resolved.death_effects = death_functions.names();
+        }
+        resolved
+            .death_effects
+            .extend(extend.death_function.iter().flat_map(OneOrMany::names));
+        for deleted in delete.death_function.iter().flat_map(OneOrMany::names) {
+            resolved.death_effects.retain(|effect| *effect != deleted);
+        }
+        if resolved.death_effects.is_empty() && !resolved.spawns_on_death {
+            resolved.death_effects = vec![NORMAL_DEATH.to_owned()];
+        }
     }
 
     fn add_attacks(
@@ -821,7 +960,6 @@ impl<'json> Catalogue<'json> {
         MonsterType {
             faction: FactionId(resolved.faction.clone()),
             factions: Arc::clone(&self.factions),
-            shown_effects: Arc::clone(&self.shown_effects),
             triggers,
             aggro_character: resolved.aggro_character,
             melee: MeleeFacts {
@@ -849,6 +987,24 @@ impl<'json> Catalogue<'json> {
             size: Size::of_volume(resolved.volume_millilitres),
             species: species_facts,
             special_attacks: resolved.special_attacks.values().cloned().collect(),
+            materials: resolved.materials.clone(),
+            liquid: resolved.liquid,
+            fire_armour: fire_armour(resolved.fire_armour),
+            regenerates: resolved.regenerates,
+            regenerates_in_dark: resolved.regenerates_in_dark,
+            regeneration_modifiers: resolved
+                .regeneration_modifiers
+                .iter()
+                .map(|(effect, modifier)| (EffectId(effect.clone()), *modifier))
+                .collect(),
+            death_drops: resolved.death_drops.clone(),
+            weapon_drops: resolved.weapon_drops.clone(),
+            death_effects: resolved
+                .death_effects
+                .iter()
+                .map(|effect| DeathEffectId(effect.clone()))
+                .collect(),
+            effect_types: Arc::default(),
         }
     }
 }
@@ -857,6 +1013,70 @@ impl AttackJson {
     fn melee(&self) -> Option<MeleeAttack> {
         self.melee
             .attack(self.attack_type.as_deref().unwrap_or(MONSTER_ATTACK))
+    }
+}
+
+fn apply_numbers(object: &MonsterJson, resolved: &mut Resolved) {
+    let relative = object.relative.clone().unwrap_or_default();
+    let proportional = object.proportional.clone().unwrap_or_default();
+    let numbers = [
+        (
+            &mut resolved.hit_points,
+            object.hp,
+            relative.hp,
+            proportional.hp,
+        ),
+        (
+            &mut resolved.speed,
+            object.speed,
+            relative.speed,
+            proportional.speed,
+        ),
+        (
+            &mut resolved.aggression,
+            object.aggression,
+            relative.aggression,
+            proportional.aggression,
+        ),
+        (
+            &mut resolved.morale,
+            object.morale,
+            relative.morale,
+            proportional.morale,
+        ),
+        (
+            &mut resolved.vision_day,
+            object.vision_day,
+            relative.vision_day,
+            proportional.vision_day,
+        ),
+        (
+            &mut resolved.vision_night,
+            object.vision_night,
+            relative.vision_night,
+            proportional.vision_night,
+        ),
+        (
+            &mut resolved.melee_skill,
+            object.melee_skill,
+            relative.melee_skill,
+            proportional.melee_skill,
+        ),
+        (
+            &mut resolved.melee_dice,
+            object.melee_dice,
+            relative.melee_dice,
+            proportional.melee_dice,
+        ),
+        (
+            &mut resolved.melee_sides,
+            object.melee_dice_sides,
+            relative.melee_dice_sides,
+            proportional.melee_dice_sides,
+        ),
+    ];
+    for (value, assigned, added, scaled) in numbers {
+        *value = assign(*value, assigned, added, scaled);
     }
 }
 
@@ -876,18 +1096,6 @@ fn apply_behaviour(object: &MonsterJson, resolved: &mut Resolved) {
     }
     if let Some(cut_bonus) = object.melee_cut {
         add_cut_bonus(&mut resolved.melee_damage, cut_bonus);
-    }
-    if let Some(faction) = &object.default_faction {
-        resolved.faction.clone_from(faction);
-    }
-    for (triggers, into) in [
-        (&object.anger_triggers, &mut resolved.triggers.anger),
-        (&object.fear_triggers, &mut resolved.triggers.fear),
-        (&object.placate_triggers, &mut resolved.triggers.placate),
-    ] {
-        if let Some(triggers) = triggers {
-            *into = triggers.names().into_iter().collect();
-        }
     }
     if let Some(aggro_character) = object.aggro_character {
         resolved.aggro_character = aggro_character;
@@ -946,6 +1154,29 @@ fn bash_skill_of(resolved: &Resolved, flags: &BTreeSet<String>) -> i32 {
     } else {
         0
     }
+}
+
+fn add_regeneration_modifiers(
+    modifiers: &[RegenerationModifierJson],
+    into: &mut BTreeMap<String, RegenerationModifier>,
+) {
+    for modifier in modifiers {
+        into.insert(
+            modifier.effect.clone(),
+            RegenerationModifier {
+                base: modifier.base_mod.unwrap_or(0.0),
+                scaling: modifier.scaling_mod.unwrap_or(0.0),
+            },
+        );
+    }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "BN reads a monster's armour against heat as an int"
+)]
+fn fire_armour(armour: f64) -> i32 {
+    (armour as i32).max(0)
 }
 
 fn millilitres(volume: &str) -> Result<i64, LoadError> {

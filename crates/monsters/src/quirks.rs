@@ -1,5 +1,8 @@
+use dice::Dice;
+
 use crate::content::FactionId;
 use crate::faction::player_faction;
+use crate::horde::Horde;
 use crate::monster::Monster;
 
 pub(crate) struct DoubledCubThreat;
@@ -18,4 +21,18 @@ impl PetsRegroupedOnReplan {
             player_faction()
         }
     }
+}
+
+pub(crate) fn wander_argument_order(dice: &mut dyn Dice, spread: i32) -> (i32, i32) {
+    let east = dice.rng(-spread, spread);
+    let south = dice.rng(-spread, spread);
+    (east, south)
+}
+
+pub(crate) const fn reroll_reinserts(move_roll_passed: bool) -> bool {
+    move_roll_passed
+}
+
+pub(crate) fn empty_horde_lingers_until_cleanup(hordes: &mut Vec<Horde>) {
+    hordes.retain(|horde| !horde.is_empty());
 }

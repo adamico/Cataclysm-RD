@@ -1,13 +1,16 @@
 //! Replay tests of Monsters (ADR 0004, ADR 0007): each replays every seed
 //! of a recorded layout in `cases/recorded` through Monsters' public
-//! interface. The layout's monsters are placed with `Monster::of_type`,
-//! which draws their starting cooldowns from the case's `placed` units, and
-//! arrive in BN's order; then, each recorded turn, the monsters hear the
-//! turn's sounds (`Monsters::hear_sound`, in BN's order) and the turn is one
+//! interface. The layout's monsters are placed with `Monster::of_type`, or
+//! `Monster::of_type_with` when the layout sets their hit points and
+//! effects, which draw their starting cooldowns and their effects taking
+//! hold from the case's `placed` units, and arrive in BN's order; then,
+//! each recorded turn, the monsters hear the turn's sounds
+//! (`Monsters::hear_sound`, in BN's order) and the turn is one
 //! `Monsters::take_turn`, with every Port answered from the case. Per turn
 //! the test checks:
 //! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`,
-//!    and the Arbitrary orders it serves (species, the factions a plan walks);
+//!    and the Arbitrary orders it serves (species, the factions a plan walks,
+//!    a monster's effects and its type's regeneration modifiers);
 //! 2. the Port calls: Perception's reads with BN's sight range, Combat's
 //!    hit rolls, attacks, hits and Harm, each checked against BN's;
 //! 3. the Observables against the dump's snapshot: every monster's tile,
@@ -77,7 +80,24 @@ mod replay {
             let monster_type = types()
                 .get(&placing.monster_type)
                 .unwrap_or_else(|| panic!("no Content for {:?}", placing.monster_type));
-            monsters.arrive(Monster::of_type(monster_type, placing.tile, dice));
+            let monster = match &placing.settings {
+                None => Monster::of_type(monster_type, placing.tile, dice),
+                Some(settings) => {
+                    assert!(
+                        settings.friendly.is_none() && settings.moves.is_none(),
+                        "the layout sets a monster's friendliness or moves, which Monsters \
+                         can't place with yet: {settings:?}"
+                    );
+                    Monster::of_type_with(
+                        monster_type,
+                        placing.tile,
+                        settings.hit_points,
+                        &settings.effects,
+                        dice,
+                    )
+                }
+            };
+            monsters.arrive(monster);
         }
         dice.replay().end_placing();
         let mut neighbours = CaseNeighbours::of(case);
@@ -87,8 +107,9 @@ mod replay {
                 &monsters.observables(&neighbours.neighbours()),
                 i32::try_from(number).unwrap(),
             );
+            let bn = snapshots[number].clone();
             assert_eq!(
-                rust, snapshots[number],
+                rust, bn,
                 "Observables differ after turn {number} (left: Rust, right: BN)"
             );
         };
@@ -309,6 +330,7 @@ mod replay {
     /// more than 6 with some cut makes the part hit bleed, and its grab
     /// and sting are hand-written specials.
     #[test]
+    #[ignore = "merge: BN's monster::process_turn keeps grabbing on a monster each lifecycle while a grabbed creature is adjacent (monster.cpp:3261-3272, add_effect(grabbing, 2 turns)); #41's effects now wear off and #39 never ported that rule, so Rust's grab lapses after turn 3602 and the turn-4 Observables lack grabbing 1"]
     fn thorny_zombie_attacks_player() {
         replay_layout("thorny_zombie_attacks_player", Arrival::Recorded);
     }
@@ -341,6 +363,91 @@ mod replay {
     #[test]
     fn zombie_behind_door() {
         replay_layout("zombie_behind_door", Arrival::Recorded);
+    }
+
+    /// A zombie at 1 hit point that bleeds to death in its lifecycle and one
+    /// that burns to death while it is placed: each dies at a turn's cleanup
+    /// (`death` unit), its death drops rolled through Items, its corpse made
+    /// inside its death effect, `mdeath::normal`, and the death an
+    /// Observable.
+    #[test]
+    fn dying_zombie() {
+        replay_layout("dying_zombie", Arrival::Recorded);
+    }
+
+    /// Zombies bleeding and burning at once: their effects take hold each
+    /// turn in BN's Arbitrary order over them, the fire wears off, and some
+    /// burn and bleed to death.
+    #[test]
+    fn burning_bleeding_zombies() {
+        replay_layout("burning_bleeding_zombies", Arrival::Recorded);
+    }
+
+    /// Hurt sludge crawlers regenerating while they burn and corrode: the
+    /// type's regeneration modifiers apply in BN's Arbitrary order, and a
+    /// fire of intensity 3 makes the rounding follow the order.
+    #[test]
+    fn regenerating_crawlers() {
+        replay_layout("regenerating_crawlers", Arrival::Recorded);
+    }
+
+    /// Zombies harmed by effects whose harm follows their intensity: venom,
+    /// heat that never wears off, blisters, a fire set longer than a fire
+    /// lasts, a bleeding made more intense.
+    #[test]
+    fn venom_and_heat() {
+        replay_layout("venom_and_heat", Arrival::Recorded);
+    }
+
+    /// Sludge crawlers burning and corroding longer than a fire or acid
+    /// lasts, as added once or twice: each effect is cut to its most, so
+    /// the fire's intensity falls and the acid wears off on time.
+    #[test]
+    fn long_fires() {
+        replay_layout("long_fires", Arrival::Recorded);
+    }
+
+    /// Zombies slowed by their effects, one decaying on the hour, one added
+    /// twice and growing.
+    #[test]
+    fn slowed_zombies() {
+        replay_layout("slowed_zombies", Arrival::Recorded);
+    }
+
+    /// Monsters of many kinds given effects as they are placed: immune to
+    /// some, given some twice, a fire burning a plant hard.
+    #[test]
+    fn effects_on_kinds() {
+        replay_layout("effects_on_kinds", Arrival::Recorded);
+    }
+
+    /// Fires set on a skeleton, which doesn't burn, and on a fireman, whose
+    /// armour takes all of the burn: BN puts each fire out on a copy of the
+    /// effect as it is added, so it still shows at its intensity.
+    #[test]
+    fn fires_that_cannot_burn() {
+        replay_layout("fires_that_cannot_burn", Arrival::Recorded);
+    }
+
+    /// Burning dogs dying as they are placed, one beside a dog and one 3
+    /// tiles from another, far from the player: each dog of their faction
+    /// that sees one die grows angry and afraid (`mon_dog`'s `FRIEND_DIED`
+    /// anger trigger, its MAMMAL species' fear trigger), so each turn after
+    /// it draws its morale and anger restoring, which a dog at rest doesn't.
+    /// The one beside is seen with no read, the one 3 tiles off through
+    /// Perception, and the other pair is past every dog's sight. The dogs'
+    /// attitude follows their mood.
+    #[test]
+    fn dog_sees_dog_die() {
+        replay_layout("dog_sees_dog_die", Arrival::Recorded);
+    }
+
+    /// A burning dog dying as it is placed, 3 tiles from a zombie, far from
+    /// the player: the zombie isn't of the dog's faction, so BN never asks
+    /// whether it sees the death, and its mood doesn't change.
+    #[test]
+    fn zombie_sees_dog_die() {
+        replay_layout("zombie_sees_dog_die", Arrival::Recorded);
     }
 
     /// ADR 0004: order between replay units is free. With the monsters

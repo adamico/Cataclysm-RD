@@ -3,12 +3,14 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Armour, Combat, FieldOutcome, Fields, HandWrittenSpecials, Harm, HarmOutcome, Light, MapFlag,
-    Neighbours, Perception, RealityBubble, Scent, TrapFacts, TrapOutcome,
+    Armour, City, Combat, Corpse, FieldOutcome, Fields, HandWrittenSpecials, Harm, HarmOutcome,
+    Items, Light, MapFlag, Neighbours, Perception, RealityBubble, Scent, TrapFacts, TrapOutcome,
+    WorldGeneration,
 };
 use monsters::{
     CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId, EmitId,
-    ItemTypeId, MonsterTypeId, ScentTypeId, Sound, SpecialAttackId, SubmapPosition, Tile, Turns,
+    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, Sound, SpecialAttackId, SubmapPosition,
+    TerrainId, Tile, Turns,
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_items_stub::StubItems;
@@ -18,9 +20,10 @@ use monsters_scripting_stub::StubScripting;
 use monsters_world_generation_stub::StubWorldGeneration;
 use serde_json::Value;
 
-use crate::case::{Case, Definition, RecordedCall};
+use crate::case::{Case, Definition, Event, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, RecordedCall};
 
 const NO_FURNITURE: &str = "f_null";
+const TERRAIN_READ: &str = "overmap::ter";
 
 fn flag_name(flag: MapFlag) -> &'static str {
     match flag {
@@ -547,6 +550,65 @@ impl Fields for CaseFields {
     }
 }
 
+const SPAWN_RATE_LEAST: f64 = 0.0;
+const SPAWN_RATE_MOST: f64 = 1.0;
+
+/// Items, answered from the case through [`Dice::foreign`]:
+///
+/// - death drops: BN's recorded call rolling the item group, which must be
+///   the group Rust names, then the spawn-rate filter's one `rng_float(0, 1)`
+///   for each item the group gave (`ret`'s `items`), which Items draws;
+/// - a corpse: BN's recorded corpse call. BN makes the corpse inside the
+///   normal death effect, so in the recorded cases it is answered with that
+///   hand-written special, and Monsters doesn't call this;
+/// - an item left on a tile: no call is recorded.
+///
+/// Every call is also kept, in order.
+#[derive(Clone, Debug, Default)]
+pub struct CaseItems {
+    /// The items calls, in order, as the stub keeps them.
+    pub calls: StubItems,
+}
+
+impl Items for CaseItems {
+    fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice) {
+        self.calls.leave_corpse(tile, corpse, dice);
+        dice.foreign("item::make_corpse");
+    }
+
+    fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice) {
+        self.calls.drop_death_drops(tile, group, dice);
+        let Some(call) = dice.foreign("item_group::items_from") else {
+            return;
+        };
+        let named = |key: &str| {
+            call.string_arguments
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, value)| value.as_str())
+        };
+        assert!(
+            named("group") == Some(group.0.as_str()),
+            "replay mismatch in {}: Rust dropped the death drops of {:?}, BN of {:?}",
+            site_of(&call),
+            group.0,
+            named("group")
+        );
+        let items = call
+            .string_arguments
+            .iter()
+            .filter(|(name, _)| name.starts_with("items."))
+            .count();
+        for _ in 0..items {
+            dice.rng_float(SPAWN_RATE_LEAST, SPAWN_RATE_MOST);
+        }
+    }
+
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+        self.calls.spawn_item(tile, item_type);
+    }
+}
+
 fn special_name(family: &str, id: &str) -> String {
     format!("{family}::{}", id.to_lowercase())
 }
@@ -950,19 +1012,97 @@ impl Combat for CaseCombat {
     }
 }
 
+/// World generation as the case records it: the cities of each overmap
+/// near the player (`city` marks), in World generation's order, and the
+/// overmap terrain under each Horde BN moved, read before its move roll
+/// (`overmap::ter` reads).
+#[derive(Clone, Debug, Default)]
+pub struct CaseWorldGeneration {
+    /// Every recorded city.
+    pub cities: Vec<City>,
+    /// The overmap terrain BN read, by overmap tile (absolute, in overmap
+    /// tiles of two submaps).
+    pub terrain: HashMap<(i32, i32), String>,
+}
+
+impl CaseWorldGeneration {
+    /// The World generation `case` recorded.
+    pub fn of(case: &Case) -> Self {
+        let mut terrain = HashMap::new();
+        for unit in &case.units {
+            for event in &unit.events {
+                let Event::Call(call) = event else {
+                    continue;
+                };
+                if call.function != TERRAIN_READ {
+                    continue;
+                }
+                let at = call.input_tile("at");
+                let read = call.inputs.get("r").and_then(Value::as_str);
+                if let (Some(at), Some(read)) = (at, read) {
+                    terrain.insert(overmap_tile_of(at.x, at.y), read.to_owned());
+                }
+            }
+        }
+        Self {
+            cities: case.cities.clone(),
+            terrain,
+        }
+    }
+}
+
+fn overmap_of(position: SubmapPosition) -> (i32, i32) {
+    (
+        position.x.div_euclid(OVERMAP_SUBMAPS),
+        position.y.div_euclid(OVERMAP_SUBMAPS),
+    )
+}
+
+fn overmap_tile_of(x: i32, y: i32) -> (i32, i32) {
+    (
+        x.div_euclid(OVERMAP_TILE_SUBMAPS),
+        y.div_euclid(OVERMAP_TILE_SUBMAPS),
+    )
+}
+
+impl WorldGeneration for CaseWorldGeneration {
+    fn cities(&self, on: SubmapPosition) -> Vec<City> {
+        self.cities
+            .iter()
+            .filter(|city| overmap_of(city.centre) == overmap_of(on))
+            .copied()
+            .collect()
+    }
+
+    /// # Panics
+    ///
+    /// When BN never read the terrain of the overmap tile `at` lies in.
+    fn terrain(&self, at: SubmapPosition) -> TerrainId {
+        let tile = overmap_tile_of(at.x, at.y);
+        TerrainId(self.terrain.get(&tile).cloned().unwrap_or_else(|| {
+            panic!(
+                "replay mismatch: Rust read the overmap terrain under submap ({},{},{}), \
+                 which BN never read",
+                at.x, at.y, at.z
+            )
+        }))
+    }
+}
+
 /// Every Port of Monsters, answered from one recorded case (ADR 0004): what
 /// a replay test lends [`monsters::Monsters`] each turn.
 ///
 /// - Reality bubble: [`CaseRealityBubble`];
 /// - Characters: the player alone, where the turn's `character` mark puts it;
 /// - Perception and Light: [`CasePerception`], [`CaseLight`], from the turn's reads;
-/// - Fields, Combat and the hand-written specials: [`CaseFields`],
-///   [`CaseCombat`], [`CaseSpecials`], from the case's calls through the dice;
+/// - Fields, Combat, Items and the hand-written specials: [`CaseFields`],
+///   [`CaseCombat`], [`CaseItems`], [`CaseSpecials`], from the case's calls
+///   through the dice;
 /// - Scripting: no script runs, every move is allowed. BN's hooks
 ///   are recorded but no Content registers one, so they
-///   change nothing; Monsters' `monster_does_turn`, which BN doesn't record,
-///   is accepted;
-/// - Items, NPC society, the pathfinder and World generation: the plain
+///   change nothing; Monsters' `monster_does_turn` and `monster_died`, which
+///   BN doesn't record as Monsters', are accepted;
+/// - NPC society, the pathfinder and World generation: the plain
 ///   stubs, until a ticket ports a rule that calls them.
 ///
 /// Call [`CaseNeighbours::begin_turn`] before each turn and
@@ -974,7 +1114,7 @@ pub struct CaseNeighbours {
     /// Characters.
     pub characters: StubCharacters,
     /// Items.
-    pub items: StubItems,
+    pub items: CaseItems,
     /// Perception.
     pub perception: CasePerception,
     /// Light.

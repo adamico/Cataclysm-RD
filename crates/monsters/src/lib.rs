@@ -12,22 +12,30 @@
 //!
 //! A monster's facts come from its [`MonsterType`], loaded from **Content**
 //! into [`MonsterTypes`], with the monster factions that say who it may
-//! fight. Ported so far: a monster wandering where it stands, and one that
-//! sees a character or a hostile monster within the sight its light allows,
-//! chases it and fights it in melee through Combat, and one that hears the
-//! turn's sounds and wanders toward the loudest, or away from it. Its
-//! attitude is worked out each time it is read.
+//! fight, and a Horde's from its [`MonsterGroup`], in [`MonsterGroups`].
+//! Ported so far: a monster wandering where it stands, and one that sees a
+//! character or a hostile monster within the sight its light allows, chases
+//! it and fights it in melee through Combat, and one that hears the turn's
+//! sounds and wanders toward the loudest, or away from it; its effects
+//! taking hold and wearing off, and its regeneration; its death, outside an
+//! attack, at a turn's cleanup; and Hordes moving and answering loud
+//! sounds. Its attitude is worked out each time it is read.
 
 mod acting;
 mod attitude;
 mod content;
 mod creature;
+mod death;
 mod distance;
+mod effect_type;
+mod effects;
 mod faction;
 mod hearing;
 mod horde;
+mod horde_rules;
 mod melee;
 mod monster;
+mod monster_group;
 mod monster_type;
 mod movement;
 mod observables;
@@ -45,10 +53,12 @@ mod store;
 pub use content::{
     DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
     ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId, ScentTypeId, SpecialAttackId,
+    TerrainId,
 };
 pub use creature::{CharacterId, Creature};
 pub use horde::Horde;
 pub use monster::{Attitude, Effect, Facing, Monster};
+pub use monster_group::{MonsterGroup, MonsterGroups};
 pub use monster_type::{LoadError, MonsterType, MonsterTypes};
 pub use observables::{
     Death, EffectIntensity, HordeObservable, MonsterMessage, MonsterObservable, Observables, Sound,

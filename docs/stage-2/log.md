@@ -102,6 +102,48 @@ Result: harness work for [#34](https://github.com/adamico/Cataclysm-RD/issues/34
 
 | kind of work | human hours | agent wall clock | tokens (harness) | what                                                                                                |
 | ------------ | ----------- | ---------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
-| harness      | 0           | about 35 min     |                  | batched annotation and its test, the seed script, measuring the three speed-ups, roles.md and notes |
+| harness      | 0           | about 35 min     | 167,960          | batched annotation and its test, the seed script, measuring the three speed-ups, roles.md and notes |
+| harness      | 0           | about 1 min      | 50,161           | merging into the integration branch and re-running the checks                                       |
 
 The implementer ran from about 19:10 to 19:45 CET on 2026-11-29, agent only; about 25 min of it were measurements running in the background.
+
+## #43 Hordes move and answer loud sounds
+
+Result: Hordes move in the Baseline's order: only those on overmaps near the player, nearest overmap first, then by position on it, then in the order they came, with a moved Horde re-inserted after its overmap's pass and one crossing onto another overmap handed over after every overmap has moved. They pick a behaviour, ask Scripting's Horde behaviour hook for a target, wander toward a city through World generation's Port (which now also answers overmap terrain, which slows them), and answer a loud sound in range. `RerollReinserts`, `EmptyHordeLingers` and `WanderArgumentOrder` are in. A Horde's replay unit carries the overmap and `move` or `signal` with the sound's index. Replay tests compare each Horde unit's draws and every Horde's position and population each turn, over six new layouts and three seeds. A re-inserted Horde changing the next move's order is `horde_reinserted`; a sound on an upper floor is `horde_signal_upstairs`. The recorder writes `bn-monsters/3`, with the overmap terrain under a moving Horde, `omt`, `origin` and a sound's `z=`. Every case is re-recorded. The in-diff gate passes with 7 known gaps. `horde_moves` seeds 2 and 3 and `horde_signal` seed 3 wait on spawning ([#44](https://github.com/adamico/Cataclysm-RD/issues/44)).
+
+The person made three decisions, all on [#43](https://github.com/adamico/Cataclysm-RD/issues/43):
+
+1. The pre-commit hook's clippy runs on libraries and binaries only, so a translator's interface change can be committed before the test-writer updates the harness tests.
+2. The survivors that hold only because every recorded Horde is on level 0 are rewritten away, after checking the Baseline.
+3. The Baseline was then found to let a sound and a target leave level 0. So distance and midpoint stay three-dimensional, and only the faithful rewrites (city distance, the overmap sort's constant level, a group's leftover frequency) are made. The other 7 survivors are known gaps.
+
+| kind of work         | human hours   | agent wall clock | tokens (harness) | what                                                                                                                            |
+| -------------------- | ------------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Monsters translation | three answers | about 36 min     | 463,158          | translator, three sessions: the Horde rules, a check of the Baseline's levels ending in an escalation, the rewrite and coverage |
+| Monsters harness     | 0             | about 65 min     | 456,680          | test-writer, two sessions: the recorder change, five layouts, the replay tests and gate; a sound's level and its layout         |
+| review               | 0             | about 5 min      | 73,919           | reviewer, one session, approving                                                                                                |
+| conducting           | 0             | about 10 min     | 143,612          | briefs, the role commits, ADR 0007's Horde text, notes and this entry                                                           |
+| harness              | 0             | about 2 min      | 53,134           | merging into the integration branch and re-running the checks                                                                   |
+
+The relay ran from 18:04 to about 21:25 CET on 2026-11-29, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the three decisions; their timestamps are on the issue's comments and aren't measured here. `crates/monsters/COVERAGE.md` comes from a full run made before `horde_signal_upstairs`, so it still lists the 5 level survivors that test now catches; the next full run refreshes it.
+
+## #41 Monsters die
+
+Result: monsters die at a turn's cleanups, before acting and after it, each death a `death` unit: their death drops go to the Items Port, their death effects through the hand-written specials seam, Scripting's death hook is called, and monsters of their faction that see them grow angry or afraid (FRIEND_DIED). Lifecycle's effects (taking hold, wearing off, bleeding and burning) and regeneration are ported, and a layout's monsters are placed with their hit points and effects through the one new public name, `Monster::of_type_with`. A monster's effects and a type's regeneration modifiers are walked in an **Arbitrary order**, recorded. The recorder writes `bn-monsters/4`, which reconciles #43's and #41's formats, and every case is re-recorded with one build; recording twice gives identical files (150). `dying_zombie`'s bleeding zombie now replays, and so do nine new layouts, two dying dogs among them. The in-diff gate passes with no new survivor; [COVERAGE.md](../../crates/monsters/COVERAGE.md) holds the rest as known gaps.
+
+The person made four decisions, all on [#41](https://github.com/adamico/Cataclysm-RD/issues/41):
+
+1. The corpse, and the death message's text and category, stay behind the death-effect seam (`mdeath::normal`) until it is ported, so `Items::leave_corpse` is unused and the death message text is out of #41. The order of a monster's effects and a type's regeneration modifiers is an Arbitrary order ([ADR 0007](../adr/0007-monsters-design.md)).
+2. The gate's survivors no recorded case can kill become known gaps, after two translator bugs were fixed.
+3. FRIEND_DIED is ported in a third translator round; a type with several death-drop groups is an Approximation only a mod reaches.
+4. Deaths in fire fields, which BN applies inside the field call, move to [#49](https://github.com/adamico/Cataclysm-RD/issues/49), with the reviewer's non-blocking notes. Death from Harm arrives with #39's attacks.
+
+| kind of work         | human hours  | agent wall clock | tokens (harness) | what                                                                                                                               |
+| -------------------- | ------------ | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Monsters translation | four answers | about 54 min     | 958,493          | translator, seven sessions: death, effects and regeneration, the Arbitrary orders, two bug fixes, FRIEND_DIED, the merge, coverage |
+| Monsters harness     | 0            | about 2 h        | 686,924          | test-writer, three sessions: recorder formats 3 and 4, re-recording, the replay harness, nine layouts, the gate                    |
+| review               | 0            | about 15 min     | 158,044          | reviewer, three sessions, each ending in an escalation                                                                             |
+| conducting           | 0            |                  | 190,905          | ADR 0007 twice, briefs, the merges, notes and this entry                                                                           |
+| harness              |              |                  |                  | merging into the integration branch and re-running the checks                                                                      |
+
+The relay ran from 18:04 CET on 2026-11-29 to about 07:20 CET on 2026-11-30, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here.

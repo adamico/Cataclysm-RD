@@ -1,24 +1,30 @@
 //! World generation stub: an **Adapter** for Monsters' World generation **Port**.
 //!
-//! [`StubWorldGeneration`] knows the cities in its list, and answers the
-//! nearest one by the larger of the east-west and north-south distances.
+//! [`StubWorldGeneration`] knows the cities in its list, whatever overmap
+//! is asked about, and one overmap terrain everywhere.
 
-use monsters::SubmapPosition;
 use monsters::ports::{City, WorldGeneration};
+use monsters::{SubmapPosition, TerrainId};
 
-/// World generation, faked: a fixed list of cities.
+const OPEN_FIELD: &str = "field";
+
+/// World generation, faked: a fixed list of cities, on open fields.
 #[derive(Clone, Debug, Default)]
 pub struct StubWorldGeneration {
-    /// The cities.
+    /// The cities, in the order it gives them.
     pub cities: Vec<City>,
+    /// The overmap terrain everywhere; an open field when none is given.
+    pub terrain: Option<TerrainId>,
 }
 
 impl WorldGeneration for StubWorldGeneration {
-    fn nearest_city(&self, from: SubmapPosition) -> Option<City> {
-        self.cities.iter().copied().min_by_key(|city| {
-            (city.centre.x - from.x)
-                .abs()
-                .max((city.centre.y - from.y).abs())
-        })
+    fn cities(&self, _on: SubmapPosition) -> Vec<City> {
+        self.cities.clone()
+    }
+
+    fn terrain(&self, _at: SubmapPosition) -> TerrainId {
+        self.terrain
+            .clone()
+            .unwrap_or_else(|| TerrainId(OPEN_FIELD.to_owned()))
     }
 }

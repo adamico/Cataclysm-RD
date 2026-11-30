@@ -4,7 +4,7 @@ use crate::attitude::{Disposition, Toward, disposition_to_character, disposition
 use crate::content::EffectId;
 use crate::creature::Creature;
 use crate::distance::distance;
-use crate::monster::{Effect, Monster};
+use crate::monster::Monster;
 use crate::monster_type::{DamageUnit, MeleeAttack, SpecialAttack, add_damage};
 use crate::ports::{Harm, HarmOutcome, HarmUnit, Neighbours};
 use crate::position::Tile;
@@ -49,7 +49,7 @@ const DEFENCE_ROLL_MOST: i32 = 100;
 const HURT_ANGER_BASE: i32 = 1;
 const HURT_ANGER_DIVISOR: i32 = 3;
 const FRIEND_ATTACKED_MOOD: i32 = 15;
-const NEW_EFFECT_INTENSITY: i32 = 1;
+const NO_INTENSITY_GIVEN: i32 = 0;
 
 pub(crate) struct Fight<'scene, 'turn> {
     pub(crate) scene: &'scene Scene<'turn>,
@@ -85,16 +85,13 @@ pub(crate) fn disposition_to(
     }
 }
 
-fn add_effect(monster: &mut Monster, effect: &str, turns: i32) {
-    if let Some(on) = monster.effects.iter_mut().find(|on| on.effect.0 == effect) {
-        on.duration = on.duration.max(turns);
-        return;
-    }
-    monster.effects.push(Effect {
-        effect: EffectId(effect.to_owned()),
-        intensity: NEW_EFFECT_INTENSITY,
-        duration: turns,
-    });
+fn add_effect(monster: &mut Monster, effect: &str, turns: i32, dice: &mut dyn Dice) {
+    monster.add_effect(
+        &EffectId(effect.to_owned()),
+        turns,
+        NO_INTENSITY_GIVEN,
+        dice,
+    );
 }
 
 fn harm_of(units: &[DamageUnit], scale: f32) -> Harm {
@@ -224,7 +221,7 @@ impl Fight<'_, '_> {
             dice,
         );
         for effect in effects {
-            add_effect(me, &effect.effect.0, effect.duration);
+            add_effect(me, &effect.effect.0, effect.duration, dice);
         }
         used
     }
@@ -458,10 +455,10 @@ impl Fight<'_, '_> {
             return;
         };
         if target == Occupant::Player {
-            add_effect(me, HIT_BY_PLAYER, HIT_BY_PLAYER_TURNS);
+            add_effect(me, HIT_BY_PLAYER, HIT_BY_PLAYER_TURNS, dice);
         }
         if me.has_flag(HIT_AND_RUN) {
-            add_effect(me, RUN, RUN_TURNS);
+            add_effect(me, RUN, RUN_TURNS, dice);
         }
         let mut damage = me.facts.melee.damage.clone();
         let rolled = dice.dice(me.facts.melee.dice, me.facts.melee.sides);
@@ -564,7 +561,7 @@ impl Fight<'_, '_> {
         match target {
             Occupant::Monster(victim) => {
                 if let Some(victim) = monsters.get_mut(victim) {
-                    add_effect(victim, &effect.0, turns);
+                    add_effect(victim, &effect.0, turns, dice);
                 }
             }
             Occupant::Player | Occupant::Npc(_) => {
@@ -619,7 +616,7 @@ fn bite_infects(
         return;
     };
     if victim.has_effect(GRABBED) && dice.one_in(no_infection - dealt) {
-        add_effect(victim, BITE, FIRST_BITE_TURNS);
+        add_effect(victim, BITE, FIRST_BITE_TURNS, dice);
     }
 }
 

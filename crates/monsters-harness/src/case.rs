@@ -2,11 +2,15 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::Path;
 
-use monsters::{MonsterTypeId, Tile, Turns};
+use monsters::ports::City;
+use monsters::{Effect, EffectId, MonsterTypeId, SubmapPosition, Tile, Turns};
 use serde_json::{Map, Value};
 
+pub(crate) const OVERMAP_SUBMAPS: i32 = 360;
+pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
+
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/3";
+pub const CASE_FORMAT: &str = "bn-monsters/5";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -66,14 +70,46 @@ pub struct Area {
     pub corners: (Tile, Tile),
 }
 
-/// A layout monster placed before the first turn: its `placed` unit's tile
-/// and the type its `spawned` mark names.
+/// A layout monster placed before the first turn: its `placed` unit's tile,
+/// the type its `spawned` mark names, and the layout's own settings for it
+/// (its `layout` mark), when the layout has any.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placed {
     /// Where it was placed.
     pub tile: Tile,
     /// What it is.
     pub monster_type: MonsterTypeId,
+    /// What the layout sets on it, if anything.
+    pub settings: Option<LayoutSettings>,
+}
+
+/// A layout's own settings for one of its monsters (`layout` mark), set
+/// after placing it, in its `placed` unit.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LayoutSettings {
+    /// Its hit points: the layout's, else its type's.
+    pub hit_points: i32,
+    /// The effects added to it, in the layout's order, each with its
+    /// duration in turns and its intensity.
+    pub effects: Vec<Effect>,
+    /// Its friendliness, if the layout sets it.
+    pub friendly: Option<i32>,
+    /// Its moves, if the layout sets them.
+    pub moves: Option<i32>,
+}
+
+/// An Arbitrary order a unit walks (an `order` mark in a unit): over a
+/// monster's effects (`effects`, whose subject is the monster's tile as
+/// `(x,y,z)`), or over its type's regeneration modifiers
+/// (`regeneration_modifiers`, whose subject is the type's id).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedOrder {
+    /// What it orders (`what`).
+    pub what: String,
+    /// Whose order it is.
+    pub subject: String,
+    /// BN's order.
+    pub order: Vec<String>,
 }
 
 /// One recorded turn (`turn` and `character` marks).
@@ -200,9 +236,10 @@ pub enum Event {
 /// One recorded replay unit.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordedUnit {
-    /// Its key as Rust's unit text writes it (`ReplayUnit`'s, or `placed
-    /// tile (x,y,z)`); `None` for a unit that isn't Monsters' or that Rust
-    /// has no key for yet.
+    /// Its key as Rust's unit text writes it (`ReplayUnit`'s, `placed tile
+    /// (x,y,z)`, or a death's `turn T death before|after tile (x,y,z) index
+    /// i`); `None` for a unit that isn't Monsters' or that Rust has no key
+    /// for yet.
     pub key: Option<String>,
     /// Its turn; `None` before the first turn.
     pub turn: Option<Turns>,
@@ -213,21 +250,60 @@ pub struct RecordedUnit {
     /// Combat's melee hit) is not a call: its draws and calls are
     /// Monsters' own, so they follow the call they were made inside.
     pub events: Vec<Event>,
-    /// The Arbitrary orders the unit walks (`order` marks with a `u`), by
+    /// The faction orders the unit walks (`order` marks with a `u`), by
     /// their `what` (`plan_factions`, `live_factions`) and then by the
     /// subject Rust asks for: `hostile <faction>` (the factions hostile to
     /// it), `members <faction>` (its monsters, each by its identity
     /// `(x,y,z)`), `factions` (the live faction map's factions).
-    pub orders: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    pub faction_orders: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    /// The other Arbitrary orders it walks (a monster's `effects`, its
+    /// type's `regeneration_modifiers`), as BN recorded them.
+    pub orders: Vec<RecordedOrder>,
 }
 
-/// A recorded Monsters case, `bn-monsters/3`.
+/// A loud sound signalling the Hordes (`signal` marks): one per sound,
+/// however many overmaps BN signalled it on.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct RecordedSignal {
+    /// The turn it was heard on.
+    pub turn: Turns,
+    /// Where it comes from, in absolute submaps.
+    pub at: SubmapPosition,
+    /// How far it reaches, in submaps.
+    pub power: i32,
+    /// Its index among the turn's sounds; `None` for a signal from outside
+    /// them (`"other"`), which has no Horde key.
+    pub sound: Option<usize>,
+}
+
+/// One pass over the Hordes, in the order BN made them.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum HordePass {
+    /// The Hordes move (`move_hordes` mark) on this turn.
+    Move(Turns),
+    /// A loud sound signals them.
+    Signal(RecordedSignal),
+}
+
+impl HordePass {
+    /// The turn it happens on.
+    pub fn turn(&self) -> Turns {
+        match self {
+            Self::Move(turn) => *turn,
+            Self::Signal(signal) => signal.turn,
+        }
+    }
+}
+
+/// A recorded Monsters case, `bn-monsters/5`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
     pub name: String,
     /// The seed.
     pub seed: u64,
+    /// The layout file it was recorded from (`horde_moves.layout`).
+    pub layout: String,
     /// The first recorded turn.
     pub start_turn: Turns,
     /// How many turns it recorded.
@@ -254,6 +330,12 @@ pub struct Case {
     pub hearings: Vec<RecordedHearing>,
     /// The sounds each monster that hears weighs, turn by turn.
     pub heedings: Vec<RecordedHeeding>,
+    /// The cities of the overmaps near the player (`city` marks), each
+    /// centred on the north-west submap of its central overmap tile, in
+    /// World generation's order.
+    pub cities: Vec<City>,
+    /// The Hordes' moves and signals, in BN's order.
+    pub horde_passes: Vec<HordePass>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -294,9 +376,47 @@ fn integer(line: &Value, name: &str) -> Option<i32> {
         .and_then(|value| i32::try_from(value).ok())
 }
 
+fn pair_of(value: &Value) -> Option<(i32, i32)> {
+    let coordinates = value.as_array()?;
+    let coordinate = |index: usize| {
+        coordinates
+            .get(index)
+            .and_then(Value::as_i64)
+            .and_then(|number| i32::try_from(number).ok())
+    };
+    Some((coordinate(0)?, coordinate(1)?))
+}
+
+fn horde_key(line: &Value, kind: &str) -> Option<String> {
+    let turn = integer(line, "turn")?;
+    let what = match kind {
+        "move" => "move".to_owned(),
+        "signal" => format!("signal sound {}", line.get("sound")?.as_u64()?),
+        _ => return None,
+    };
+    let (overmap_x, overmap_y) = pair_of(line.get("overmap")?)?;
+    let submap = tile_of(line.get("submap")?)?;
+    let index = integer(line, "index")?;
+    Some(format!(
+        "turn {turn} horde {what} overmap ({overmap_x},{overmap_y}) submap {} index {index}",
+        tile_text(submap)
+    ))
+}
+
 fn unit_key(line: &Value) -> Option<String> {
+    if let Some(kind) = line.get("horde").and_then(Value::as_str) {
+        return horde_key(line, kind);
+    }
     if let Some(at) = line.get("placed") {
         return Some(format!("placed tile {}", tile_text(tile_of(at)?)));
+    }
+    if let Some(cleanup) = line.get("death").and_then(Value::as_str) {
+        return Some(format!(
+            "turn {} death {cleanup} tile {} index {}",
+            integer(line, "turn")?,
+            tile_text(tile_of(line.get("at")?)?),
+            integer(line, "index")?
+        ));
     }
     let tile = tile_of(line.get("monster")?)?;
     let turn = integer(line, "turn")?;
@@ -328,6 +448,25 @@ fn own_members(line: &Value) -> Map<String, Value> {
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect()
     })
+}
+
+fn layout_effect(effect: &Value, line: &Value) -> Result<Effect, CaseError> {
+    let whole = |index: usize| {
+        effect
+            .get(index)
+            .and_then(Value::as_i64)
+            .and_then(|number| i32::try_from(number).ok())
+    };
+    match (effect.get(0).and_then(Value::as_str), whole(1), whole(2)) {
+        (Some(id), Some(duration), Some(intensity)) => Ok(Effect {
+            effect: EffectId(id.to_owned()),
+            intensity,
+            duration,
+        }),
+        _ => Err(CaseError(format!(
+            "a layout effect isn't [id, turns, intensity]: {line}"
+        ))),
+    }
 }
 
 fn definition(line: &Value) -> Result<Definition, CaseError> {
@@ -429,6 +568,7 @@ impl Reader {
             )));
         }
         self.case.name = text(line, "case").unwrap_or_default();
+        self.case.layout = text(line, "layout").unwrap_or_default();
         self.case.seed = line.get("seed").and_then(Value::as_u64).unwrap_or(0);
         self.case.start_turn = integer(line, "start_turn").unwrap_or(0);
         self.case.turns = integer(line, "turns").unwrap_or(0);
@@ -460,7 +600,8 @@ impl Reader {
                 .and_then(|visit| u32::try_from(visit).ok())
                 .unwrap_or(0),
             events: Vec::new(),
-            orders: BTreeMap::new(),
+            faction_orders: BTreeMap::new(),
+            orders: Vec::new(),
         });
     }
 
@@ -554,6 +695,10 @@ impl Reader {
             );
             return;
         }
+        if what != "plan_factions" && what != "live_factions" {
+            self.read_unit_order(line);
+            return;
+        }
         let Some(unit) = self.unit_of(line) else {
             return;
         };
@@ -576,7 +721,7 @@ impl Reader {
             lists.insert("factions".to_owned(), factions);
         }
         if let Some(recorded) = self.case.units.get_mut(unit) {
-            recorded.orders.insert(what, lists);
+            recorded.faction_orders.insert(what, lists);
         }
     }
 
@@ -647,6 +792,7 @@ impl Reader {
             "turn_sound" => self.read_turn_sound(line),
             "hears" => self.read_hears(line),
             "heeds" => self.read_heeds(line),
+            "layout" => self.read_layout(line)?,
             "spawned" if line.get("turn").is_none() => self.read_spawned(line),
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {
@@ -664,6 +810,13 @@ impl Reader {
             }
             "call" => self.read_call(line),
             "ret" => self.read_ret(line)?,
+            "city" => self.read_city(line),
+            "move_hordes" => {
+                if let Some(turn) = integer(line, "turn") {
+                    self.case.horde_passes.push(HordePass::Move(turn));
+                }
+            }
+            "signal" => self.read_signal(line),
             _ => {}
         }
         Ok(())
@@ -697,6 +850,109 @@ impl Reader {
         });
     }
 
+    fn read_unit_order(&mut self, line: &Value) {
+        let what = text(line, "what").unwrap_or_default();
+        let subject = match what.as_str() {
+            "effects" => line.get("at").and_then(tile_of).map(tile_text),
+            "regeneration_modifiers" => text(line, "type"),
+            _ => None,
+        };
+        let (Some(subject), Some(unit)) = (subject, self.unit_of(line)) else {
+            return;
+        };
+        let order = line
+            .get("effects")
+            .and_then(Value::as_array)
+            .map_or_default(|effects| {
+                effects
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            });
+        if let Some(recorded) = self.case.units.get_mut(unit) {
+            recorded.orders.push(RecordedOrder {
+                what,
+                subject,
+                order,
+            });
+        }
+    }
+
+    fn read_city(&mut self, line: &Value) {
+        let overmap = line.get("overmap").and_then(pair_of);
+        let tile = line.get("omt").and_then(pair_of);
+        if let (Some((overmap_x, overmap_y)), Some((tile_x, tile_y))) = (overmap, tile) {
+            self.case.cities.push(City {
+                centre: SubmapPosition {
+                    x: overmap_x * OVERMAP_SUBMAPS + tile_x * OVERMAP_TILE_SUBMAPS,
+                    y: overmap_y * OVERMAP_SUBMAPS + tile_y * OVERMAP_TILE_SUBMAPS,
+                    z: 0,
+                },
+                size: integer(line, "size").unwrap_or(0),
+            });
+        }
+    }
+
+    fn read_layout(&mut self, line: &Value) -> Result<(), CaseError> {
+        let effects = line
+            .get("effects")
+            .and_then(Value::as_array)
+            .map_or_default(Clone::clone)
+            .iter()
+            .map(|effect| layout_effect(effect, line))
+            .collect::<Result<Vec<Effect>, CaseError>>()?;
+        let settings = LayoutSettings {
+            hit_points: integer(line, "hp")
+                .ok_or_else(|| CaseError(format!("a layout mark without hp: {line}")))?,
+            effects,
+            friendly: integer(line, "friendly"),
+            moves: integer(line, "moves"),
+        };
+        let placing = self
+            .unit_of(line)
+            .and_then(|unit| self.case.units.get(unit))
+            .and_then(|unit| unit.key.clone());
+        let placed = self.case.placed.last_mut().filter(|placed| {
+            placing.as_deref() == Some(format!("placed tile {}", tile_text(placed.tile)).as_str())
+        });
+        let Some(placed) = placed else {
+            return Err(CaseError(format!(
+                "a layout mark outside its monster's placed unit: {line}"
+            )));
+        };
+        placed.settings = Some(settings);
+        Ok(())
+    }
+
+    fn read_signal(&mut self, line: &Value) {
+        let (Some(turn), Some(at)) = (
+            self.case
+                .recorded_turns
+                .last()
+                .map(|recorded| recorded.turn),
+            line.get("at").and_then(tile_of),
+        ) else {
+            return;
+        };
+        let signal = RecordedSignal {
+            turn,
+            at: SubmapPosition {
+                x: at.x,
+                y: at.y,
+                z: at.z,
+            },
+            power: integer(line, "power").unwrap_or(0),
+            sound: line
+                .get("sound")
+                .and_then(Value::as_u64)
+                .and_then(|sound| usize::try_from(sound).ok()),
+        };
+        if self.case.horde_passes.last() != Some(&HordePass::Signal(signal)) {
+            self.case.horde_passes.push(HordePass::Signal(signal));
+        }
+    }
+
     fn read_spawned(&mut self, line: &Value) {
         let at = line.get("at").and_then(tile_of);
         let monster_type = text(line, "type");
@@ -708,6 +964,7 @@ impl Reader {
             self.case.placed.push(Placed {
                 tile,
                 monster_type: MonsterTypeId(monster_type),
+                settings: None,
             });
         }
     }

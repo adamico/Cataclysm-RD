@@ -9,6 +9,7 @@ use crate::case::{Case, Draw, Event, RecordedCall};
 
 const RECENT_DRAWS_KEPT: usize = 4;
 const SPECIES: &str = "species";
+const FACTION_ORDERS: [&str; 2] = ["plan_factions", "live_factions"];
 const NO_TRAP: &str = "tr_null";
 
 const ANSWERED_WITH_THE_DICE: [&str; 15] = [
@@ -183,12 +184,16 @@ pub fn foreign_call(call: &RecordedCall, unit: &str) -> ForeignCall {
 ///   and it consumes every draw BN made inside it. Recorded calls answered
 ///   without the dice are stepped over, if BN drew nothing inside them.
 /// - [`Dice::arbitrary_order`] serves a monster type's `species` from the
-///   case's `order` marks, and the open unit's faction orders
-///   (`plan_factions`, `live_factions`) by subject (see
-///   [`RecordedUnit::orders`](crate::RecordedUnit)); it must be a
-///   permutation of Rust's own.
+///   case's `order` marks; the open unit's faction orders (`plan_factions`,
+///   `live_factions`) by subject (see
+///   [`RecordedUnit::faction_orders`](crate::RecordedUnit)); and the orders
+///   a unit walks (a monster's `effects`, its type's
+///   `regeneration_modifiers`) from the open unit's, each once, whatever
+///   its place among the unit's draws. BN's order must be a permutation of
+///   Rust's own; an order the unit didn't walk is a mismatch.
 /// - [`ReplayDice::end_placing`], [`ReplayDice::end_turn`] and
-///   [`ReplayDice::finish`] fail on a draw or a call left unserved.
+///   [`ReplayDice::finish`] fail on a draw, a call or a unit's order left
+///   unserved.
 ///
 /// Every mismatch names the case, the unit's key, the draw's index in the
 /// unit and in the case (`i`), and BN's call site (`src`).
@@ -197,6 +202,7 @@ pub struct ReplayDice<'case> {
     units_by_key: HashMap<&'case str, Vec<usize>>,
     visits: HashMap<String, usize>,
     positions: Vec<usize>,
+    orders_served: Vec<Vec<bool>>,
     draws_served: Vec<usize>,
     begun: Vec<bool>,
     open: Option<usize>,
@@ -222,6 +228,11 @@ impl<'case> ReplayDice<'case> {
             units_by_key,
             visits: HashMap::new(),
             positions: vec![0; case.units.len()],
+            orders_served: case
+                .units
+                .iter()
+                .map(|unit| vec![false; unit.orders.len()])
+                .collect(),
             draws_served: vec![0; case.units.len()],
             begun: vec![false; case.units.len()],
             open: None,
@@ -378,15 +389,31 @@ impl<'case> ReplayDice<'case> {
                 continue;
             }
             self.step_over_calls_without_the_dice(unit);
-            let Some(left) = self.peek(unit) else {
-                continue;
-            };
-            self.open = Some(unit);
             let begun = if self.begun.get(unit).copied().unwrap_or(false) {
                 "Rust began it"
             } else {
                 "Rust never began it"
             };
+            let unasked = recorded.orders.iter().enumerate().find(|(index, _)| {
+                !self
+                    .orders_served
+                    .get(unit)
+                    .and_then(|served| served.get(*index))
+                    .copied()
+                    .unwrap_or(false)
+            });
+            if let Some((_, order)) = unasked {
+                self.open = Some(unit);
+                self.fail(&format!(
+                    "{when}: BN walked the {} of {} in BN's order {:?}, which Rust never asked \
+                     ({begun})",
+                    order.what, order.subject, order.order
+                ));
+            }
+            let Some(left) = self.peek(unit) else {
+                continue;
+            };
+            self.open = Some(unit);
             let served = self.draws_served.get(unit).copied().unwrap_or(0);
             match left {
                 Event::Draw(draw) => self.fail(&format!(
@@ -404,6 +431,40 @@ impl<'case> ReplayDice<'case> {
                 )),
             }
         }
+    }
+
+    fn unit_order(&mut self, what: &str, subject: &str) -> &'case Vec<String> {
+        let unit = self.open_unit(&format!("asked for the {what} order of {subject}"));
+        let orders = self
+            .case
+            .units
+            .get(unit)
+            .map_or(&[][..], |recorded| recorded.orders.as_slice());
+        let served = self.orders_served.get(unit).cloned().unwrap_or_default();
+        let next = orders.iter().enumerate().find(|(index, order)| {
+            order.what == what
+                && order.subject == subject
+                && !served.get(*index).copied().unwrap_or(false)
+        });
+        let Some((index, order)) = next else {
+            self.fail(&format!(
+                "Rust asked for the {what} order of {subject}; BN walked no such order here \
+                 (it walked {:?})",
+                orders
+                    .iter()
+                    .map(|order| format!("{} of {}", order.what, order.subject))
+                    .collect::<Vec<_>>()
+            ));
+        };
+        if let Some(flag) = self
+            .orders_served
+            .get_mut(unit)
+            .and_then(|served| served.get_mut(index))
+        {
+            *flag = true;
+        }
+        self.remember(format!("{what} order of {subject}"));
+        &order.order
     }
 
     /// The layout's monsters are placed: every `placed` unit is served.
@@ -529,13 +590,13 @@ impl Dice for ReplayDice<'_> {
                 self.fail(&format!("the case records no species order for {subject}"));
             };
             recorded
-        } else {
+        } else if FACTION_ORDERS.contains(&what) {
             let unit = self.open_unit(&format!("asked for the {what} order of {subject}"));
             let Some(orders) = self
                 .case
                 .units
                 .get(unit)
-                .and_then(|recorded| recorded.orders.get(what))
+                .and_then(|recorded| recorded.faction_orders.get(what))
             else {
                 self.fail(&format!(
                     "Rust asked for the {what} order of {subject} (its own: {own:?}); BN walked \
@@ -550,6 +611,8 @@ impl Dice for ReplayDice<'_> {
                 ));
             };
             recorded
+        } else {
+            self.unit_order(what, subject)
         };
         let mut mine = own.clone();
         let mut theirs = recorded.clone();
@@ -558,8 +621,10 @@ impl Dice for ReplayDice<'_> {
         if mine != theirs {
             let order = if what == SPECIES {
                 format!("{subject}'s species")
-            } else {
+            } else if FACTION_ORDERS.contains(&what) {
                 format!("the {what} order of {subject}")
+            } else {
+                format!("{subject}'s {what}")
             };
             self.fail(&format!(
                 "{order}: Rust has {own:?}, BN's order is {recorded:?}"

@@ -5,6 +5,9 @@ use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
 
+const HURT: &str = "HURT";
+const HURT_PER_ANGER: i32 = 3;
+
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Facing {
@@ -36,7 +39,9 @@ pub enum Attitude {
     Hostile,
 }
 
-/// An effect on a monster, with its intensity and what is left of it.
+/// An effect on a monster, with its intensity and what is left of it, in
+/// turns. An effect lasts while it has turns left, and wears off the turn
+/// after they run out, unless its type is permanent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Effect {
     /// The effect.
@@ -74,6 +79,7 @@ pub struct Monster {
     pub(crate) path: Vec<Tile>,
     pub(crate) repath_requested: bool,
     pub(crate) turn_start: Option<Tile>,
+    pub(crate) dead: bool,
 }
 
 impl Monster {
@@ -107,6 +113,7 @@ impl Monster {
             path: Vec::new(),
             repath_requested: false,
             turn_start: None,
+            dead: false,
         }
     }
 
@@ -151,7 +158,44 @@ impl Monster {
             path: Vec::new(),
             repath_requested: false,
             turn_start: None,
+            dead: false,
         }
+    }
+
+    pub(crate) fn is_dead_state(&self) -> bool {
+        self.hit_points <= 0
+    }
+
+    pub(crate) fn is_dead(&self) -> bool {
+        self.dead || self.is_dead_state()
+    }
+
+    pub(crate) fn apply_damage(&mut self, damage: i32) {
+        if self.is_dead_state() {
+            return;
+        }
+        self.hit_points -= damage;
+        if self.hit_points >= 1 && damage > 0 {
+            self.process_trigger(HURT, 1 + damage / HURT_PER_ANGER);
+        }
+    }
+
+    fn process_trigger(&mut self, trigger: &str, amount: i32) {
+        let triggers = &self.facts.triggers;
+        if triggers.anger.contains(trigger) {
+            self.anger += amount;
+        }
+        if triggers.fear.contains(trigger) {
+            self.morale -= amount;
+        }
+        if triggers.placate.contains(trigger) {
+            self.anger -= amount;
+        }
+    }
+
+    pub(crate) fn heal(&mut self, amount: i32) {
+        let most = self.facts.hit_points;
+        self.hit_points = self.hit_points.max((self.hit_points + amount).min(most));
     }
 
     pub(crate) fn is_wandering(&self) -> bool {
@@ -164,10 +208,6 @@ impl Monster {
 
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.facts.has_flag(flag)
-    }
-
-    pub(crate) fn is_dead(&self) -> bool {
-        self.hit_points <= 0
     }
 
     pub(crate) fn hit_points_most(&self) -> i32 {

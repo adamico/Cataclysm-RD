@@ -1,0 +1,9 @@
+# Fires set on a skeleton, which doesn't burn, and on a fireman, whose armour
+# takes all of a burn, far from the player. Adding an effect processes it on
+# a copy (Creature::add_effect, creature.cpp:1554), so the fire BN puts out
+# there still shows, at its intensity, until the monster's next lifecycle
+# puts it out for good.
+ter all t_dirt
+monster -55 0 mon_dog_skeleton effect=onfire:6:2
+monster 55 55 mon_zombie_fireman effect=onfire:10:2
+turns 6

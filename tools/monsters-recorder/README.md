@@ -8,9 +8,9 @@
 4. the monsters' block: `map::build_map_cache`, `sounds::process_sounds`, `game::monmove`;
 5. the NPCs' block: the batch flood fill of the monsters' sounds and `sounds::process_sounds_npc`.
 
-Single-threaded, with monster level of detail off (ADR 0007, "Reference build settings"). The player doesn't act; no NPC is placed. The layout's monsters are placed once the case is open, each in a `placed` unit, so the draws BN makes placing a monster (its special attacks' starting cooldowns) are in the case, and each monster type's species order is recorded before its monsters first move ([#38](https://github.com/adamico/Cataclysm-RD/issues/38)).
+Single-threaded, with monster level of detail off (ADR 0007, "Reference build settings"). The player doesn't act; no NPC is placed. The layout's monsters are placed once the case is open, each in a `placed` unit, so the draws BN makes placing a monster (its special attacks' starting cooldowns) are in the case, and each monster type's species order is recorded before its monsters first move ([#38](https://github.com/adamico/Cataclysm-RD/issues/38)). A layout's own hit points and effects for a monster are set in its `placed` unit too, and a monster's lifecycle records the orders it walks over its effects and its type's regeneration modifiers ([#41](https://github.com/adamico/Cataclysm-RD/issues/41)).
 
-Each draw is filed under its replay unit, each Arbitrary order is recorded in the unit that walks it, and each call out of Monsters is a foreign call on one of its twelve Ports: [CASE_FORMAT.md](CASE_FORMAT.md) (`bn-monsters/3`). The Observables after every turn go to the dump: [DUMP_FORMAT.md](DUMP_FORMAT.md).
+Each draw is filed under its replay unit, each Arbitrary order is recorded in the unit that walks it, and each call out of Monsters is a foreign call on one of its twelve Ports: [CASE_FORMAT.md](CASE_FORMAT.md) (`bn-monsters/5`). The Observables after every turn go to the dump: [DUMP_FORMAT.md](DUMP_FORMAT.md).
 
 The recorder asserts ADR 0007's three conditions for a recordable case, and aborts (exit 3) with the reason otherwise: the action budget can't cut (no more monsters than the budget, newborns included), no Horde is stranded on an overmap it isn't on, and monsters spawn only into the main map. It also aborts when Lua's turn-start hooks are registered, when a Horde pass draws from a source line it doesn't know, and when a monster hears a sound that isn't in the turn's sounds.
 
@@ -44,7 +44,7 @@ records the cases twice, two seconds apart and with different `$TMPDIR`s, and co
 
 ## Layout file
 
-Tiles are relative to the player, who stands where the bubble is centred on them (layout tile `0 0`). Horde positions are submaps relative to the player's submap. `#` starts a comment.
+Tiles are relative to the player, who stands where the bubble is centred on them (layout tile `0 0`). Horde and overmap terrain positions are submaps relative to the player's submap. `#` starts a comment.
 
 ```
 turns <n>                                   # turns to record (default 10; --turns overrides)
@@ -54,8 +54,12 @@ ter <x> <y> <ter_id>
 furn <x> <y> <furn_id>
 trap <x> <y> <trap_id>
 monster <x> <y> <mon_id> [hp=<n>] [friendly=<n>] [moves=<n>] [effect=<id>:<turns>[:<intensity>]]...
-sound <turn> <x> <y> <volume> <category> <description...>   # made in the player's block of that turn
+sound <turn> <x> <y> [z=<n>] <volume> <category> <description...>   # made in the player's block of that turn,
+                                            # on level z (default 0)
 horde <dx> <dy> <group_id> <population> [behaviour=<city|roam|...>] [interest=<n>] [target=<dx>,<dy>] [member=<mon_id>]...
+omt <dx> <dy> <oter_id>                     # the overmap terrain of the overmap tile holding that submap
+origin <x> <y>                              # the bubble's north-west submap (default 175 175: the player
+                                            # stands at submap 180 180, mid-overmap)
 wander_spawns                               # turn the WANDER_SPAWNS option on (monsters rejoin Hordes)
 ```
 

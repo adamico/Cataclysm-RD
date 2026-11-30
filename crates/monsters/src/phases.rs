@@ -3,14 +3,15 @@ use thread_pool::ThreadPool;
 
 use crate::acting::{apply_plan, execute};
 use crate::content::FactionId;
+use crate::death::cleanup;
 use crate::faction::player_faction;
 use crate::melee::Fight;
 use crate::monster::Monster;
-use crate::observables::Sound;
+use crate::observables::{Death, Sound};
 use crate::planning::{CharacterFacts, FactionTable, Planning, compute_plan};
 use crate::ports::Neighbours;
 use crate::position::{Tile, Turns};
-use crate::replay_unit::{Phase, ReplayUnit};
+use crate::replay_unit::{Cleanup, Phase, ReplayUnit};
 use crate::rules::{fields_act_on, lifecycle, process_triggers};
 use crate::scene::Scene;
 use crate::sight::Senses;
@@ -46,7 +47,45 @@ fn characters_of(neighbours: &Neighbours<'_>) -> (Option<CharacterFacts>, Vec<Ch
     (found, npcs)
 }
 
+pub(crate) struct TurnOutput<'turn> {
+    pub(crate) sounds: &'turn mut Vec<Sound>,
+    pub(crate) makers: &'turn mut Vec<FactionId>,
+    pub(crate) deaths: &'turn mut Vec<Death>,
+}
+
 pub(crate) fn take_turn<Pool: ThreadPool>(
+    monsters: &mut Vec<Monster>,
+    turn: Turns,
+    neighbours: &mut Neighbours<'_>,
+    pool: &Pool,
+    output: TurnOutput<'_>,
+    dice: &mut dyn Dice,
+) {
+    let TurnOutput {
+        sounds,
+        makers,
+        deaths,
+    } = output;
+    cleanup(
+        monsters,
+        turn,
+        Cleanup::BeforeActing,
+        neighbours,
+        deaths,
+        dice,
+    );
+    act_out(monsters, turn, neighbours, pool, (sounds, makers), dice);
+    cleanup(
+        monsters,
+        turn,
+        Cleanup::AfterActing,
+        neighbours,
+        deaths,
+        dice,
+    );
+}
+
+fn act_out<Pool: ThreadPool>(
     monsters: &mut [Monster],
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
@@ -67,7 +106,7 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
 
     for (monster, &tile) in monsters.iter_mut().zip(&start_tiles) {
         dice.begin_unit(&unit(tile, Phase::Lifecycle, 0));
-        lifecycle(monster, neighbours, dice);
+        lifecycle(monster, turn, neighbours, dice);
     }
 
     let (player, npcs) = characters_of(neighbours);

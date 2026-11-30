@@ -1,0 +1,13 @@
+# Zombies far from the player hurt by effects whose harm follows their
+# intensity: venom that harms as it is added and every 30 turns at a chance
+# falling with its intensity (capped at the most it is effective at), and
+# lasting no longer than its most when added again; heat that never wears off
+# and harms only once it is intense; blisters; a fire set longer than a fire
+# lasts; and a bleeding made more intense when added again.
+ter all t_dirt
+monster 55 0 mon_zombie effect=venom_dmg:300:1 effect=venom_dmg:3000:1
+monster -55 0 mon_zombie effect=hot:100:2 effect=blisters:50:1
+monster 0 55 mon_zombie effect=hot:100:3 effect=onfire:100:1
+monster 55 55 mon_zombie effect=venom_dmg:2200:1
+monster -55 55 mon_zombie effect=bleed:100:1 effect=bleed:50:3
+turns 12
