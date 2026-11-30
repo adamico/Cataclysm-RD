@@ -25,6 +25,7 @@
 //! it is read.
 
 mod acting;
+mod actors;
 mod attitude;
 mod content;
 mod creature;
@@ -33,9 +34,11 @@ mod distance;
 mod effect_type;
 mod effects;
 mod faction;
+mod gun;
 mod hearing;
 mod horde;
 mod horde_rules;
+mod leap;
 mod loading;
 mod melee;
 mod monster;
@@ -55,6 +58,7 @@ mod rules;
 mod scene;
 mod sight;
 mod spawning;
+mod special_attacks;
 mod store;
 
 pub use content::{

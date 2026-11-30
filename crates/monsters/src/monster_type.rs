@@ -4,9 +4,12 @@ use std::sync::Arc;
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
+use crate::actors::{
+    Actor, ActorJson, AttackEffect, AttackEffectJson, DamageJson, DamageUnit, add_damage,
+};
 use crate::content::{
-    DamageTypeId, DeathEffectId, DefenceId, EffectId, FactionId, ItemGroupId, ItemTypeId,
-    MonsterGroupId, MonsterTypeId, SpecialAttackId,
+    DeathEffectId, DefenceId, EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId,
+    MonsterTypeId, SpecialAttackId,
 };
 use crate::effect_type::{EffectTypeJson, EffectTypes};
 use crate::faction::{FactionJson, MonsterFactions};
@@ -24,23 +27,13 @@ const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
 const DEFAULT_ATTACK_COST: i32 = 100;
 const NO_DEFENCE: &str = "NONE";
-const MELEE: &str = "melee";
-const BITE: &str = "bite";
-const DEFAULT_MELEE_BASH: f32 = 9.0;
-const DEFAULT_MELEE_MOST_SCALE: f32 = 1.0;
-const DEFAULT_MELEE_MOVE_COST: i32 = 100;
-const DEFAULT_NO_INFECTION_CHANCE: i32 = 14;
-const BASH_DAMAGE: &str = "bash";
 const CUT_DAMAGE: &str = "cut";
-const STAB_DAMAGE: &str = "stab";
 const BASHES: &str = "BASHES";
 const BORES: &str = "BORES";
 const DESTROYS: &str = "DESTROYS";
 const BORING_BASH_SCALE: f64 = 15.0;
 const DESTROYING_BASH_SCALE: f64 = 2.5;
 const INDISTINCT_FOOTSTEPS: &str = "indistinct footsteps.";
-const NO_BODY_PART: &str = "NUM_BP";
-const DEFAULT_EFFECT_CHANCE: i32 = 100;
 const NO_UPGRADE_TIME: i32 = -1;
 const NO_BABY_COUNT: i32 = -1;
 
@@ -61,34 +54,7 @@ pub(crate) struct SpecialAttack {
     pub(crate) id: SpecialAttackId,
     pub(crate) cooldown: i32,
     pub(crate) written_in_content: bool,
-    pub(crate) melee: Option<MeleeAttack>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct AttackEffect {
-    pub(crate) effect: EffectId,
-    pub(crate) duration: i32,
-    pub(crate) on_the_part_hit: bool,
-    pub(crate) body_part: Option<String>,
-    pub(crate) chance: i32,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct DamageUnit {
-    pub(crate) damage_type: DamageTypeId,
-    pub(crate) amount: f32,
-    pub(crate) armour_penetration: f32,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct MeleeAttack {
-    pub(crate) damage: Vec<DamageUnit>,
-    pub(crate) least_scale: f32,
-    pub(crate) most_scale: f32,
-    pub(crate) move_cost: i32,
-    pub(crate) accuracy: Option<i32>,
-    pub(crate) body_parts: Vec<(String, f32)>,
-    pub(crate) no_infection_chance: Option<i32>,
+    pub(crate) actor: Option<Actor>,
 }
 
 /// A monster type's facts, from **Content**: what every monster of the type
@@ -129,6 +95,7 @@ pub struct MonsterType {
     pub(crate) upgrade: Option<Upgrade>,
     pub(crate) reproduction: Option<Reproduction>,
     pub(crate) mating_seasons: Vec<String>,
+    pub(crate) starting_ammunition: Vec<(ItemTypeId, i32)>,
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -334,10 +301,7 @@ impl MonsterTypes {
                 .into_iter()
                 .map(|species| (species.id.clone(), species))
                 .collect(),
-            attacks: attacks
-                .into_iter()
-                .map(|attack| (attack.id.clone(), attack))
-                .collect(),
+            attacks: defined_attacks(&attacks)?,
         };
         let mut by_id = HashMap::new();
         for id in monsters.iter().filter_map(|monster| monster.id.as_ref()) {
@@ -352,6 +316,25 @@ impl MonsterTypes {
     pub fn get(&self, id: &MonsterTypeId) -> Option<&MonsterType> {
         self.by_id.get(id)
     }
+}
+
+fn defined_attacks(attacks: &[AttackJson]) -> Result<HashMap<String, DefinedAttack>, LoadError> {
+    let mut defined = HashMap::new();
+    for attack in attacks {
+        let attack_type = attack.attack_type.as_deref().unwrap_or(MONSTER_ATTACK);
+        let actor = attack
+            .settings
+            .actor(attack_type, None)
+            .map_err(|error| LoadError(format!("{}: {error}", attack.id)))?;
+        defined.insert(
+            attack.id.clone(),
+            DefinedAttack {
+                cooldown: attack.cooldown.unwrap_or(0),
+                actor,
+            },
+        );
+    }
+    Ok(defined)
 }
 
 fn objects<T: serde::de::DeserializeOwned>(
@@ -381,7 +364,7 @@ impl OneOrMany {
 #[serde(untagged)]
 enum SpecialAttackJson {
     Named(String, i32),
-    Object(AttackObjectJson),
+    Object(Box<AttackObjectJson>),
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -392,7 +375,7 @@ struct AttackObjectJson {
     attack_type: Option<String>,
     cooldown: Option<i32>,
     #[serde(flatten)]
-    melee: MeleeJson,
+    settings: ActorJson,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -428,122 +411,7 @@ struct AttackJson {
     attack_type: Option<String>,
     cooldown: Option<i32>,
     #[serde(flatten)]
-    melee: MeleeJson,
-}
-
-#[derive(Clone, Debug, Default, Deserialize)]
-struct MeleeJson {
-    damage_max_instance: Option<DamageJson>,
-    min_mul: Option<f32>,
-    max_mul: Option<f32>,
-    move_cost: Option<i32>,
-    accuracy: Option<i32>,
-    body_parts: Option<Vec<(String, f32)>>,
-    no_infection_chance: Option<i32>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
-enum DamageJson {
-    Units(Vec<DamageUnitJson>),
-    Unit(DamageUnitJson),
-}
-
-#[derive(Clone, Debug, Deserialize)]
-struct DamageUnitJson {
-    damage_type: String,
-    amount: Option<f32>,
-    armor_penetration: Option<f32>,
-}
-
-impl DamageJson {
-    fn units(&self) -> Vec<DamageUnit> {
-        let units = match self {
-            Self::Units(units) => units.as_slice(),
-            Self::Unit(unit) => std::slice::from_ref(unit),
-        };
-        units
-            .iter()
-            .map(|unit| DamageUnit {
-                damage_type: DamageTypeId(unit.damage_type.clone()),
-                amount: unit.amount.unwrap_or(0.0),
-                armour_penetration: unit.armor_penetration.unwrap_or(0.0),
-            })
-            .collect()
-    }
-}
-
-fn default_melee_damage() -> Vec<DamageUnit> {
-    [
-        (BASH_DAMAGE, DEFAULT_MELEE_BASH),
-        (CUT_DAMAGE, 0.0),
-        (STAB_DAMAGE, 0.0),
-    ]
-    .iter()
-    .map(|(damage_type, amount)| DamageUnit {
-        damage_type: DamageTypeId((*damage_type).to_owned()),
-        amount: *amount,
-        armour_penetration: 0.0,
-    })
-    .collect()
-}
-
-impl MeleeJson {
-    fn attack(&self, attack_type: &str) -> Option<MeleeAttack> {
-        if attack_type != MELEE && attack_type != BITE {
-            return None;
-        }
-        Some(MeleeAttack {
-            damage: self
-                .damage_max_instance
-                .as_ref()
-                .map_or_else(default_melee_damage, DamageJson::units),
-            least_scale: self.min_mul.unwrap_or(0.0),
-            most_scale: self.max_mul.unwrap_or(DEFAULT_MELEE_MOST_SCALE),
-            move_cost: self.move_cost.unwrap_or(DEFAULT_MELEE_MOVE_COST),
-            accuracy: self.accuracy.filter(|accuracy| *accuracy >= 0),
-            body_parts: weighted_body_parts(self.body_parts.as_deref().unwrap_or_default()),
-            no_infection_chance: (attack_type == BITE).then(|| {
-                self.no_infection_chance
-                    .unwrap_or(DEFAULT_NO_INFECTION_CHANCE)
-            }),
-        })
-    }
-}
-
-fn weighted_body_parts(entries: &[(String, f32)]) -> Vec<(String, f32)> {
-    let mut parts: Vec<(String, f32)> = Vec::new();
-    for (part, weight) in entries.iter().filter(|(_, weight)| *weight >= 0.0) {
-        if let Some(known) = parts.iter_mut().find(|(known, _)| known == part) {
-            known.1 = *weight;
-        } else {
-            parts.push((part.clone(), *weight));
-        }
-    }
-    parts
-}
-
-#[derive(Clone, Debug, Deserialize)]
-struct AttackEffectJson {
-    id: String,
-    duration: Option<i32>,
-    #[serde(rename = "affect_hit_bp")]
-    on_the_part_hit: Option<bool>,
-    #[serde(rename = "bp")]
-    body_part: Option<String>,
-    chance: Option<i32>,
-}
-
-impl AttackEffectJson {
-    fn effect(&self) -> AttackEffect {
-        AttackEffect {
-            effect: EffectId(self.id.clone()),
-            duration: self.duration.unwrap_or(0),
-            on_the_part_hit: self.on_the_part_hit.unwrap_or(false),
-            body_part: self.body_part.clone().filter(|part| part != NO_BODY_PART),
-            chance: self.chance.unwrap_or(DEFAULT_EFFECT_CHANCE),
-        }
-    }
+    settings: ActorJson,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -667,6 +535,7 @@ struct MonsterJson {
     default_faction: Option<String>,
     death_drops: Option<DropsJson>,
     monster_weapon: Option<DropsJson>,
+    starting_ammo: Option<BTreeMap<String, i32>>,
     death_function: Option<OneOrMany>,
     on_death: Option<OnDeathJson>,
     upgrades: Option<UpgradesJson>,
@@ -713,6 +582,7 @@ struct Resolved {
     regeneration_modifiers: BTreeMap<String, RegenerationModifier>,
     death_drops: Vec<ItemGroupId>,
     weapon_drops: Option<ItemGroupId>,
+    starting_ammunition: BTreeMap<String, i32>,
     death_effects: Vec<String>,
     spawns_on_death: bool,
     upgrade: Option<Upgrade>,
@@ -756,6 +626,7 @@ impl Default for Resolved {
             regeneration_modifiers: BTreeMap::new(),
             death_drops: Vec::new(),
             weapon_drops: None,
+            starting_ammunition: BTreeMap::new(),
             death_effects: Vec::new(),
             spawns_on_death: false,
             upgrade: None,
@@ -782,7 +653,12 @@ struct Catalogue<'json> {
     factions: Arc<MonsterFactions>,
     templates: HashMap<String, &'json MonsterJson>,
     species: HashMap<String, SpeciesJson>,
-    attacks: HashMap<String, AttackJson>,
+    attacks: HashMap<String, DefinedAttack>,
+}
+
+struct DefinedAttack {
+    cooldown: i32,
+    actor: Option<Actor>,
 }
 
 impl<'json> Catalogue<'json> {
@@ -934,6 +810,9 @@ impl<'json> Catalogue<'json> {
         } else if let Some(modifiers) = &extend.regeneration_modifiers {
             add_regeneration_modifiers(modifiers, &mut resolved.regeneration_modifiers);
         }
+        if let Some(ammunition) = &object.starting_ammo {
+            resolved.starting_ammunition.clone_from(ammunition);
+        }
         if let Some(weapon) = &object.monster_weapon {
             resolved.weapon_drops = Some(weapon.group(owner, INLINE_WEAPON_DROPS));
         }
@@ -986,7 +865,10 @@ impl<'json> Catalogue<'json> {
                 id: SpecialAttackId(name.clone()),
                 cooldown: *cooldown,
                 written_in_content: self.attacks.contains_key(name),
-                melee: self.attacks.get(name).and_then(AttackJson::melee),
+                actor: self
+                    .attacks
+                    .get(name)
+                    .and_then(|defined| defined.actor.clone()),
             }),
             SpecialAttackJson::Object(object) => {
                 let kind = object.kind.as_deref().unwrap_or(MONSTER_ATTACK);
@@ -997,7 +879,10 @@ impl<'json> Catalogue<'json> {
                         id: SpecialAttackId(id.to_owned()),
                         cooldown: object.cooldown.unwrap_or(0),
                         written_in_content: true,
-                        melee: object.melee.attack(attack_type),
+                        actor: object
+                            .settings
+                            .actor(attack_type, None)
+                            .map_err(|error| LoadError(format!("{id}: {error}")))?,
                     });
                 }
                 let id = object
@@ -1005,14 +890,22 @@ impl<'json> Catalogue<'json> {
                     .as_deref()
                     .ok_or_else(|| LoadError("a special attack without id".to_owned()))?;
                 let defined = self.attacks.get(id);
+                let copied = defined.and_then(|defined| defined.actor.as_ref());
+                let actor = match copied {
+                    Some(copied) => object
+                        .settings
+                        .actor(MONSTER_ATTACK, Some(copied))
+                        .map_err(|error| LoadError(format!("{id}: {error}")))?,
+                    None => None,
+                };
                 Ok(SpecialAttack {
                     id: SpecialAttackId(id.to_owned()),
                     cooldown: object
                         .cooldown
-                        .or_else(|| defined.and_then(|attack| attack.cooldown))
+                        .or_else(|| defined.map(|defined| defined.cooldown))
                         .unwrap_or(0),
                     written_in_content: defined.is_some(),
-                    melee: defined.and_then(AttackJson::melee),
+                    actor,
                 })
             }
         }
@@ -1099,6 +992,11 @@ impl<'json> Catalogue<'json> {
                     baby: resolved.baby(),
                 }),
             mating_seasons: resolved.baby_flags.clone(),
+            starting_ammunition: resolved
+                .starting_ammunition
+                .iter()
+                .map(|(ammunition, count)| (ItemTypeId(ammunition.clone()), *count))
+                .collect(),
         }
     }
 }
@@ -1148,13 +1046,6 @@ impl Upgrade {
             into: None,
             into_group: None,
         }
-    }
-}
-
-impl AttackJson {
-    fn melee(&self) -> Option<MeleeAttack> {
-        self.melee
-            .attack(self.attack_type.as_deref().unwrap_or(MONSTER_ATTACK))
     }
 }
 
@@ -1257,21 +1148,6 @@ fn add_cut_bonus(damage: &mut Vec<DamageUnit>, cut_bonus: i32) {
     )]
     let bonus = cut_bonus as f32;
     add_damage(damage, CUT_DAMAGE, bonus);
-}
-
-pub(crate) fn add_damage(units: &mut Vec<DamageUnit>, damage_type: &str, amount: f32) {
-    if let Some(unit) = units
-        .iter_mut()
-        .find(|unit| unit.damage_type.0 == damage_type)
-    {
-        unit.amount += amount;
-        return;
-    }
-    units.push(DamageUnit {
-        damage_type: DamageTypeId(damage_type.to_owned()),
-        amount,
-        armour_penetration: 0.0,
-    });
 }
 
 #[expect(
