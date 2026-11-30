@@ -1,0 +1,19 @@
+# By day, zombies held fast walk toward the player, each struggling
+# against what holds it as it tries to move: one tied (its bonds), one
+# downed (standing up), one webbed (the web's strength by intensity), one
+# crushed under rubble and seven in pits (`rng(0, 40)` against their
+# strength). Far from each other and from the player.
+clock 43200
+ter all t_dirt
+monster 20 0 mon_zombie effect=tied:1000
+monster 20 25 mon_zombie effect=downed:1000
+monster 20 -25 mon_zombie effect=webbed:1000:2
+monster 40 12 mon_zombie effect=crushed:1000
+monster 40 -12 mon_zombie effect=in_pit:1000
+monster 30 -50 mon_zombie effect=in_pit:1000
+monster 30 50 mon_zombie effect=in_pit:1000
+monster 50 -25 mon_zombie effect=in_pit:1000
+monster 50 25 mon_zombie effect=in_pit:1000
+monster 55 0 mon_zombie effect=in_pit:1000
+monster 55 -50 mon_zombie effect=in_pit:1000
+turns 10

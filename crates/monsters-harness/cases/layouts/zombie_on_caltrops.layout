@@ -1,6 +1,7 @@
 # A zombie up a one-tile corridor toward the player by day, caltrops its
 # only step closer: they cost it 80 moves and cut each foot (two Harms,
-# each through Combat).
+# each through Combat). Eight turns: by the tenth it reaches the player
+# and bites (#52).
 clock 43200
 ter all t_dirt
 ter 1 -1 t_wall
@@ -19,4 +20,4 @@ ter 6 1 t_wall
 ter 7 1 t_wall
 trap 4 0 tr_caltrops
 monster 7 0 mon_zombie
-turns 12
+turns 8

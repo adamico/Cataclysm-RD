@@ -22,7 +22,9 @@
 //!    [`CaseNeighbours::end_turn`], then compare [`Snapshot::of`] the
 //!    Observables with the dump's snapshot. [`ReplayDice::finish`] at the end.
 //!    Before each `take_turn`, push [`Case::sounds_in_turn`] into
-//!    `Monsters::hear_sound`, in order: the `hear` units, keyed
+//!    `Monsters::hear_sound_from`, in order, each with the monster faction
+//!    that made it (none when empty) and whether it is movement noise: the
+//!    `hear` units, keyed
 //!    `turn T tile (x,y,z) hear sound N`, are served like any other.
 //!
 //! Monster types load from [`RECORDED_MONSTER_CONTENT`]; a layout with a

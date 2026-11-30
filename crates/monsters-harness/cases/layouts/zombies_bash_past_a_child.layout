@@ -1,0 +1,26 @@
+# By day, a zombie, a zombie child and a zombie lined up in a walled room
+# see the player through a window: the zombie at the window bashes it with
+# its group's strength, but the child (no GROUP_BASH) breaks the line, so
+# the zombie behind it doesn't help.
+clock 43200
+ter all t_dirt
+ter 14 -2 t_wall
+ter 15 -2 t_wall
+ter 16 -2 t_wall
+ter 17 -2 t_wall
+ter 18 -2 t_wall
+ter 14 -1 t_wall
+ter 18 -1 t_wall
+ter 14 0 t_window
+ter 18 0 t_wall
+ter 14 1 t_wall
+ter 18 1 t_wall
+ter 14 2 t_wall
+ter 15 2 t_wall
+ter 16 2 t_wall
+ter 17 2 t_wall
+ter 18 2 t_wall
+monster 15 0 mon_zombie
+monster 16 0 mon_zombie_child
+monster 17 0 mon_zombie
+turns 12

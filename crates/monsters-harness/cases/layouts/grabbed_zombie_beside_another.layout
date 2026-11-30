@@ -1,0 +1,8 @@
+# By day, a grabbed zombie walks toward the player with another zombie
+# beside it that isn't grabbing it: with no grabber next to it, the grab
+# lets go. Far from the player.
+clock 43200
+ter all t_dirt
+monster 25 -30 mon_zombie effect=grabbed:50:3
+monster 26 -30 mon_zombie
+turns 10

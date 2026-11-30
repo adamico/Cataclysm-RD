@@ -2486,6 +2486,20 @@ __wrap__ZN3map10spawn_itemERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_
 using efftype_ref = const string_id<effect_type> &;
 using bp_ref = const string_id<body_part_type> &;
 
+// Harm landing on a monster through Combat's `deal_damage` (#40): its hit
+// points before (`hp` in the call) and, in the `ret`, each effect Combat put
+// on it as the Harm landed (a bleed from a deep cut), `[id, turns,
+// intensity]` as it stands on the monster after the call.
+const Creature *harm_victim = nullptr;
+std::vector<efftype_id> harm_effects;
+void harm_puts_on( const Creature *self, const char *port, const efftype_id &id )
+{
+    if( self == harm_victim && port[0] == 'C' &&
+        std::find( harm_effects.begin(), harm_effects.end(), id ) == harm_effects.end() ) {
+        harm_effects.push_back( id );
+    }
+}
+
 // An effect a sprung trap's own code puts on a monster is Monsters' own
 // rule (#40): a call back into Monsters, so a replay serves its draws after
 // the trap. One Combat puts on it while the trap's Harm lands (a bleed) is
@@ -2500,6 +2514,7 @@ extern "C" void __wrap__ZN8Creature10add_effectERK6effectbb( Creature *self, con
         bool deferred )
 {
     const char *port = add_effect_port( self, RA );
+    harm_puts_on( self, port, e.get_id() );
     if( port[0] == 'M' ) {
         trap_effects += std::string( trap_effects.empty() ? "" : "," ) + "[" + quote( e.get_id().str() ) + "," +
                         std::to_string( to_turns<int>( e.get_duration() ) ) + "," + std::to_string( e.get_intensity() ) + "]";
@@ -2521,6 +2536,7 @@ __wrap__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0
     bool deferred )
 {
     const char *port = add_effect_port( self, RA );
+    harm_puts_on( self, port, id );
     if( port[0] == 'M' ) {
         trap_effects += std::string( trap_effects.empty() ? "" : "," ) + "[" + quote( id.str() ) + "," +
                         std::to_string( to_turns<int>( dur ) ) + "," + std::to_string( intensity ) + "]";
@@ -2831,18 +2847,50 @@ void wrap_deal_melee_hit( Creature *self, Creature *source, int hit_spread, bool
                  ",\"bp\":" + quote( dealt.bp_hit.str() ) + ",\"dealt\":" + dealt_json( dealt ) + ",\"hp\":" +
                  std::to_string( self->get_hp() ) );
 }
+// A monster's armour against each damage type Monsters gives Combat with a
+// Harm (`monster::get_armor_type` on the body part hit), by type name.
+std::string monster_armour_json( const Creature &self, bodypart_id bp )
+{
+    static const std::pair<const char *, damage_type> types[] = {
+        { "bash", DT_BASH }, { "cut", DT_CUT }, { "stab", DT_STAB },
+        { "bullet", DT_BULLET }, { "acid", DT_ACID }, { "heat", DT_HEAT },
+    };
+    std::string out;
+    for( const auto &[name, type] : types ) {
+        out += std::string( out.empty() ? "{" : "," ) + quote( name ) + ":" +
+               std::to_string( self.get_armor_type( type, bp ) );
+    }
+    return out + "}";
+}
 dealt_damage_instance deal_damage_with( deal_damage_fn real, Creature *self, Creature *source, bodypart_id bp,
                                         const damage_instance &d, void *ret_addr )
 {
     if( in_trap > 0 && self == trap_victim ) {
         trap_harms += std::string( trap_harms.empty() ? "" : "," ) + damage_json( d );
     }
+    const bool on_monster = self->is_monster();
     foreign_call( "Combat", "Creature::deal_damage", "\"victim\":" + creature_ref( self ) + ",\"source\":" +
-                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"harm\":" + damage_json( d ),
+                  creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"harm\":" + damage_json( d ) +
+                  ( on_monster ? ",\"hp\":" + std::to_string( self->get_hp() ) + ",\"armour\":" +
+                    monster_armour_json( *self, bp ) : std::string() ),
                   ret_addr );
+    const Creature *outer_victim = harm_victim;
+    std::vector<efftype_id> outer_effects = std::move( harm_effects );
+    harm_victim = on_monster ? self : nullptr;
+    harm_effects.clear();
     dealt_damage_instance r = real( self, source, bp, d );
+    std::string effects;
+    for( const efftype_id &id : harm_effects ) {
+        const int intensity = self->get_effect_int( id );
+        if( intensity > 0 ) {
+            effects += std::string( effects.empty() ? "" : "," ) + "[" + quote( id.str() ) + "," +
+                       std::to_string( to_turns<int>( self->get_effect_dur( id ) ) ) + "," + std::to_string( intensity ) + "]";
+        }
+    }
+    harm_victim = outer_victim;
+    harm_effects = std::move( outer_effects );
     foreign_ret( "Combat", "Creature::deal_damage", "\"total\":" + std::to_string( r.total_damage() ) + ",\"hp\":" +
-                 std::to_string( self->get_hp() ) );
+                 std::to_string( self->get_hp() ) + ( on_monster ? ",\"effects\":[" + effects + "]" : std::string() ) );
     return r;
 }
 dealt_damage_instance wrap_creature_deal_damage( Creature *self, Creature *source, bodypart_id bp,

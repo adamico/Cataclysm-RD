@@ -31,12 +31,12 @@
 {"k":"mark","before":0,"label":"city","overmap":[0,0],"omt":[9,167],"size":1}
 {"k":"mark","before":0,"label":"order","what":"species","type":"mon_zombie","species":["HUMAN","ZOMBIE"]}
 {"k":"unit","before":0,"u":0,"placed":[2172,2166,0],"visit":0}
-{"k":"draw","i":0,"d":0,"fn":"rng","args":[0,7],"r":0,"pc":"0x42109fd","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
-{"k":"draw","i":1,"d":0,"fn":"rng","args":[0,5],"r":0,"pc":"0x42109fd","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
-{"k":"draw","i":2,"d":0,"fn":"rng","args":[0,20],"r":15,"pc":"0x42109fd","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
-{"k":"mark","before":3,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_spawn","pc":"0x39ff3be","u":0,"src":"src/game.cpp:7418 (game::place_critter_around)"}
+{"k":"draw","i":0,"d":0,"fn":"rng","args":[0,7],"r":0,"pc":"0x4210a1d","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
+{"k":"draw","i":1,"d":0,"fn":"rng","args":[0,5],"r":0,"pc":"0x4210a1d","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
+{"k":"draw","i":2,"d":0,"fn":"rng","args":[0,20],"r":15,"pc":"0x4210a1d","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
+{"k":"mark","before":3,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_spawn","pc":"0x39ff3de","u":0,"src":"src/game.cpp:7418 (game::place_critter_around)"}
 {"k":"mark","before":3,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":0}
-{"k":"mark","before":3,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_spawn","pc":"0x39ff445","u":0,"src":"src/game.cpp:7421 (game::place_critter_around)"}
+{"k":"mark","before":3,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_spawn","pc":"0x39ff465","u":0,"src":"src/game.cpp:7421 (game::place_critter_around)"}
 {"k":"mark","before":3,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":0}
 {"k":"mark","before":3,"label":"spawned","at":[2172,2166,0],"type":"mon_zombie","u":0}
 {"k":"seed","before":3,"seed":1}
@@ -47,159 +47,159 @@
 {"k":"unit","before":3,"u":1,"turn":43200,"outside":"player_hears","visit":0}
 {"k":"mark","before":3,"label":"monmove","turn":43200}
 {"k":"unit","before":3,"u":2,"turn":43200,"monster":[2172,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0d214","u":2,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0d234","u":2,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2172,2166,0],"hp":80,"dead":false,"u":2}
 {"k":"unit","before":3,"u":3,"turn":43200,"monster":[2172,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":3,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2172,2166,0]}]]],"u":3}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":3,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":3,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":3,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":3,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":3,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":3,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":3,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":3,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":3,"u":4,"turn":43200,"monster":[2172,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":3,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2171,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":4,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":3,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2171,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":4,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":3,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":4,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":4,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"moves":140,"pc":"0x4206414","u":4,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":4,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":4,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":4,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2171,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":4,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":3,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2171,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":4,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":3,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":4,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":4,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"moves":140,"pc":"0x4206434","u":4,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":4,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":4,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":4,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":4,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":140,"u":4}
-{"k":"mark","before":4,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":4,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":4,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":4,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_try_move","pc":"0x4208fe4","u":4,"src":"src/monmove.cpp:2415 (monster::move_to)"}
+{"k":"mark","before":4,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":4,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":4,"label":"call","port":"Perception","fn":"map::sees","from":[2172,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":4,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_try_move","pc":"0x4209004","u":4,"src":"src/monmove.cpp:2415 (monster::move_to)"}
 {"k":"mark","before":4,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":4}
-{"k":"draw","i":4,"d":0,"fn":"rng","args":[0,6],"r":0,"pc":"0x42801a8","u":4,"src":"src/mtype.cpp:261 (mtype::get_footsteps[abi:cxx11])"}
-{"k":"mark","before":5,"label":"sound","at":[2171,2166,0],"volume":50,"category":"movement","description":"footsteps","id":"","from_monster":true,"movement":true,"pc":"0x420bc74","u":4,"src":"src/monmove.cpp:2005 (monster::footsteps)"}
-{"k":"draw","i":5,"d":0,"fn":"rng","args":[1,10],"r":8,"pc":"0x4209ac1","u":4,"src":"src/monmove.cpp:2549 (monster::move_to)"}
-{"k":"draw","i":6,"d":0,"fn":"rng","args":[1,2],"r":1,"pc":"0x4209ad3","u":4,"src":"src/monmove.cpp:2550 (monster::move_to)"}
-{"k":"mark","before":7,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0f1dc","u":4,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"draw","i":4,"d":0,"fn":"rng","args":[0,6],"r":0,"pc":"0x42801c8","u":4,"src":"src/mtype.cpp:261 (mtype::get_footsteps[abi:cxx11])"}
+{"k":"mark","before":5,"label":"sound","at":[2171,2166,0],"volume":50,"category":"movement","description":"footsteps","id":"","from_monster":true,"movement":true,"pc":"0x420bc94","u":4,"src":"src/monmove.cpp:2005 (monster::footsteps)"}
+{"k":"draw","i":5,"d":0,"fn":"rng","args":[1,10],"r":8,"pc":"0x4209ae1","u":4,"src":"src/monmove.cpp:2549 (monster::move_to)"}
+{"k":"draw","i":6,"d":0,"fn":"rng","args":[1,2],"r":1,"pc":"0x4209af3","u":4,"src":"src/monmove.cpp:2550 (monster::move_to)"}
+{"k":"mark","before":7,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0f1fc","u":4,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":7,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":80,"dead":false,"u":4}
 {"k":"unit","before":7,"u":5,"turn":43200,"monster":[2172,2166,0],"phase":"act","iteration":1,"how":"plan","visit":0}
 {"k":"mark","before":7,"label":"order","what":"live_factions","factions":[["zombie",[{"monster":[2172,2166,0]}]]],"u":5}
-{"k":"mark","before":7,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":5,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":7,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":5,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":7,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":5,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":7,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"zombie","r":2,"pc":"0x4202aa7","u":5,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
-{"k":"mark","before":7,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":5,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":7,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2170,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":5,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":7,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2170,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":5,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":7,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x42063fb","u":5,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":8,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":5,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":8,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":5,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":8,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":5,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":8,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"moves":40,"pc":"0x4206414","u":5,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":8,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":5,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":8,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":5,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":8,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":5,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":7,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":5,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":7,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":5,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":7,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":5,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":7,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"zombie","r":2,"pc":"0x4202ac7","u":5,"src":"src/monmove.cpp:782 (monster::compute_plan)"}
+{"k":"mark","before":7,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":5,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":7,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2170,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":5,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":7,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2170,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":5,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":7,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420641b","u":5,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":8,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":5,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":8,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":5,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":8,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":5,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":8,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2172,2166,0]},"moves":40,"pc":"0x4206434","u":5,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":8,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":5,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":8,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":5,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":8,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":5,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":8,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":40,"u":5}
-{"k":"mark","before":8,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_try_move","pc":"0x4208fe4","u":5,"src":"src/monmove.cpp:2415 (monster::move_to)"}
+{"k":"mark","before":8,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_try_move","pc":"0x4209004","u":5,"src":"src/monmove.cpp:2415 (monster::move_to)"}
 {"k":"mark","before":8,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":5}
-{"k":"draw","i":8,"d":0,"fn":"rng","args":[0,6],"r":1,"pc":"0x42801a8","u":5,"src":"src/mtype.cpp:261 (mtype::get_footsteps[abi:cxx11])"}
-{"k":"mark","before":9,"label":"sound","at":[2170,2166,0],"volume":50,"category":"movement","description":"shuffling","id":"","from_monster":true,"movement":true,"pc":"0x420bc74","u":5,"src":"src/monmove.cpp:2005 (monster::footsteps)"}
-{"k":"draw","i":9,"d":0,"fn":"rng","args":[1,10],"r":1,"pc":"0x4209ac1","u":5,"src":"src/monmove.cpp:2549 (monster::move_to)"}
-{"k":"draw","i":10,"d":0,"fn":"rng","args":[1,2],"r":2,"pc":"0x4209ad3","u":5,"src":"src/monmove.cpp:2550 (monster::move_to)"}
-{"k":"mark","before":11,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0f1dc","u":5,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"draw","i":8,"d":0,"fn":"rng","args":[0,6],"r":1,"pc":"0x42801c8","u":5,"src":"src/mtype.cpp:261 (mtype::get_footsteps[abi:cxx11])"}
+{"k":"mark","before":9,"label":"sound","at":[2170,2166,0],"volume":50,"category":"movement","description":"shuffling","id":"","from_monster":true,"movement":true,"pc":"0x420bc94","u":5,"src":"src/monmove.cpp:2005 (monster::footsteps)"}
+{"k":"draw","i":9,"d":0,"fn":"rng","args":[1,10],"r":1,"pc":"0x4209ae1","u":5,"src":"src/monmove.cpp:2549 (monster::move_to)"}
+{"k":"draw","i":10,"d":0,"fn":"rng","args":[1,2],"r":2,"pc":"0x4209af3","u":5,"src":"src/monmove.cpp:2550 (monster::move_to)"}
+{"k":"mark","before":11,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2172,2166,0]},"hp":80,"pc":"0x3a0f1fc","u":5,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":11,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2170,2166,0],"hp":80,"dead":false,"u":5}
 {"k":"mark","before":11,"label":"end_turn","n":1}
 {"k":"mark","before":11,"label":"turn","turn":43201,"n":2}
 {"k":"mark","before":11,"label":"character","turn":43201,"player":true,"at":[2166,2166,0]}
 {"k":"unit","before":11,"u":6,"turn":43201,"outside":"player_hears","visit":0}
-{"k":"draw","i":11,"d":0,"fn":"rng","args":[11900,13900],"r":13259,"pc":"0x4723cac","u":6,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"draw","i":11,"d":0,"fn":"rng","args":[11900,13900],"r":13259,"pc":"0x4723ccc","u":6,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
 {"k":"draw","i":13,"d":1,"fn":"rng","args":[0,99],"r":93,"u":6}
-{"k":"draw","i":12,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724246","u":6,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
-{"k":"draw","i":14,"d":0,"fn":"rng","args":[0,8],"r":3,"pc":"0x4724b56","u":6,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
-{"k":"draw","i":15,"d":0,"fn":"rng","args":[11900,13900],"r":12939,"pc":"0x4723cac","u":6,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"draw","i":12,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724266","u":6,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
+{"k":"draw","i":14,"d":0,"fn":"rng","args":[0,8],"r":3,"pc":"0x4724b76","u":6,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"draw","i":15,"d":0,"fn":"rng","args":[11900,13900],"r":12939,"pc":"0x4723ccc","u":6,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
 {"k":"draw","i":17,"d":1,"fn":"rng","args":[0,99],"r":83,"u":6}
-{"k":"draw","i":16,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724246","u":6,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
-{"k":"draw","i":18,"d":0,"fn":"rng","args":[0,8],"r":0,"pc":"0x4724b56","u":6,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"draw","i":16,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724266","u":6,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
+{"k":"draw","i":18,"d":0,"fn":"rng","args":[0,8],"r":0,"pc":"0x4724b76","u":6,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
 {"k":"mark","before":19,"label":"turn_sound","turn":43201,"index":0,"at":[2171,2166,0],"volume":50,"category":"movement","description":"footsteps","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":19,"label":"turn_sound","turn":43201,"index":1,"at":[2170,2166,0],"volume":50,"category":"movement","description":"shuffling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
 {"k":"mark","before":19,"label":"heeds","turn":43201,"at":[2170,2166,0],"sounds":[]}
 {"k":"mark","before":19,"label":"monmove","turn":43201}
 {"k":"unit","before":19,"u":7,"turn":43201,"monster":[2170,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":19,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2170,2166,0]},"hp":80,"pc":"0x3a0d214","u":7,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":19,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2170,2166,0]},"hp":80,"pc":"0x3a0d234","u":7,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":19,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2170,2166,0],"hp":80,"dead":false,"u":7}
 {"k":"unit","before":19,"u":8,"turn":43201,"monster":[2170,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":19,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2170,2166,0]}]]],"u":8}
-{"k":"mark","before":19,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":8,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":19,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":8,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":19,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":8,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":19,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":8,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":19,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":8,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":19,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":8,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":19,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":8,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":19,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":8,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":19,"u":9,"turn":43201,"monster":[2170,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":19,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2169,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":9,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":19,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2169,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":9,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":19,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":9,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":20,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2170,2166,0]},"moves":10,"pc":"0x4206414","u":9,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":20,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":9,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":20,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":9,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":20,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":9,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":19,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2169,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":9,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":19,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2169,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":9,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":19,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":9,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":20,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2170,2166,0]},"moves":10,"pc":"0x4206434","u":9,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":20,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":9,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":20,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":9,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":20,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":9,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":20,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":10,"u":9}
-{"k":"mark","before":20,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":9,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":20,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":9,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":20,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":9,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":20,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_try_move","pc":"0x4208fe4","u":9,"src":"src/monmove.cpp:2415 (monster::move_to)"}
+{"k":"mark","before":20,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":9,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":20,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":9,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":20,"label":"call","port":"Perception","fn":"map::sees","from":[2170,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":9,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":20,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_try_move","pc":"0x4209004","u":9,"src":"src/monmove.cpp:2415 (monster::move_to)"}
 {"k":"mark","before":20,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":9}
-{"k":"draw","i":20,"d":0,"fn":"rng","args":[0,6],"r":3,"pc":"0x42801a8","u":9,"src":"src/mtype.cpp:261 (mtype::get_footsteps[abi:cxx11])"}
-{"k":"mark","before":21,"label":"sound","at":[2169,2166,0],"volume":50,"category":"movement","description":"gargling","id":"","from_monster":true,"movement":true,"pc":"0x420bc74","u":9,"src":"src/monmove.cpp:2005 (monster::footsteps)"}
-{"k":"draw","i":21,"d":0,"fn":"rng","args":[1,10],"r":7,"pc":"0x4209ac1","u":9,"src":"src/monmove.cpp:2549 (monster::move_to)"}
-{"k":"draw","i":22,"d":0,"fn":"rng","args":[1,2],"r":1,"pc":"0x4209ad3","u":9,"src":"src/monmove.cpp:2550 (monster::move_to)"}
+{"k":"draw","i":20,"d":0,"fn":"rng","args":[0,6],"r":3,"pc":"0x42801c8","u":9,"src":"src/mtype.cpp:261 (mtype::get_footsteps[abi:cxx11])"}
+{"k":"mark","before":21,"label":"sound","at":[2169,2166,0],"volume":50,"category":"movement","description":"gargling","id":"","from_monster":true,"movement":true,"pc":"0x420bc94","u":9,"src":"src/monmove.cpp:2005 (monster::footsteps)"}
+{"k":"draw","i":21,"d":0,"fn":"rng","args":[1,10],"r":7,"pc":"0x4209ae1","u":9,"src":"src/monmove.cpp:2549 (monster::move_to)"}
+{"k":"draw","i":22,"d":0,"fn":"rng","args":[1,2],"r":1,"pc":"0x4209af3","u":9,"src":"src/monmove.cpp:2550 (monster::move_to)"}
 {"k":"draw","i":24,"d":1,"fn":"rng","args":[1,1],"r":1,"u":9}
 {"k":"draw","i":25,"d":1,"fn":"rng","args":[1,1],"r":1,"u":9}
 {"k":"draw","i":26,"d":1,"fn":"rng","args":[1,1],"r":1,"u":9}
-{"k":"draw","i":23,"d":0,"fn":"dice","args":[3,1],"r":3,"pc":"0x4225058","u":9,"src":"src/monster.cpp:1438 (monster::avoid_trap)"}
+{"k":"draw","i":23,"d":0,"fn":"dice","args":[3,1],"r":3,"pc":"0x4225078","u":9,"src":"src/monster.cpp:1438 (monster::avoid_trap)"}
 {"k":"draw","i":28,"d":1,"fn":"rng","args":[1,7],"r":5,"u":9}
 {"k":"draw","i":29,"d":1,"fn":"rng","args":[1,7],"r":5,"u":9}
 {"k":"draw","i":30,"d":1,"fn":"rng","args":[1,7],"r":7,"u":9}
-{"k":"draw","i":27,"d":0,"fn":"dice","args":[3,7],"r":17,"pc":"0x4225067","u":9,"src":"src/monster.cpp:1438 (monster::avoid_trap)"}
-{"k":"mark","before":31,"label":"call","port":"RealityBubble","fn":"trap::trigger","at":[2169,2166,0],"creature":{"monster":[2170,2166,0]},"trap":"tr_beartrap","moves":-90,"hp":80,"pc":"0x3f8bf33","u":9,"src":"src/map/mapbuffer.cpp:2061 (mapbuffer::creature_on_trap)"}
-{"k":"mark","before":31,"label":"sound","at":[2169,2166,0],"volume":80,"category":"combat","description":"SNAP!","id":"trap","from_monster":false,"movement":false,"pc":"0x47aa8ec","u":9,"src":"src/trapfunc.cpp:175 (trapfunc::beartrap)"}
+{"k":"draw","i":27,"d":0,"fn":"dice","args":[3,7],"r":17,"pc":"0x4225087","u":9,"src":"src/monster.cpp:1438 (monster::avoid_trap)"}
+{"k":"mark","before":31,"label":"call","port":"RealityBubble","fn":"trap::trigger","at":[2169,2166,0],"creature":{"monster":[2170,2166,0]},"trap":"tr_beartrap","moves":-90,"hp":80,"pc":"0x3f8bf53","u":9,"src":"src/map/mapbuffer.cpp:2061 (mapbuffer::creature_on_trap)"}
+{"k":"mark","before":31,"label":"sound","at":[2169,2166,0],"volume":80,"category":"combat","description":"SNAP!","id":"trap","from_monster":false,"movement":false,"pc":"0x47aa90c","u":9,"src":"src/trapfunc.cpp:175 (trapfunc::beartrap)"}
 {"k":"draw","i":32,"d":1,"fn":"rng","args":[0,1],"r":1,"u":9}
-{"k":"draw","i":31,"d":0,"fn":"one_in","args":[2],"r":false,"pc":"0x47aa8fb","u":9,"src":"src/trapfunc.cpp:178 (trapfunc::beartrap)"}
-{"k":"mark","before":33,"label":"call","port":"Monsters","fn":"Creature::add_effect","creature":{"monster":[2170,2166,0]},"eff":"beartrap","dur":1,"intensity":0,"bp":"num_bp","pc":"0x47aab70","u":9,"src":"src/trapfunc.cpp:187 (trapfunc::beartrap)"}
+{"k":"draw","i":31,"d":0,"fn":"one_in","args":[2],"r":false,"pc":"0x47aa91b","u":9,"src":"src/trapfunc.cpp:178 (trapfunc::beartrap)"}
+{"k":"mark","before":33,"label":"call","port":"Monsters","fn":"Creature::add_effect","creature":{"monster":[2170,2166,0]},"eff":"beartrap","dur":1,"intensity":0,"bp":"num_bp","pc":"0x47aab90","u":9,"src":"src/trapfunc.cpp:187 (trapfunc::beartrap)"}
 {"k":"mark","before":33,"label":"ret","port":"Monsters","fn":"Creature::add_effect","u":9}
-{"k":"mark","before":33,"label":"call","port":"Combat","fn":"Creature::deal_damage","victim":{"monster":[2170,2166,0]},"source":null,"bp":"leg_r","harm":[["bash",12,0,1],["cut",18,0,1]],"pc":"0x47aabe0","u":9,"src":"src/trapfunc.cpp:191 (trapfunc::beartrap)"}
+{"k":"mark","before":33,"label":"call","port":"Combat","fn":"Creature::deal_damage","victim":{"monster":[2170,2166,0]},"source":null,"bp":"leg_r","harm":[["bash",12,0,1],["cut",18,0,1]],"hp":80,"armour":{"bash":0,"cut":0,"stab":0,"bullet":0,"acid":0,"heat":0},"pc":"0x47aac00","u":9,"src":"src/trapfunc.cpp:191 (trapfunc::beartrap)"}
 {"k":"draw","i":35,"d":2,"fn":"rng_float","args":[0,1],"r":0.09214486084012319,"u":9}
 {"k":"draw","i":34,"d":1,"fn":"x_in_y","args":[0.40000009536743164,1],"r":true,"u":9}
-{"k":"draw","i":33,"d":0,"fn":"roll_remainder","args":[2.4000000953674316],"r":3,"pc":"0x3826175","u":9,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"draw","i":36,"d":0,"fn":"rng","args":[1,18],"r":12,"pc":"0x382600c","u":9,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":37,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2170,2166,0]},"eff":"bleed","dur":48,"intensity":0,"bp":"num_bp","pc":"0x382613f","u":9,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"draw","i":33,"d":0,"fn":"roll_remainder","args":[2.4000000953674316],"r":3,"pc":"0x3826195","u":9,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"draw","i":36,"d":0,"fn":"rng","args":[1,18],"r":12,"pc":"0x382602c","u":9,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":37,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2170,2166,0]},"eff":"bleed","dur":48,"intensity":0,"bp":"num_bp","pc":"0x382615f","u":9,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
 {"k":"draw","i":38,"d":1,"fn":"rng","args":[0,8],"r":3,"u":9}
-{"k":"draw","i":37,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":9,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"draw","i":37,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":9,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
 {"k":"mark","before":39,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":9}
 {"k":"draw","i":41,"d":2,"fn":"rng_float","args":[0,1],"r":0.9121022788421743,"u":9}
 {"k":"draw","i":40,"d":1,"fn":"x_in_y","args":[0.5,1],"r":false,"u":9}
-{"k":"draw","i":39,"d":0,"fn":"roll_remainder","args":[4.5],"r":4,"pc":"0x3826175","u":9,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"mark","before":42,"label":"ret","port":"Combat","fn":"Creature::deal_damage","total":30,"hp":50,"u":9}
+{"k":"draw","i":39,"d":0,"fn":"roll_remainder","args":[4.5],"r":4,"pc":"0x3826195","u":9,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"mark","before":42,"label":"ret","port":"Combat","fn":"Creature::deal_damage","total":30,"hp":50,"effects":[["bleed",48,1]],"u":9}
 {"k":"mark","before":42,"label":"ret","port":"RealityBubble","fn":"trap::trigger","trap_left":"tr_null","moved_to":[2169,2166,0],"moves":-90,"hp":50,"dead":false,"effects":[["beartrap",1,0]],"harms":[[["bash",12,0,1],["cut",18,0,1]]],"u":9}
-{"k":"mark","before":42,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2170,2166,0]},"hp":50,"pc":"0x3a0f1dc","u":9,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":42,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2170,2166,0]},"hp":50,"pc":"0x3a0f1fc","u":9,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":42,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":9}
 {"k":"mark","before":42,"label":"end_turn","n":2}
 {"k":"mark","before":42,"label":"turn","turn":43202,"n":3}
 {"k":"mark","before":42,"label":"character","turn":43202,"player":true,"at":[2166,2166,0]}
 {"k":"unit","before":42,"u":10,"turn":43202,"outside":"player_hears","visit":0}
-{"k":"draw","i":42,"d":0,"fn":"rng","args":[11900,13900],"r":13425,"pc":"0x4723cac","u":10,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":43,"label":"message","type":3,"text":"From the east you hear SNAP!","pc":"0x4724612","u":10,"src":"src/messages.h:71 (sounds::process_sound_markers)"}
-{"k":"draw","i":43,"d":0,"fn":"rng","args":[0,8],"r":2,"pc":"0x4724b56","u":10,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
-{"k":"draw","i":44,"d":0,"fn":"rng","args":[11900,13900],"r":11994,"pc":"0x4723cac","u":10,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"draw","i":42,"d":0,"fn":"rng","args":[11900,13900],"r":13425,"pc":"0x4723ccc","u":10,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":43,"label":"message","type":3,"text":"From the east you hear SNAP!","pc":"0x4724632","u":10,"src":"src/messages.h:71 (sounds::process_sound_markers)"}
+{"k":"draw","i":43,"d":0,"fn":"rng","args":[0,8],"r":2,"pc":"0x4724b76","u":10,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"draw","i":44,"d":0,"fn":"rng","args":[11900,13900],"r":11994,"pc":"0x4723ccc","u":10,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
 {"k":"draw","i":46,"d":1,"fn":"rng","args":[0,99],"r":73,"u":10}
-{"k":"draw","i":45,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724246","u":10,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
-{"k":"draw","i":47,"d":0,"fn":"rng","args":[0,8],"r":2,"pc":"0x4724b56","u":10,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"draw","i":45,"d":0,"fn":"one_in","args":[100],"r":false,"pc":"0x4724266","u":10,"src":"src/sounds.cpp:2398 (sounds::process_sound_markers)"}
+{"k":"draw","i":47,"d":0,"fn":"rng","args":[0,8],"r":2,"pc":"0x4724b76","u":10,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
 {"k":"mark","before":48,"label":"turn_sound","turn":43202,"index":0,"at":[2169,2166,0],"volume":80,"category":"combat","description":"SNAP!","id":"trap","movement":false,"from_player":false,"from_monster":false,"monfaction":""}
 {"k":"mark","before":48,"label":"turn_sound","turn":43202,"index":1,"at":[2169,2166,0],"volume":50,"category":"movement","description":"gargling","id":"","movement":true,"from_player":false,"from_monster":true,"monfaction":"zombie"}
-{"k":"mark","before":48,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2169,2166,0],"r":100,"pc":"0x3821431","src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":48,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2169,2166,0],"range":40,"r":true,"pc":"0x3821526","src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":48,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2169,2166,0],"r":100,"pc":"0x3821451","src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":48,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2169,2166,0],"range":40,"r":true,"pc":"0x3821546","src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"unit","before":48,"u":11,"turn":43202,"monster":[2170,2166,0],"phase":"hear","sound":0,"visit":0}
 {"k":"mark","before":48,"label":"hears","at":[2169,2166,0],"heard_vol":8000,"ambient":3500,"reinforce":false,"afraid":false,"u":11}
-{"k":"draw","i":48,"d":0,"fn":"rng","args":[-4,4],"r":1,"pc":"0x42344f3","u":11,"src":"src/monster.cpp:4417 (monster::hear_sound)"}
-{"k":"draw","i":49,"d":0,"fn":"rng","args":[-4,4],"r":2,"pc":"0x423450a","u":11,"src":"src/monster.cpp:4418 (monster::hear_sound)"}
+{"k":"draw","i":48,"d":0,"fn":"rng","args":[-4,4],"r":1,"pc":"0x4234513","u":11,"src":"src/monster.cpp:4417 (monster::hear_sound)"}
+{"k":"draw","i":49,"d":0,"fn":"rng","args":[-4,4],"r":2,"pc":"0x423452a","u":11,"src":"src/monster.cpp:4418 (monster::hear_sound)"}
 {"k":"mark","before":50,"label":"heeds","turn":43202,"at":[2169,2166,0],"sounds":[0]}
 {"k":"mark","before":50,"label":"monmove","turn":43202}
 {"k":"unit","before":50,"u":12,"turn":43202,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":50,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":12}
 {"k":"draw","i":51,"d":1,"fn":"rng","args":[0,8],"r":8,"u":12}
-{"k":"draw","i":50,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":12,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":52,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d214","u":12,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":50,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":12,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":52,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d234","u":12,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":52,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":12}
 {"k":"mark","before":52,"label":"end_turn","n":3}
 {"k":"mark","before":52,"label":"turn","turn":43203,"n":4}
@@ -209,28 +209,28 @@
 {"k":"unit","before":52,"u":14,"turn":43203,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":52,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":14}
 {"k":"draw","i":53,"d":1,"fn":"rng","args":[0,8],"r":3,"u":14}
-{"k":"draw","i":52,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":14,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":54,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d214","u":14,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":52,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":14,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":54,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d234","u":14,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":54,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":14}
 {"k":"unit","before":54,"u":15,"turn":43203,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":54,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":15}
-{"k":"mark","before":54,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":15,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":54,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":15,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":54,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":15,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":54,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":15,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":54,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":15,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":54,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":15,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":54,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":15,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":54,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":15,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":54,"u":16,"turn":43203,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":54,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":16,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":54,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":16,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":54,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":16,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":55,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":50,"pc":"0x4206414","u":16,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":55,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":55,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":55,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":54,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":16,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":54,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":16,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":54,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":16,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":55,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":50,"pc":"0x4206434","u":16,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":55,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":55,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":55,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":55,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":50,"u":16}
-{"k":"mark","before":55,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":55,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":55,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":55,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0f1dc","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":55,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":55,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":55,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":55,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0f1fc","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":55,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":16}
 {"k":"mark","before":55,"label":"end_turn","n":4}
 {"k":"mark","before":55,"label":"turn","turn":43204,"n":5}
@@ -240,28 +240,28 @@
 {"k":"unit","before":55,"u":18,"turn":43204,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":55,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":18}
 {"k":"draw","i":56,"d":1,"fn":"rng","args":[0,8],"r":8,"u":18}
-{"k":"draw","i":55,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":18,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":57,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d214","u":18,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":55,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":18,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":57,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d234","u":18,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":57,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":18}
 {"k":"unit","before":57,"u":19,"turn":43204,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":57,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":19}
-{"k":"mark","before":57,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":19,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":57,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":19,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":57,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":19,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":57,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":19,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":57,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":19,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":57,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":19,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":57,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":19,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":57,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":19,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":57,"u":20,"turn":43204,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":57,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":20,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":57,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":20,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":57,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x42063fb","u":20,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":58,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":20,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":58,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":20,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":58,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":20,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":58,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":20,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":58,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":20,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":58,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":20,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":58,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":20,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":57,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":20,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":57,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":20,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":57,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420641b","u":20,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":58,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":20,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":58,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":20,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":58,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":20,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":58,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":20,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":58,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":20,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":58,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":20,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":58,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":20,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":58,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":20}
-{"k":"mark","before":58,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0f1dc","u":20,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":58,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0f1fc","u":20,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":58,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":20}
 {"k":"mark","before":58,"label":"end_turn","n":5}
 {"k":"mark","before":58,"label":"turn","turn":43205,"n":6}
@@ -271,28 +271,28 @@
 {"k":"unit","before":58,"u":22,"turn":43205,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":58,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":22}
 {"k":"draw","i":59,"d":1,"fn":"rng","args":[0,8],"r":6,"u":22}
-{"k":"draw","i":58,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":22,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":60,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d214","u":22,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":58,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":22,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":60,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0d234","u":22,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":60,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":22}
 {"k":"unit","before":60,"u":23,"turn":43205,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":60,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":23}
-{"k":"mark","before":60,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":23,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":60,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":23,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":60,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":23,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":60,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":23,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":60,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":23,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":60,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":23,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":60,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":23,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":60,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":23,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":60,"u":24,"turn":43205,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":60,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":24,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":60,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":24,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":60,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x42063fb","u":24,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":61,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":24,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":61,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":24,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":61,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":24,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":61,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":24,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":61,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":24,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":61,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":24,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":61,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":24,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":60,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":24,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":60,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":24,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":60,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420641b","u":24,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":61,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":24,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":61,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":24,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":61,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":24,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":61,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":24,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":61,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":24,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":61,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":24,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":61,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":24,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":61,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":24}
-{"k":"mark","before":61,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0f1dc","u":24,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":61,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":50,"pc":"0x3a0f1fc","u":24,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":61,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":50,"dead":false,"u":24}
 {"k":"mark","before":61,"label":"end_turn","n":6}
 {"k":"mark","before":61,"label":"turn","turn":43206,"n":7}
@@ -302,28 +302,28 @@
 {"k":"unit","before":61,"u":26,"turn":43206,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":61,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":26}
 {"k":"draw","i":62,"d":1,"fn":"rng","args":[0,8],"r":0,"u":26}
-{"k":"draw","i":61,"d":0,"fn":"one_in","args":[9],"r":true,"pc":"0x4231ac1","u":26,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":63,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d214","u":26,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":61,"d":0,"fn":"one_in","args":[9],"r":true,"pc":"0x4231ae1","u":26,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":63,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d234","u":26,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":63,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":26}
 {"k":"unit","before":63,"u":27,"turn":43206,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":63,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":27}
-{"k":"mark","before":63,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":27,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":63,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":27,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":63,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":27,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":63,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":27,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":63,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":27,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":63,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":27,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":63,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":27,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":63,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":27,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":63,"u":28,"turn":43206,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":63,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":28,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":63,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":28,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":63,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x42063fb","u":28,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":64,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":28,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":64,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":28,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":64,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":28,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":64,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":28,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":64,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":28,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":64,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":28,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":64,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":28,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":63,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":28,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":63,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":28,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":63,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420641b","u":28,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":64,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":28,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":64,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":28,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":64,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":28,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":64,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":28,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":64,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":28,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":64,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":28,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":64,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":28,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":64,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":28}
-{"k":"mark","before":64,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1dc","u":28,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":64,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1fc","u":28,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":64,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":28}
 {"k":"mark","before":64,"label":"end_turn","n":7}
 {"k":"mark","before":64,"label":"turn","turn":43207,"n":8}
@@ -333,28 +333,28 @@
 {"k":"unit","before":64,"u":30,"turn":43207,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":64,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":30}
 {"k":"draw","i":65,"d":1,"fn":"rng","args":[0,8],"r":7,"u":30}
-{"k":"draw","i":64,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":30,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":66,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d214","u":30,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":64,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":30,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":66,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d234","u":30,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":66,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":30}
 {"k":"unit","before":66,"u":31,"turn":43207,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":66,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":31}
-{"k":"mark","before":66,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":31,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":66,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":31,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":66,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":31,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":66,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":31,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":66,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":31,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":66,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":31,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":66,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":31,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":66,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":31,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":66,"u":32,"turn":43207,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":66,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":32,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":66,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":32,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":66,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":32,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":67,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":32,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":67,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":32,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":67,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":32,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":67,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":32,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":66,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":32,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":66,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":32,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":66,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":32,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":67,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":32,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":67,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":32,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":67,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":32,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":67,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":32,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":67,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":32}
-{"k":"mark","before":67,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":32,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":67,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":32,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":67,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":32,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":67,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1dc","u":32,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":67,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":32,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":67,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":32,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":67,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":32,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":67,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1fc","u":32,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":67,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":32}
 {"k":"mark","before":67,"label":"end_turn","n":8}
 {"k":"mark","before":67,"label":"turn","turn":43208,"n":9}
@@ -364,28 +364,28 @@
 {"k":"unit","before":67,"u":34,"turn":43208,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":67,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":34}
 {"k":"draw","i":68,"d":1,"fn":"rng","args":[0,8],"r":3,"u":34}
-{"k":"draw","i":67,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":34,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":69,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d214","u":34,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":67,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":34,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":69,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d234","u":34,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":69,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":34}
 {"k":"unit","before":69,"u":35,"turn":43208,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":69,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":35}
-{"k":"mark","before":69,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":35,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":69,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":35,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":69,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":35,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":69,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":35,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":69,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":35,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":69,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":35,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":69,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":35,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":69,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":35,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":69,"u":36,"turn":43208,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":69,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":36,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":69,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":36,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":69,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x42063fb","u":36,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":36,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":70,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":36,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":70,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":36,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":70,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":36,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":36,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":70,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":36,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":70,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":36,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":69,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":36,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":69,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":36,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":69,"d":0,"fn":"rng","args":[0,1],"r":1,"pc":"0x420641b","u":36,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":36,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":70,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":36,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":70,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":36,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":70,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":36,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":70,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":36,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":70,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":36,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":70,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":36,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":70,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":36}
-{"k":"mark","before":70,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1dc","u":36,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":70,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1fc","u":36,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":70,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":36}
 {"k":"mark","before":70,"label":"end_turn","n":9}
 {"k":"mark","before":70,"label":"turn","turn":43209,"n":10}
@@ -395,28 +395,28 @@
 {"k":"unit","before":70,"u":38,"turn":43209,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":70,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":38}
 {"k":"draw","i":71,"d":1,"fn":"rng","args":[0,8],"r":4,"u":38}
-{"k":"draw","i":70,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":38,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":72,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d214","u":38,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":70,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":38,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":72,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d234","u":38,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":72,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":38}
 {"k":"unit","before":72,"u":39,"turn":43209,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":72,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":39}
-{"k":"mark","before":72,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":39,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":72,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":39,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":72,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":39,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":72,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":39,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":72,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":39,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":72,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":39,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":72,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":39,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":72,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":39,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":72,"u":40,"turn":43209,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":72,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":40,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":72,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":40,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":72,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":40,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":73,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":40,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":73,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":40,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":73,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":40,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":73,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":40,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":72,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":40,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":72,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":40,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":72,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":40,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":73,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":40,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":73,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":40,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":73,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":40,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":73,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":40,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":73,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":40}
-{"k":"mark","before":73,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":40,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":73,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":40,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":73,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":40,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":73,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1dc","u":40,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":73,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":40,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":73,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":40,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":73,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":40,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":73,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1fc","u":40,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":73,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":40}
 {"k":"mark","before":73,"label":"end_turn","n":10}
 {"k":"mark","before":73,"label":"turn","turn":43210,"n":11}
@@ -426,28 +426,28 @@
 {"k":"unit","before":73,"u":42,"turn":43210,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":73,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":42}
 {"k":"draw","i":74,"d":1,"fn":"rng","args":[0,8],"r":2,"u":42}
-{"k":"draw","i":73,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":42,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":75,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d214","u":42,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":73,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":42,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":75,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d234","u":42,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":75,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":42}
 {"k":"unit","before":75,"u":43,"turn":43210,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":75,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":43}
-{"k":"mark","before":75,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":43,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":75,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":43,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":75,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":43,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":75,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":43,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":75,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":43,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":75,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":43,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":75,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":43,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":75,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":43,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":75,"u":44,"turn":43210,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":75,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":44,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":75,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":44,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":75,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":44,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":76,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":44,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":44,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":76,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":44,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":76,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":44,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":75,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":44,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":75,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":44,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":75,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":44,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":76,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":44,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":44,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":76,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":44,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":76,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":44,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":76,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":44}
-{"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":44,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":76,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":44,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":76,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":44,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":76,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1dc","u":44,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":76,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":44,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":76,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":44,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":76,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":44,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":76,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1fc","u":44,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":76,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":44}
 {"k":"mark","before":76,"label":"end_turn","n":11}
 {"k":"mark","before":76,"label":"turn","turn":43211,"n":12}
@@ -457,28 +457,28 @@
 {"k":"unit","before":76,"u":46,"turn":43211,"monster":[2169,2166,0],"phase":"lifecycle","visit":0}
 {"k":"mark","before":76,"label":"order","what":"effects","at":[2169,2166,0],"effects":["bleed","beartrap"],"u":46}
 {"k":"draw","i":77,"d":1,"fn":"rng","args":[0,8],"r":1,"u":46}
-{"k":"draw","i":76,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ac1","u":46,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
-{"k":"mark","before":78,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d214","u":46,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"draw","i":76,"d":0,"fn":"one_in","args":[9],"r":false,"pc":"0x4231ae1","u":46,"src":"src/monster.cpp:3868 (monster::process_one_effect)"}
+{"k":"mark","before":78,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0d234","u":46,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":78,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":46}
 {"k":"unit","before":78,"u":47,"turn":43211,"monster":[2169,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":78,"label":"order","what":"plan_factions","hostile":[],"members":[["zombie",[{"monster":[2169,2166,0]}]]],"u":47}
-{"k":"mark","before":78,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29af2","u":47,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":78,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":47,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":78,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":47,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":78,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":47,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":78,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b12","u":47,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":78,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":47,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":78,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":47,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":78,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":47,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":78,"u":48,"turn":43211,"monster":[2169,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":78,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":48,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"mark","before":78,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205144","u":48,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
-{"k":"draw","i":78,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42063fb","u":48,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
-{"k":"mark","before":79,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206414","u":48,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
-{"k":"mark","before":79,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":48,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":79,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":48,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":79,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":48,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":78,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2167,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":48,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"mark","before":78,"label":"call","port":"RealityBubble","fn":"map::bash_rating","at":[2168,2165,0],"strength":9,"allow_floor":false,"r":0,"pc":"0x4205164","u":48,"src":"src/monmove.cpp:1384 (monster::decide_action)"}
+{"k":"draw","i":78,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x420641b","u":48,"src":"src/monmove.cpp:1550 (monster::execute_action)"}
+{"k":"mark","before":79,"label":"call","port":"HandWrittenSpecials","fn":"mattack::grab","monster":{"monster":[2169,2166,0]},"moves":70,"pc":"0x4206434","u":48,"src":"src/monmove.cpp:1552 (monster::execute_action)"}
+{"k":"mark","before":79,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":48,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":79,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":48,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":79,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":48,"src":"src/creature.cpp:499 (Creature::sees)"}
 {"k":"mark","before":79,"label":"ret","port":"HandWrittenSpecials","fn":"mattack::grab","r":false,"moves":70,"u":48}
-{"k":"mark","before":79,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216110","u":48,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":79,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821431","u":48,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":79,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821526","u":48,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":79,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1dc","u":48,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":79,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x4216130","u":48,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":79,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821451","u":48,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":79,"label":"call","port":"Perception","fn":"map::sees","from":[2169,2166,0],"to":[2166,2166,0],"range":40,"r":true,"pc":"0x3821546","u":48,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":79,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2169,2166,0]},"hp":47,"pc":"0x3a0f1fc","u":48,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":79,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2169,2166,0],"hp":47,"dead":false,"u":48}
 {"k":"mark","before":79,"label":"end_turn","n":12}
 {"k":"footer","draws":79,"top":54,"bypass_steps":0,"unrecorded":0}

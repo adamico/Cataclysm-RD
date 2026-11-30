@@ -1,6 +1,7 @@
 # A feral maid (CAN_OPEN_DOORS) walled in with a closed door, the player
 # outside shouting: she walks toward the shouts and opens the door
-# (`map::can_open_door`, `map::open_door`), then walks out.
+# (`map::can_open_door`, `map::open_door`), then walks out. Nine turns: in
+# seed 1 she speaks at turn 10 (PARROT, a hand-written special's sound).
 ter all t_dirt
 ter 4 -2 t_wall
 ter 5 -2 t_wall
@@ -23,4 +24,4 @@ sound 3600 0 0 90 alert a shout
 sound 3602 0 0 90 alert a shout
 sound 3604 0 0 90 alert a shout
 sound 3606 0 0 90 alert a shout
-turns 12
+turns 9

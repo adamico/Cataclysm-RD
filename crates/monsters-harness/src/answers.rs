@@ -143,10 +143,10 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// [`Dice::foreign`] (which serves the trap's own draws): checked for the
 /// tile, the outcome is the effects the trap's own code put on the monster
 /// (BN's are Monsters' own, so the case files their draws after the
-/// trap), the first Harm it dealt (each Harm it dealt lands through
-/// Combat's `Creature::deal_damage`, filed after the trap too), the moves
-/// it took and the tile it left the monster on, if another. Whether it
-/// holds the monster is not recorded: the effects hold it.
+/// trap), every Harm it dealt, in order (each lands through Combat's
+/// `Creature::deal_damage`, filed after the trap too), the moves it took
+/// and the tile it left the monster on, if another. Whether it holds the
+/// monster is not recorded: the effects hold it.
 ///
 /// How loud one of the turn's sounds is where a monster stands, and the
 /// ambient noise there, is what BN passed to `monster::hear_sound` (the
@@ -640,30 +640,25 @@ impl RealityBubble for CaseRealityBubble {
         if named_text(&call, "trap_left") == Some(NO_TRAP) {
             self.traps.remove(&tile);
         }
-        let mut effects = Vec::new();
+        let effects = recorded_effects(&call, "effects");
+        let mut harms = Vec::new();
         for index in 0.. {
-            let prefix = format!("effects.{index}");
-            let Some(effect) = named_text(&call, &format!("{prefix}.0")) else {
+            let units = recorded_harm(&call, &format!("harms.{index}"));
+            if units.is_empty() {
                 break;
-            };
-            let number = |part: usize| whole(call.ret(&format!("{prefix}.{part}")));
-            effects.push(Effect {
-                effect: EffectId(effect.to_owned()),
-                duration: number(1),
-                intensity: number(2),
+            }
+            harms.push(Harm {
+                units: units
+                    .into_iter()
+                    .map(|(damage_type, amount, penetration, scale)| HarmUnit {
+                        damage_type: DamageTypeId(damage_type),
+                        amount: narrow(amount),
+                        armour_penetration: narrow(penetration),
+                        scale: narrow(scale),
+                    })
+                    .collect(),
             });
         }
-        let harms = vec![Harm {
-            units: recorded_harm(&call, "harms.0")
-                .into_iter()
-                .map(|(damage_type, amount, penetration, scale)| HarmUnit {
-                    damage_type: DamageTypeId(damage_type),
-                    amount: narrow(amount),
-                    armour_penetration: narrow(penetration),
-                    scale: narrow(scale),
-                })
-                .collect(),
-        }];
         let moved_to = tile_argument(&call, "moved_to");
         TrapOutcome {
             harms,
@@ -973,9 +968,11 @@ const SPAWN_RATE_MOST: f64 = 1.0;
 ///   normal death effect, so in the recorded cases it is answered with that
 ///   hand-written special, and Monsters doesn't call this;
 /// - an item left on a tile (a bear trap a monster broke free of): BN's
-///   `map::spawn_item` calls from `monster::move_effects` in the turn, as a
-///   multiset of tile and item; one Rust left that BN didn't, or one BN left
-///   that Rust didn't, is a mismatch ([`CaseItems::end_turn`]);
+///   `map::spawn_item` call, whose tile and item must be Rust's, and which
+///   serves the draw Items makes inside it (whether a variable-sized item
+///   fits, `one_in(3)`); and, over the turn, as a multiset of tile and
+///   item: one Rust left that BN didn't, or one BN left that Rust didn't,
+///   is a mismatch ([`CaseItems::end_turn`]);
 /// - a clutch of eggs: BN's recorded call adding the egg stack to the map
 ///   from `monster::reproduce`, whose tile, egg, count (`charges`), day
 ///   laid (`birthday`) and friendliness must be Rust's.
@@ -1049,6 +1046,17 @@ impl Items for CaseItems {
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice) {
         self.calls.spawn_item(tile, item_type, dice);
         self.left_by_rust.push((tile, item_type.0.clone()));
+        let Some(call) = dice.foreign(ITEM_LEFT) else {
+            return;
+        };
+        check_tile(&call, "at", tile);
+        let recorded = call.string_argument("item");
+        assert!(
+            recorded == item_type.0,
+            "replay mismatch in {}: Rust leaves {:?} on {tile:?}, BN {recorded:?}",
+            site_of(&call),
+            item_type.0
+        );
     }
 
     fn lay_eggs(
@@ -1276,6 +1284,41 @@ fn recorded_harm(call: &ForeignCall, name: &str) -> Vec<(String, f64, f64, f64)>
     units
 }
 
+fn recorded_effects(call: &ForeignCall, name: &str) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    for index in 0.. {
+        let prefix = format!("{name}.{index}");
+        let Some(effect) = named_text(call, &format!("{prefix}.0")) else {
+            break;
+        };
+        let number = |part: usize| whole(call.ret(&format!("{prefix}.{part}")));
+        effects.push(Effect {
+            effect: EffectId(effect.to_owned()),
+            duration: number(1),
+            intensity: number(2),
+        });
+    }
+    effects
+}
+
+fn check_armour(call: &ForeignCall, armour: &Armour) {
+    for damage_type in ARMOUR_TYPES {
+        let recorded = call.arg(&format!("armour.{damage_type}"));
+        let rust = armour
+            .per_damage_type
+            .iter()
+            .find(|(id, _)| id.0 == damage_type)
+            .map_or(0.0, |(_, value)| f64::from(*value));
+        assert!(
+            close(rust, recorded),
+            "replay mismatch in {}: Rust's monster has {rust} {damage_type} armour, BN's {recorded}",
+            site_of(call)
+        );
+    }
+}
+
+const ARMOUR_TYPES: [&str; 6] = ["bash", "cut", "stab", "bullet", "acid", "heat"];
+
 fn check_harm(call: &ForeignCall, name: &str, harm: &Harm) {
     let mut recorded = recorded_harm(call, name);
     let mut rust: Vec<(String, f64, f64, f64)> = harm
@@ -1345,9 +1388,13 @@ fn integer_argument(call: &ForeignCall, name: &str) -> i32 {
 ///   whole creature);
 /// - a character's reaction to a hit: `Character::on_hit`;
 /// - a ranged attack: the recorded projectile attack;
-/// - Harm a sprung trap deals a monster: `Creature::deal_damage` (filed
-///   after the trap's call), the monster and the Harm, and the hit points
-///   it took off (`total`);
+/// - Harm a sprung trap deals a monster: each `Creature::deal_damage`
+///   (filed after the trap's call, one per Harm, a call even on a monster
+///   the last one killed), the monster, its armour per damage type
+///   (`armour`) and the Harm; it answers the hit points the Harm took off
+///   (its `hp` before less after, so a bleed taking hit points as it is put
+///   on counts too) and the effects Combat put on the monster as the Harm
+///   landed, as they stand after the call (`effects`);
 /// - a character's grab a monster breaks free of: `Creature::remove_effect`
 ///   on the character, the effect.
 ///
@@ -1514,7 +1561,7 @@ impl Combat for CaseCombat {
     fn harm_received(
         &mut self,
         victim: Tile,
-        _armour: &Armour,
+        armour: &Armour,
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> MonsterHarmOutcome {
@@ -1523,9 +1570,10 @@ impl Combat for CaseCombat {
         };
         check_creature(&call, "victim", Creature::Monster(victim));
         check_harm(&call, "harm", harm);
+        check_armour(&call, armour);
         MonsterHarmOutcome {
-            hit_points_lost: integer_result(&call, "total"),
-            effects: Vec::new(),
+            hit_points_lost: whole(call.arg("hp") - call.ret("hp")),
+            effects: recorded_effects(&call, "effects"),
         }
     }
 
