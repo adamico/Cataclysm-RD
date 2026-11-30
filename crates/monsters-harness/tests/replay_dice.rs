@@ -200,4 +200,91 @@ mod replay_dice {
         });
         assert_names(&message, &["mon_zombie's species", "BN's order is"]);
     }
+
+    const BURNING: &str = "turn 3600 tile (2196,2166,0) lifecycle iteration 0";
+
+    fn burning_bleeding_zombies() -> Case {
+        Case::load(&harness_dir().join("cases/recorded/burning_bleeding_zombies/seed-1.case.jsonl"))
+            .unwrap()
+    }
+
+    fn own(effects: &[&str]) -> Vec<String> {
+        effects.iter().map(|effect| (*effect).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_monsters_effects_order_is_the_one_its_lifecycle_walked() {
+        let case = burning_bleeding_zombies();
+        let mut dice = ReplayDice::new(&case);
+        dice.begin_unit(&BURNING);
+        assert_eq!(
+            dice.arbitrary_order("effects", "(2196,2166,0)", own(&["bleed", "onfire"])),
+            own(&["onfire", "bleed"])
+        );
+        let message = failure(|| {
+            dice.arbitrary_order("effects", "(2196,2166,0)", own(&["bleed", "onfire"]));
+        });
+        assert_names(
+            &message,
+            &[
+                &format!("unit `{BURNING}`"),
+                "Rust asked for the effects order of (2196,2166,0); BN walked no such order here",
+            ],
+        );
+    }
+
+    #[test]
+    fn an_order_with_other_members_is_a_mismatch() {
+        let case = burning_bleeding_zombies();
+        let message = failure(|| {
+            let mut dice = ReplayDice::new(&case);
+            dice.begin_unit(&BURNING);
+            dice.arbitrary_order("effects", "(2196,2166,0)", own(&["bleed", "downed"]));
+        });
+        assert_names(&message, &["(2196,2166,0)'s effects", "BN's order is"]);
+    }
+
+    #[test]
+    fn an_order_the_unit_walked_and_rust_never_asked_is_a_mismatch() {
+        let case = burning_bleeding_zombies();
+        let message = failure(|| {
+            let mut dice = ReplayDice::new(&case);
+            dice.begin_unit(&BURNING);
+            dice.end_turn(3600);
+        });
+        assert_names(
+            &message,
+            &[
+                &format!("unit `{BURNING}`"),
+                "BN walked the effects of (2196,2166,0) in BN's order [\"onfire\", \"bleed\"], \
+                 which Rust never asked",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_death_outside_an_attack_is_keyed_by_cleanup_tile_and_index() {
+        let case = Case::load(&harness_dir().join("cases/recorded/dying_zombie/seed-1.case.jsonl"))
+            .unwrap();
+        let deaths: Vec<&str> = case
+            .units
+            .iter()
+            .filter_map(|unit| unit.key.as_deref())
+            .filter(|key| key.contains(" death "))
+            .collect();
+        assert_eq!(
+            deaths,
+            [
+                "turn 3600 death before tile (2168,2166,0) index 0",
+                "turn 3601 death after tile (2207,2167,0) index 0",
+            ]
+        );
+        let settings = case.placed[0].settings.as_ref().unwrap();
+        assert_eq!(settings.hit_points, 1);
+        assert_eq!(settings.effects[0].effect.0, "bleed");
+        assert_eq!(
+            (settings.effects[0].duration, settings.effects[0].intensity),
+            (200, 3)
+        );
+    }
 }

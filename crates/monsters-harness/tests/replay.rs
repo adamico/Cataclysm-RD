@@ -1,8 +1,10 @@
 //! Replay tests of Monsters (ADR 0004, ADR 0007): each replays every seed
 //! of a recorded layout in `cases/recorded` through Monsters' public
-//! interface. The layout's monsters are placed with `Monster::of_type`,
-//! which draws their starting cooldowns from the case's `placed` units, and
-//! arrive in BN's order; then each recorded turn is one `Monsters::take_turn`
+//! interface. The layout's monsters are placed with `Placed::monster`
+//! (`Monster::of_type`, or `Monster::of_type_with` when the layout sets their
+//! hit points and effects), which draw their starting cooldowns and their effects taking
+//! hold from the case's `placed` units, and arrive in BN's order; then each
+//! recorded turn is one `Monsters::take_turn`
 //! with every Port answered from the case. Per turn the test checks:
 //! 1. the draws: helper, arguments and count, unit by unit, via `ReplayDice`;
 //! 2. Scripting's spawn hooks for each monster placed, against the case's
@@ -12,7 +14,9 @@
 //!    made, the deaths and the Hordes. Monsters' attitude rule is a constant
 //!    `Attitude::Hostile` until #39 ports it, so a case whose recorded
 //!    attitude isn't `hostile` fails until then; every replayed layout is
-//!    hostile for that reason.
+//!    hostile for that reason, but `dog_sees_dog_die`, whose dogs' attitude
+//!    follows their anger and morale: it compares every Observable but the
+//!    attitude, and its draws tell the dogs' moods apart.
 
 #[cfg(test)]
 mod replay {
@@ -22,7 +26,7 @@ mod replay {
     use std::sync::OnceLock;
 
     use dice::{Dice, ForeignCall};
-    use monsters::{Monster, MonsterTypes, Monsters};
+    use monsters::{MonsterTypes, Monsters};
     use monsters_harness::{
         Case, CaseNeighbours, RECORDED_MONSTER_CONTENT, ReplayDice, Snapshot, harness_dir,
         monster_types,
@@ -43,6 +47,16 @@ mod replay {
         Reversed,
     }
 
+    /// Whether the snapshots' attitudes are compared.
+    #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+    enum Attitudes {
+        /// Compared, as every other Observable.
+        Compared,
+        /// Left out: the layout's monsters aren't hostile, and Monsters'
+        /// attitude is a constant `Attitude::Hostile` until #39 ports it.
+        LeftOutUntil39,
+    }
+
     /// A dice source that wraps the replay of a case.
     trait Replaying<'case>: Dice {
         fn replay(&mut self) -> &mut ReplayDice<'case>;
@@ -60,6 +74,7 @@ mod replay {
         case: &'case Case,
         snapshots: &[Snapshot],
         arrival: Arrival,
+        attitudes: Attitudes,
         dice: &mut Replay,
     ) -> u64 {
         assert!(!case.placed.is_empty(), "the case places no monster");
@@ -79,7 +94,7 @@ mod replay {
                 .get(&placing.monster_type)
                 .unwrap_or_else(|| panic!("no Content for {:?}", placing.monster_type));
             monsters.arrive(
-                Monster::of_type(monster_type, placing.tile, dice),
+                placing.monster(monster_type, dice),
                 &mut neighbours.scripting,
             );
         }
@@ -87,12 +102,18 @@ mod replay {
         neighbours.end_placing();
         neighbours.begin_turn(case.start_turn);
         let check = |monsters: &Monsters, neighbours: &mut CaseNeighbours, number: usize| {
-            let rust = Snapshot::of(
+            let mut rust = Snapshot::of(
                 &monsters.observables(&neighbours.neighbours()),
                 i32::try_from(number).unwrap(),
             );
+            let mut bn = snapshots[number].clone();
+            if attitudes == Attitudes::LeftOutUntil39 {
+                for monster in rust.monsters.iter_mut().chain(bn.monsters.iter_mut()) {
+                    monster.attitude.clear();
+                }
+            }
             assert_eq!(
-                rust, snapshots[number],
+                rust, bn,
                 "Observables differ after turn {number} (left: Rust, right: BN)"
             );
         };
@@ -145,6 +166,12 @@ mod replay {
     /// Replays every seed of `layout`; returns how many units ran out of
     /// BN's order over all seeds.
     fn replay_layout(layout: &str, arrival: Arrival) -> u64 {
+        replay_seeds(layout, arrival, Attitudes::Compared)
+    }
+
+    /// Replays every seed of `layout`, comparing the attitudes or not;
+    /// returns how many units ran out of BN's order over all seeds.
+    fn replay_seeds(layout: &str, arrival: Arrival, attitudes: Attitudes) -> u64 {
         let cases = cases_of(layout);
         let runs: Vec<Result<u64, String>> = cases
             .iter()
@@ -152,7 +179,7 @@ mod replay {
                 let (case, snapshots) = load(case_path);
                 catch_unwind(AssertUnwindSafe(|| {
                     let mut dice = ReplayDice::new(&case);
-                    drive(&case, &snapshots, arrival, &mut dice)
+                    drive(&case, &snapshots, arrival, attitudes, &mut dice)
                 }))
                 .map_err(|payload| {
                     format!(
@@ -212,6 +239,96 @@ mod replay {
     #[test]
     fn zombies_by_water() {
         replay_layout("zombies_by_water", Arrival::Recorded);
+    }
+
+    /// A zombie at 1 hit point that bleeds to death in its lifecycle and one
+    /// that burns to death while it is placed: each dies at a turn's cleanup
+    /// (`death` unit), its death drops rolled through Items, its corpse made
+    /// inside its death effect, `mdeath::normal`, and the death an
+    /// Observable.
+    #[test]
+    fn dying_zombie() {
+        replay_layout("dying_zombie", Arrival::Recorded);
+    }
+
+    /// Zombies bleeding and burning at once: their effects take hold each
+    /// turn in BN's Arbitrary order over them, the fire wears off, and some
+    /// burn and bleed to death.
+    #[test]
+    fn burning_bleeding_zombies() {
+        replay_layout("burning_bleeding_zombies", Arrival::Recorded);
+    }
+
+    /// Hurt sludge crawlers regenerating while they burn and corrode: the
+    /// type's regeneration modifiers apply in BN's Arbitrary order, and a
+    /// fire of intensity 3 makes the rounding follow the order.
+    #[test]
+    fn regenerating_crawlers() {
+        replay_layout("regenerating_crawlers", Arrival::Recorded);
+    }
+
+    /// Zombies harmed by effects whose harm follows their intensity: venom,
+    /// heat that never wears off, blisters, a fire set longer than a fire
+    /// lasts, a bleeding made more intense.
+    #[test]
+    fn venom_and_heat() {
+        replay_layout("venom_and_heat", Arrival::Recorded);
+    }
+
+    /// Sludge crawlers burning and corroding longer than a fire or acid
+    /// lasts, as added once or twice: each effect is cut to its most, so
+    /// the fire's intensity falls and the acid wears off on time.
+    #[test]
+    fn long_fires() {
+        replay_layout("long_fires", Arrival::Recorded);
+    }
+
+    /// Zombies slowed by their effects, one decaying on the hour, one added
+    /// twice and growing.
+    #[test]
+    fn slowed_zombies() {
+        replay_layout("slowed_zombies", Arrival::Recorded);
+    }
+
+    /// Monsters of many kinds given effects as they are placed: immune to
+    /// some, given some twice, a fire burning a plant hard.
+    #[test]
+    fn effects_on_kinds() {
+        replay_layout("effects_on_kinds", Arrival::Recorded);
+    }
+
+    /// Fires set on a skeleton, which doesn't burn, and on a fireman, whose
+    /// armour takes all of the burn: BN puts each fire out on a copy of the
+    /// effect as it is added, so it still shows at its intensity.
+    #[test]
+    fn fires_that_cannot_burn() {
+        replay_layout("fires_that_cannot_burn", Arrival::Recorded);
+    }
+
+    /// Burning dogs dying as they are placed, one beside a dog and one 3
+    /// tiles from another, far from the player: each dog of their faction
+    /// that sees one die grows angry and afraid (`mon_dog`'s `FRIEND_DIED`
+    /// anger trigger, its MAMMAL species' fear trigger), so each turn after
+    /// it draws its morale and anger restoring, which a dog at rest doesn't.
+    /// The one beside is seen with no read, the one 3 tiles off through
+    /// Perception, and the other pair is past every dog's sight. The dogs'
+    /// attitude isn't compared: it follows their mood, which no Observable
+    /// shows, and Monsters' is a constant until #39.
+    #[test]
+    fn dog_sees_dog_die() {
+        replay_seeds(
+            "dog_sees_dog_die",
+            Arrival::Recorded,
+            Attitudes::LeftOutUntil39,
+        );
+    }
+
+    /// A burning dog dying as it is placed, 3 tiles from a zombie, far from
+    /// the player: the zombie isn't of the dog's faction, so BN never asks
+    /// whether it sees the death, and its mood doesn't change.
+    #[test]
+    fn zombie_sees_dog_die() {
+        replay_layout("zombie_sees_dog_die", Arrival::Recorded);
     }
 
     /// ADR 0004: order between replay units is free. With the monsters
@@ -289,7 +406,13 @@ mod replay {
                 chance: 10,
                 done: false,
             };
-            drive(&case, &snapshots, Arrival::Recorded, &mut dice);
+            drive(
+                &case,
+                &snapshots,
+                Arrival::Recorded,
+                Attitudes::Compared,
+                &mut dice,
+            );
         }))
         .expect_err("a wrong draw replays");
         let message = failure_text(failure.as_ref());

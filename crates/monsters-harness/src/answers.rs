@@ -3,13 +3,14 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Characters, City, FieldOutcome, Fields, HandWrittenSpecials, HordeTarget, Light, MapFlag,
-    Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
+    Characters, City, Corpse, FieldOutcome, Fields, HandWrittenSpecials, HordeTarget, Items, Light,
+    MapFlag, Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
     WorldGeneration,
 };
 use monsters::{
     Attitude, CharacterId, Creature, DeathEffectId, DefenceId, Effect, EmitId, HordeBehaviourId,
-    MonsterTypeId, ScentTypeId, SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
+    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId, SubmapPosition,
+    TerrainId, Tile, Turns,
 };
 use monsters_combat_stub::StubCombat;
 use monsters_items_stub::StubItems;
@@ -488,6 +489,65 @@ impl Fields for CaseFields {
     }
 }
 
+const SPAWN_RATE_LEAST: f64 = 0.0;
+const SPAWN_RATE_MOST: f64 = 1.0;
+
+/// Items, answered from the case through [`Dice::foreign`]:
+///
+/// - death drops: BN's recorded call rolling the item group, which must be
+///   the group Rust names, then the spawn-rate filter's one `rng_float(0, 1)`
+///   for each item the group gave (`ret`'s `items`), which Items draws;
+/// - a corpse: BN's recorded corpse call. BN makes the corpse inside the
+///   normal death effect, so in the recorded cases it is answered with that
+///   hand-written special, and Monsters doesn't call this;
+/// - an item left on a tile: no call is recorded.
+///
+/// Every call is also kept, in order.
+#[derive(Clone, Debug, Default)]
+pub struct CaseItems {
+    /// The items calls, in order, as the stub keeps them.
+    pub calls: StubItems,
+}
+
+impl Items for CaseItems {
+    fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice) {
+        self.calls.leave_corpse(tile, corpse, dice);
+        dice.foreign("item::make_corpse");
+    }
+
+    fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice) {
+        self.calls.drop_death_drops(tile, group, dice);
+        let Some(call) = dice.foreign("item_group::items_from") else {
+            return;
+        };
+        let named = |key: &str| {
+            call.string_arguments
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, value)| value.as_str())
+        };
+        assert!(
+            named("group") == Some(group.0.as_str()),
+            "replay mismatch in {}: Rust dropped the death drops of {:?}, BN of {:?}",
+            site_of(&call),
+            group.0,
+            named("group")
+        );
+        let items = call
+            .string_arguments
+            .iter()
+            .filter(|(name, _)| name.starts_with("items."))
+            .count();
+        for _ in 0..items {
+            dice.rng_float(SPAWN_RATE_LEAST, SPAWN_RATE_MOST);
+        }
+    }
+
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+        self.calls.spawn_item(tile, item_type);
+    }
+}
+
 fn special_name(family: &str, id: &str) -> String {
     format!("{family}::{}", id.to_lowercase())
 }
@@ -782,14 +842,15 @@ impl Scripting for CaseScripting {
 /// - Reality bubble: [`CaseRealityBubble`];
 /// - Characters: [`CaseCharacters`];
 /// - Perception and Light: [`CasePerception`], [`CaseLight`], from the turn's reads;
-/// - Fields and the hand-written specials: [`CaseFields`], [`CaseSpecials`],
-///   from the case's calls through the dice;
+/// - Fields, Items and the hand-written specials: [`CaseFields`],
+///   [`CaseItems`], [`CaseSpecials`], from the case's calls through the dice;
 /// - Scripting: [`CaseScripting`]: no script runs, every move is allowed,
 ///   and the spawn and loading hooks are BN's. BN's other hooks are
 ///   recorded but no Content registers one, so they change nothing;
-///   Monsters' `monster_does_turn`, which BN doesn't record, is accepted;
-/// - Items, Combat, NPC society, the pathfinder and World generation: the
-///   plain stubs, until a ticket ports a rule that calls them.
+///   Monsters' `monster_does_turn` and `monster_died`, which BN doesn't
+///   record as Monsters', are accepted;
+/// - Combat, NPC society, the pathfinder and World generation: the plain
+///   stubs, until a ticket ports a rule that calls them.
 ///
 /// Call [`CaseNeighbours::end_placing`] once the layout's monsters are
 /// placed, [`CaseNeighbours::begin_turn`] before each turn and
@@ -801,7 +862,7 @@ pub struct CaseNeighbours {
     /// Characters.
     pub characters: CaseCharacters,
     /// Items.
-    pub items: StubItems,
+    pub items: CaseItems,
     /// Perception.
     pub perception: CasePerception,
     /// Light.

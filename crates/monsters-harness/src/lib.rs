@@ -4,15 +4,18 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/4` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/5` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
 //!    each replay unit's draws by its key, whatever order Rust begins the
 //!    units in, the species orders, and the recorded foreign calls.
 //! 3. Place the layout's monsters: for each of [`Case::placed`],
-//!    `Monster::of_type` with the replay dice (the `placed` unit), then
-//!    `Monsters::arrive`; [`ReplayDice::end_placing`].
+//!    [`Placed::monster`] with the replay dice (the `placed` unit:
+//!    `Monster::of_type`, or `Monster::of_type_with` when the layout sets
+//!    its hit points or effects), then `Monsters::arrive` with
+//!    [`CaseNeighbours::scripting`]; [`ReplayDice::end_placing`] and
+//!    [`CaseNeighbours::end_placing`].
 //! 4. A [`CaseNeighbours`] answers every Port from the case. Per recorded
 //!    turn: [`CaseNeighbours::begin_turn`], `Monsters::take_turn` with
 //!    [`CaseNeighbours::neighbours`], [`ReplayDice::end_turn`] and
@@ -74,13 +77,13 @@ mod stubs;
 mod unit_log;
 
 pub use answers::{
-    CaseCharacters, CaseFields, CaseLight, CaseNeighbours, CasePerception, CaseRealityBubble,
-    CaseScripting, CaseSpecials, CaseWorldGeneration,
+    CaseCharacters, CaseFields, CaseItems, CaseLight, CaseNeighbours, CasePerception,
+    CaseRealityBubble, CaseScripting, CaseSpecials, CaseWorldGeneration,
 };
 pub use case::{
-    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, HordePass, Placed, RecordedCall,
-    RecordedHook, RecordedSignal, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit,
-    SpawnSight, TurnStep,
+    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, HordePass, LayoutSettings, Placed,
+    RecordedCall, RecordedHook, RecordedOrder, RecordedSignal, RecordedTile, RecordedTrap,
+    RecordedTurn, RecordedUnit, SpawnSight, TurnStep,
 };
 pub use content::{
     RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, RECORDED_SPAWN_CONTENT, content_dir,

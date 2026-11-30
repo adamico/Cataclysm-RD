@@ -2,8 +2,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::Path;
 
+use dice::Dice;
 use monsters::ports::City;
-use monsters::{MonsterTypeId, SubmapPosition, Tile, Turns};
+use monsters::{
+    Effect, EffectId, Monster, MonsterType, MonsterTypeId, SubmapPosition, Tile, Turns,
+};
 use serde_json::{Map, Value};
 
 pub(crate) const OVERMAP_SUBMAPS: i32 = 360;
@@ -11,7 +14,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/4";
+pub const CASE_FORMAT: &str = "bn-monsters/5";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,14 +74,77 @@ pub struct Area {
     pub corners: (Tile, Tile),
 }
 
-/// A layout monster placed before the first turn: its `placed` unit's tile
-/// and the type its `spawned` mark names.
+/// A layout monster placed before the first turn: its `placed` unit's tile,
+/// the type its `spawned` mark names, and the layout's own settings for it
+/// (its `layout` mark), when the layout has any.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placed {
     /// Where it was placed.
     pub tile: Tile,
     /// What it is.
     pub monster_type: MonsterTypeId,
+    /// What the layout sets on it, if anything.
+    pub settings: Option<LayoutSettings>,
+}
+
+impl Placed {
+    /// The monster as BN placed it, with `dice` (its `placed` unit):
+    /// `Monster::of_type`, or `Monster::of_type_with` and the layout's hit
+    /// points and effects when it sets any.
+    ///
+    /// # Panics
+    ///
+    /// When the layout sets its friendliness or moves, which Monsters can't
+    /// place a monster with yet.
+    pub fn monster(&self, monster_type: &MonsterType, dice: &mut dyn Dice) -> Monster {
+        let Some(settings) = &self.settings else {
+            return Monster::of_type(monster_type, self.tile, dice);
+        };
+        assert!(
+            settings.friendly.is_none() && settings.moves.is_none(),
+            "the layout sets a monster's friendliness or moves, which Monsters can't place \
+             with yet: {settings:?}"
+        );
+        Monster::of_type_with(
+            monster_type,
+            self.tile,
+            settings.hit_points,
+            &settings.effects,
+            dice,
+        )
+    }
+}
+
+/// A layout's own settings for one of its monsters (`layout` mark), set
+/// after placing it, in its `placed` unit.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LayoutSettings {
+    /// Its hit points: the layout's, else its type's.
+    pub hit_points: i32,
+    /// The effects added to it, in the layout's order, each with its
+    /// duration in turns and its intensity.
+    pub effects: Vec<Effect>,
+    /// Its friendliness, if the layout sets it.
+    pub friendly: Option<i32>,
+    /// Its moves, if the layout sets them.
+    pub moves: Option<i32>,
+}
+
+/// An Arbitrary order a unit walks (an `order` mark in a unit): over a
+/// monster's effects (`effects`, whose subject is the monster's tile as
+/// `(x,y,z)`), over its type's regeneration modifiers
+/// (`regeneration_modifiers`, whose subject is the type's id), over the
+/// monsters a submap loads (`loading`, subject `(x,y,z)`, the submap) or
+/// over the monsters taken back that may join a Horde (`joining`, subject
+/// `(x,y)`, the overmap); the last two order tiles `(x,y,z)`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedOrder {
+    /// What it orders (`what`).
+    pub what: String,
+    /// Whose order it is.
+    pub subject: String,
+    /// BN's order.
+    pub order: Vec<String>,
 }
 
 /// One recorded turn (`turn` and `character` marks).
@@ -164,9 +230,10 @@ pub struct RecordedHook {
 /// One recorded replay unit.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordedUnit {
-    /// Its key as Rust's unit text writes it (`ReplayUnit`'s, or `placed
-    /// tile (x,y,z)`); `None` for a unit that isn't Monsters' or that Rust
-    /// has no key for yet.
+    /// Its key as Rust's unit text writes it (`ReplayUnit`'s, `placed tile
+    /// (x,y,z)`, or a death's `turn T death before|after tile (x,y,z) index
+    /// i`); `None` for a unit that isn't Monsters' or that Rust has no key
+    /// for yet.
     pub key: Option<String>,
     /// Its turn; `None` before the first turn.
     pub turn: Option<Turns>,
@@ -174,11 +241,9 @@ pub struct RecordedUnit {
     pub visit: u32,
     /// Its draws and calls.
     pub events: Vec<Event>,
-    /// The Arbitrary orders recorded in it other than species
-    /// (`joining`, `loading`), by what and subject (Rust's text: `(x,y)`
-    /// for an overmap, `(x,y,z)` for a submap), each a list of tiles
-    /// `(x,y,z)`.
-    pub orders: BTreeMap<(String, String), Vec<String>>,
+    /// The Arbitrary orders it walks, as BN recorded them: all but
+    /// species, which are the case's.
+    pub orders: Vec<RecordedOrder>,
     /// The monsters it brought into the Reality bubble (`spawned` marks),
     /// in order: tile and type.
     pub spawned: Vec<(Tile, MonsterTypeId)>,
@@ -256,7 +321,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/4`.
+/// A recorded Monsters case, `bn-monsters/5`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -404,6 +469,14 @@ fn unit_key(line: &Value) -> Option<String> {
     if let Some(at) = line.get("placed") {
         return Some(format!("placed tile {}", tile_text(tile_of(at)?)));
     }
+    if let Some(cleanup) = line.get("death").and_then(Value::as_str) {
+        return Some(format!(
+            "turn {} death {cleanup} tile {} index {}",
+            integer(line, "turn")?,
+            tile_text(tile_of(line.get("at")?)?),
+            integer(line, "index")?
+        ));
+    }
     let tile = tile_of(line.get("monster")?)?;
     let turn = integer(line, "turn")?;
     let phase = text(line, "phase")?;
@@ -427,6 +500,25 @@ fn own_members(line: &Value) -> Map<String, Value> {
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect()
     })
+}
+
+fn layout_effect(effect: &Value, line: &Value) -> Result<Effect, CaseError> {
+    let whole = |index: usize| {
+        effect
+            .get(index)
+            .and_then(Value::as_i64)
+            .and_then(|number| i32::try_from(number).ok())
+    };
+    match (effect.get(0).and_then(Value::as_str), whole(1), whole(2)) {
+        (Some(id), Some(duration), Some(intensity)) => Ok(Effect {
+            effect: EffectId(id.to_owned()),
+            intensity,
+            duration,
+        }),
+        _ => Err(CaseError(format!(
+            "a layout effect isn't [id, turns, intensity]: {line}"
+        ))),
+    }
 }
 
 fn definition(line: &Value) -> Result<Definition, CaseError> {
@@ -509,7 +601,7 @@ impl Reader {
                 .and_then(|visit| u32::try_from(visit).ok())
                 .unwrap_or(0),
             events: Vec::new(),
-            orders: BTreeMap::new(),
+            orders: Vec::new(),
             spawned: Vec::new(),
             hooks: Vec::new(),
         });
@@ -638,6 +730,7 @@ impl Reader {
                     self.case.steps.push(TurnStep::MonsterTurn(turn));
                 }
             }
+            "layout" => self.read_layout(line)?,
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {
                     self.case.recorded_turns.push(RecordedTurn {
@@ -710,6 +803,37 @@ impl Reader {
         }
     }
 
+    fn read_layout(&mut self, line: &Value) -> Result<(), CaseError> {
+        let effects = line
+            .get("effects")
+            .and_then(Value::as_array)
+            .map_or_default(Clone::clone)
+            .iter()
+            .map(|effect| layout_effect(effect, line))
+            .collect::<Result<Vec<Effect>, CaseError>>()?;
+        let settings = LayoutSettings {
+            hit_points: integer(line, "hp")
+                .ok_or_else(|| CaseError(format!("a layout mark without hp: {line}")))?,
+            effects,
+            friendly: integer(line, "friendly"),
+            moves: integer(line, "moves"),
+        };
+        let placing = self
+            .unit_of(line)
+            .and_then(|unit| self.case.units.get(unit))
+            .and_then(|unit| unit.key.clone());
+        let placed = self.case.placed.last_mut().filter(|placed| {
+            placing.as_deref() == Some(format!("placed tile {}", tile_text(placed.tile)).as_str())
+        });
+        let Some(placed) = placed else {
+            return Err(CaseError(format!(
+                "a layout mark outside its monster's placed unit: {line}"
+            )));
+        };
+        placed.settings = Some(settings);
+        Ok(())
+    }
+
     fn read_signal(&mut self, line: &Value) {
         let (Some(turn), Some(at)) = (
             self.case
@@ -764,6 +888,10 @@ impl Reader {
                 .insert(text(line, "type").unwrap_or_default(), species);
             return;
         }
+        if what == "effects" || what == "regeneration_modifiers" {
+            self.read_lifecycle_order(what, line);
+            return;
+        }
         let subject = match what.as_str() {
             "joining" => line
                 .get("overmap")
@@ -793,7 +921,39 @@ impl Reader {
         if let (Some(subject), Some(unit)) = (subject, self.unit_of(line))
             && let Some(recorded) = self.case.units.get_mut(unit)
         {
-            recorded.orders.insert((what, subject), tiles);
+            recorded.orders.push(RecordedOrder {
+                what,
+                subject,
+                order: tiles,
+            });
+        }
+    }
+
+    fn read_lifecycle_order(&mut self, what: String, line: &Value) {
+        let subject = if what == "effects" {
+            line.get("at").and_then(tile_of).map(tile_text)
+        } else {
+            text(line, "type")
+        };
+        let (Some(subject), Some(unit)) = (subject, self.unit_of(line)) else {
+            return;
+        };
+        let order = line
+            .get("effects")
+            .and_then(Value::as_array)
+            .map_or_default(|effects| {
+                effects
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            });
+        if let Some(recorded) = self.case.units.get_mut(unit) {
+            recorded.orders.push(RecordedOrder {
+                what,
+                subject,
+                order,
+            });
         }
     }
 
@@ -825,6 +985,7 @@ impl Reader {
             self.case.placed.push(Placed {
                 tile,
                 monster_type: MonsterTypeId(monster_type.clone()),
+                settings: None,
             });
         }
         recorded.spawned.push((tile, MonsterTypeId(monster_type)));

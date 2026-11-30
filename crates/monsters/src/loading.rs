@@ -48,7 +48,7 @@ pub(crate) fn load(
 }
 
 fn catch_up(monster: &mut Monster, turn: Turns, turns_away: Turns, dice: &mut dyn Dice) {
-    if turns_away <= 0 || monster.hit_points <= 0 {
+    if turns_away <= 0 || monster.is_dead_state() {
         return;
     }
     try_upgrade(monster, turn, dice);
@@ -250,7 +250,7 @@ fn regenerate(monster: &mut Monster, turns_away: Turns, dice: &mut dyn Dice) {
     if rate <= 0.0 {
         if monster.has_flag(REVIVES) {
             rate = REVIVING_REGENERATION / TURNS_PER_HOUR;
-        } else if monster.facts.is_made_of(FLESH) || monster.facts.is_made_of(VEGGY) {
+        } else if monster.facts.made_of(FLESH) || monster.facts.made_of(VEGGY) {
             rate = LIVING_REGENERATION / TURNS_PER_HOUR;
         }
     }
@@ -258,8 +258,5 @@ fn regenerate(monster: &mut Monster, turns_away: Turns, dice: &mut dyn Dice) {
         rate *= WELL_FED_REGENERATION;
     }
     let healing = dice.roll_remainder(f64::from(rate * turns_away as f32));
-    let most = monster.facts.hit_points;
-    if healing > 0 && monster.hit_points < most {
-        monster.hit_points = (monster.hit_points + healing).min(most);
-    }
+    monster.heal(healing);
 }

@@ -341,7 +341,7 @@ fn join_hordes(
 }
 
 fn may_join_a_horde(monster: &Monster) -> bool {
-    monster.facts.has_species(JOINING_SPECIES)
+    monster.facts.in_species(JOINING_SPECIES)
         && monster.kind.0 != NEVER_JOINS
         && monster.facts.speed > SLOWEST_TO_JOIN
         && !monster.has_flag(IMMOBILE)

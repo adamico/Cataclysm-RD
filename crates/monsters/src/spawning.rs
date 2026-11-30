@@ -315,7 +315,9 @@ fn head_near_target(member: &mut Monster, group: &Horde, from: Tile, dice: &mut 
 }
 
 fn is_occupied(tile: Tile, in_bubble: &[Monster], characters: &dyn Characters) -> bool {
-    in_bubble.iter().any(|monster| monster.tile == tile)
+    in_bubble
+        .iter()
+        .any(|monster| monster.tile == tile && !monster.is_dead())
         || characters
             .characters()
             .iter()

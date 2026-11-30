@@ -1,0 +1,9 @@
+# Zombies far from the player slowed by their effects (sap, bad poison,
+# paralysis poison, a daze, pollen): an effect's speed modifier has only a
+# least value, so BN draws none for it (effect::get_mod, effect.cpp:985).
+# The paralysis poison's intensity decays on the hour, and the daze, added
+# twice, grows.
+ter all t_dirt
+monster 55 -55 mon_zombie effect=sap:30:1 effect=badpoison:100:1
+monster -55 -55 mon_zombie effect=paralyzepoison:300:5 effect=dazed:20:2 effect=dazed:20:0 effect=tpollen:100:1
+turns 12

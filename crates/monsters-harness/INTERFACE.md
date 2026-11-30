@@ -9,6 +9,7 @@ crate monsters_harness
   mod answers (private)
     struct CaseCharacters
     struct CaseFields
+    struct CaseItems
     struct CaseLight
     struct CaseNeighbours
       fn begin_turn
@@ -39,11 +40,14 @@ crate monsters_harness
     enum Event
     enum HordePass
       fn turn
+    struct LayoutSettings
     struct Placed
+      fn monster
     struct RecordedCall
       fn draws_inside
       fn input_tile
     struct RecordedHook
+    struct RecordedOrder
     struct RecordedSignal
     struct RecordedTile
     struct RecordedTrap

@@ -26,7 +26,7 @@ mod replay {
     use std::path::{Path, PathBuf};
     use std::sync::OnceLock;
 
-    use monsters::{Monster, MonsterGroups, MonsterTypeId, MonsterTypes, Monsters, Tile};
+    use monsters::{MonsterGroups, MonsterTypeId, MonsterTypes, Monsters, Tile};
     use monsters_harness::{
         Case, CaseNeighbours, CaseWorldGeneration, RECORDED_SPAWN_CONTENT, ReplayDice, Snapshot,
         TurnStep, harness_dir, layout_hordes, monster_groups, monster_types,
@@ -146,7 +146,7 @@ mod replay {
                 .get(&placing.monster_type)
                 .unwrap_or_else(|| panic!("no Content for {:?}", placing.monster_type));
             monsters.arrive(
-                Monster::of_type(monster_type, placing.tile, &mut dice),
+                placing.monster(monster_type, &mut dice),
                 &mut neighbours.scripting,
             );
         }
@@ -323,7 +323,7 @@ mod replay {
     /// off (its sight at night is 4 tiles); Rust's plan asks Perception
     /// (`map::sees`) for the monster heading for its goal.
     #[test]
-    #[ignore = "finding for the translator: a monster wandering to its goal asks whether it sees the player beyond its night sight"]
+    #[ignore = "#39's: a monster wandering to its goal asks whether it sees the player beyond its night sight range (rate_target's sight checks, monmove.cpp:403-424, come with #39's sight_range)"]
     fn a_hordes_monsters_wander_toward_its_target() {
         replay_seeds("horde_spawns_and_wanders", &EVERY_SEED, Turns::Monsters);
     }
@@ -364,12 +364,11 @@ mod replay {
 
     /// Seed 2 of `monster_comes_back`: on turn 3760 the player has walked
     /// away again, and the feral human, off the map, stumbles (its
-    /// `one_in(10)` at monmove.cpp:2790 comes up). BN's
-    /// `map::points_in_radius` keeps to the map's tiles (map.cpp:9182-9194),
-    /// so it has nowhere to stumble to and draws nothing more; Rust's
-    /// stumble draws `rng(0,7)` among all eight tiles around it.
+    /// `one_in(10)` at monmove.cpp:2790 comes up). A monster stumbles only
+    /// onto the map's tiles (BN's `map::points_in_radius`,
+    /// map.cpp:9182-9194), so it has nowhere to stumble to and draws
+    /// nothing more.
     #[test]
-    #[ignore = "finding for the translator: a monster off the map stumbles in Rust, not in BN"]
     fn a_monster_off_the_map_has_nowhere_to_stumble() {
         replay_seeds("monster_comes_back", &[2], Turns::Monsters);
     }
@@ -389,12 +388,11 @@ mod replay {
     /// Cows, groups that are not Hordes, spawning ten days after the
     /// cataclysm: the group's first entry, which ends after a week (two
     /// weeks at BN's upgrade factor), is the one drawn. Each cow then
-    /// catches up on ten days, and BN's catch-up has it try to reproduce
-    /// (`monster::try_reproduce`, monster.cpp:701, `one_in(2)` as the cow's
-    /// first draw after its cooldowns), which Monsters doesn't port yet
-    /// (`reproduce_while_away`).
+    /// catches up on ten days, and tries to reproduce on its first load
+    /// (`monster::try_reproduce`, monster.cpp:701): its baby timer is set
+    /// and `one_in(2)` draws whether it is female, its first draw after its
+    /// cooldowns.
     #[test]
-    #[ignore = "finding for the translator: cows taken in reproduce while away (try_reproduce, monster.cpp:701), a named stub"]
     fn a_group_entry_is_drawn_before_it_ends() {
         replay_seeds("cows_before_two_weeks", &EVERY_SEED, Turns::Left);
     }
@@ -402,7 +400,6 @@ mod replay {
     /// The same cows fifteen days after the cataclysm: the first entry has
     /// ended, and the second, which starts after a week (two), is drawn.
     #[test]
-    #[ignore = "finding for the translator: cows taken in reproduce while away (try_reproduce, monster.cpp:701), a named stub"]
     fn a_group_entry_is_drawn_once_it_starts() {
         replay_seeds("cows_after_two_weeks", &EVERY_SEED, Turns::Left);
     }

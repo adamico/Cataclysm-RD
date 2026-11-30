@@ -38,6 +38,7 @@ crate monsters
     struct Monster
       fn new
       fn of_type
+      fn of_type_with
   mod monster_group (private)
     struct MonsterGroup
     struct MonsterGroups
