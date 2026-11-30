@@ -3,8 +3,7 @@ use dice::Dice;
 use crate::content::EffectId;
 use crate::monster::Monster;
 use crate::monster_type::Size;
-use crate::movement::{Step, can_move_to, move_to};
-use crate::observables::Sound;
+use crate::movement::{Step, Traces, can_move_to, move_to};
 use crate::ports::Neighbours;
 use crate::position::{Tile, Turns};
 use crate::scene::{Occupant, Scene};
@@ -54,7 +53,7 @@ pub(crate) fn push_to(
     push: Push,
     scene: &Scene<'_>,
     neighbours: &mut Neighbours<'_>,
-    sounds: &mut Vec<Sound>,
+    traces: &mut Traces<'_>,
     dice: &mut dyn Dice,
 ) -> bool {
     let Some(pushed) = pushed_by(monsters, index, push, scene, neighbours) else {
@@ -110,11 +109,11 @@ pub(crate) fn push_to(
         };
         match scene.occupant_at(monsters, onto) {
             Some(Occupant::Monster(_)) => {
-                if !push_to(monsters, pushed, further, scene, neighbours, sounds, dice) {
+                if !push_to(monsters, pushed, further, scene, neighbours, traces, dice) {
                     return false;
                 }
                 if scene.occupant_at(monsters, push.to).is_none() {
-                    step_into(monsters, index, push.to, scene, neighbours, sounds, dice);
+                    step_into(monsters, index, push.to, scene, neighbours, traces, dice);
                 }
                 if let Some(me) = monsters.get_mut(index) {
                     me.moves -= shove.attacker_cost;
@@ -134,7 +133,7 @@ pub(crate) fn push_to(
             if let Some(them) = monsters.get_mut(pushed) {
                 them.move_to(onto);
             }
-            step_into(monsters, index, push.to, scene, neighbours, sounds, dice);
+            step_into(monsters, index, push.to, scene, neighbours, traces, dice);
             if let Some(me) = monsters.get_mut(index) {
                 me.moves -= shove.attacker_cost;
             }
@@ -210,7 +209,7 @@ fn step_into(
     to: Tile,
     scene: &Scene<'_>,
     neighbours: &mut Neighbours<'_>,
-    sounds: &mut Vec<Sound>,
+    traces: &mut Traces<'_>,
     dice: &mut dyn Dice,
 ) {
     let step = Step {
@@ -218,7 +217,7 @@ fn step_into(
         forced: false,
         stagger: 1.0,
     };
-    move_to(monsters, index, &step, neighbours, scene, sounds, dice);
+    move_to(monsters, index, &step, neighbours, scene, traces, dice);
 }
 
 const fn downed_turns(tile_cost: i32) -> Turns {

@@ -16,7 +16,10 @@
 //! Ported so far: a monster wandering where it stands, and one that sees a
 //! character or a hostile monster within the sight its light allows, chases
 //! it and fights it in melee through Combat, and one that hears the turn's
-//! sounds and wanders toward the loudest, or away from it; its effects
+//! sounds and wanders toward the loudest, or away from it; its judgement of
+//! the ground it steps on (doors, bashing with its group, climbing,
+//! swimming and flying, sharp and rough tiles, traps it avoids or springs,
+//! drowning) and its struggle free of grabs, snares, webs and traps; its effects
 //! taking hold and wearing off, and its regeneration; its death at a turn's
 //! cleanup, or in a fight; Hordes moving and answering loud sounds;
 //! monsters spawning into the Reality bubble and taken back out of it; and
@@ -26,16 +29,19 @@
 
 mod acting;
 mod attitude;
+mod bashing;
 mod content;
 mod creature;
 mod death;
 mod distance;
 mod effect_type;
 mod effects;
+mod escaping;
 mod faction;
 mod hearing;
 mod horde;
 mod horde_rules;
+mod line;
 mod loading;
 mod melee;
 mod monster;
@@ -56,6 +62,7 @@ mod scene;
 mod sight;
 mod spawning;
 mod store;
+mod traps;
 
 pub use content::{
     DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,

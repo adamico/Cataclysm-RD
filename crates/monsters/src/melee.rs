@@ -111,7 +111,7 @@ fn harm_of(units: &[DamageUnit], scale: f32) -> Harm {
 }
 
 impl Fight<'_, '_> {
-    fn sees(&self, monsters: &[Monster], viewer: usize, occupant: Occupant) -> bool {
+    pub(crate) fn sees(&self, monsters: &[Monster], viewer: usize, occupant: Occupant) -> bool {
         let Some(me) = monsters.get(viewer) else {
             return false;
         };

@@ -139,19 +139,15 @@ fn reproduce(
                     monster_type: monster_type.clone(),
                     count,
                     tile: monster.tile,
-                    pet: is_pet(monster),
+                    pet: monster.is_pet(),
                 });
         }
         Baby::Egg(egg) => {
             nursery
                 .items
-                .lay_eggs(monster.tile, egg, count, born, is_pet(monster), dice);
+                .lay_eggs(monster.tile, egg, count, born, monster.is_pet(), dice);
         }
     }
-}
-
-fn is_pet(monster: &Monster) -> bool {
-    monster.friendly == FRIENDLY && monster.has_effect(PET)
 }
 
 pub(crate) fn make_pet(monster: &mut Monster, dice: &mut dyn Dice) {

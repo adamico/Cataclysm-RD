@@ -2,13 +2,15 @@ use std::cmp::Ordering;
 
 use dice::{Dice, random_entry_removed, random_index};
 
+use crate::attitude::{Toward, attitude};
 use crate::content::EffectId;
-use crate::monster::Monster;
+use crate::monster::{Attitude, Monster};
 use crate::monster_type::{MonsterType, Size};
-use crate::observables::Sound;
+use crate::observables::{Death, Sound};
 use crate::ports::{MapFlag, Neighbours, RealityBubble};
 use crate::position::Tile;
 use crate::scene::Scene;
+use crate::traps::creature_on_trap;
 
 const STUMBLE_CHANCE: i32 = 10;
 const FOOTSTEP_VOLUME: i32 = 50;
@@ -17,6 +19,8 @@ const LOUD_FOOTSTEP_EXTRA: i32 = 10;
 const SPECIES_ORDER: &str = "species";
 const SHARP_HARM_MOST: i32 = 10;
 const ROUGH_HARM_MOST: i32 = 2;
+const SHARP_SPARES_ONE_IN: i32 = 4;
+const ROUGH_HARMS_ONE_IN: i32 = 6;
 const FLYING_LEVEL_COST: i32 = 100;
 const FLYING_DOWN_COST: i32 = 75;
 const FLYING_UP_COST: i32 = 400;
@@ -24,6 +28,9 @@ const DIGGING_COST: i32 = 100;
 const SWIMMING_WATER_COST: i32 = 25;
 const SUBMERGED_WATER_COST: i32 = 250;
 const CLIMBING_COST: i32 = 150;
+const FLYING_OVER_COST: i32 = 100;
+const CLIMBING_OVER_COST: i32 = 150;
+const EASY_CLIMB_MOST: i32 = 10;
 const HALF_TILE_COST: i32 = 50;
 const SIDES_OF_A_STEP: i32 = 2;
 
@@ -34,15 +41,17 @@ const FLIES: &str = "FLIES";
 const CLIMBS: &str = "CLIMBS";
 const ELECTRONIC: &str = "ELECTRONIC";
 const DIGS: &str = "DIGS";
+const SEES: &str = "SEES";
 const LOUD_MOVES: &str = "LOUDMOVES";
 const STATIONARY: &str = "STATIONARY";
+const AVOIDS_FALLING: &str = "PATH_AVOID_FALL";
+const AVOIDS_SIMPLE_DANGER: &str = "PATH_AVOID_DANGER_1";
+const AVOIDS_COMPLEX_DANGER: &str = "PATH_AVOID_DANGER_2";
 const GRABBED: &str = "grabbed";
-const DOWNED: &str = "downed";
 const NO_SIGHT: &str = "no_sight";
-const NO_SIGHT_TURNS: i32 = 1;
+const BOULDERING: &str = "bouldering";
+const ONE_TURN: i32 = 1;
 const NO_INTENSITY_GIVEN: i32 = 0;
-const STANDING_UP_ROLL_MOST: i32 = 40;
-const STANDING_UP_STRENGTH: f64 = 1.5;
 
 pub(crate) fn flies(monster: &Monster) -> bool {
     monster.has_flag(FLIES)
@@ -53,12 +62,40 @@ pub(crate) fn digs(monster: &Monster) -> bool {
 }
 
 fn climbs(monster: &Monster) -> bool {
-    monster.has_flag(CLIMBS) || flies(monster)
+    monster.has_flag(CLIMBS)
+}
+
+fn can_climb(monster: &Monster) -> bool {
+    climbs(monster) || flies(monster)
+}
+
+fn swims(monster: &Monster) -> bool {
+    monster.has_flag(SWIMS)
 }
 
 fn can_submerge(monster: &Monster) -> bool {
-    (monster.has_flag(NO_BREATHE) || monster.has_flag(SWIMS) || monster.has_flag(AQUATIC))
+    (monster.has_flag(NO_BREATHE) || swims(monster) || monster.has_flag(AQUATIC))
         && !monster.has_flag(ELECTRONIC)
+}
+
+pub(crate) fn can_drown(monster: &Monster) -> bool {
+    !swims(monster)
+        && !monster.has_flag(AQUATIC)
+        && !monster.has_flag(NO_BREATHE)
+        && !flies(monster)
+}
+
+pub(crate) fn is_divable(reality_bubble: &dyn RealityBubble, tile: Tile) -> bool {
+    !reality_bubble.has_boardable_part(tile)
+        && reality_bubble.has_flag(tile, MapFlag::Swimmable)
+        && reality_bubble.has_flag(tile, MapFlag::DeepWater)
+}
+
+const fn above(tile: Tile) -> Tile {
+    Tile {
+        z: tile.z + 1,
+        ..tile
+    }
 }
 
 pub(crate) fn can_move_to(monster: &Monster, to: Tile, neighbours: &Neighbours<'_>) -> bool {
@@ -81,20 +118,88 @@ fn can_reach(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) ->
             || reality_bubble.has_flag(from, MapFlag::GoesUp)
             || (flies && reality_bubble.has_flag(to, MapFlag::NoFloor))
     } else {
-        let above = Tile { z: to.z + 1, ..to };
-        reality_bubble.has_flag(above, MapFlag::RampDown)
+        reality_bubble.has_flag(above(to), MapFlag::RampDown)
             || reality_bubble.has_flag(from, MapFlag::GoesDown)
             || (flies && reality_bubble.has_flag(from, MapFlag::NoFloor))
     }
 }
 
+struct Avoidance {
+    falling: bool,
+    simple_danger: bool,
+    complex_danger: bool,
+}
+
+impl Avoidance {
+    fn of(monster: &Monster) -> Self {
+        let complex_danger = monster.has_flag(AVOIDS_COMPLEX_DANGER);
+        let simple_danger = complex_danger || monster.has_flag(AVOIDS_SIMPLE_DANGER);
+        Self {
+            falling: simple_danger || monster.has_flag(AVOIDS_FALLING),
+            simple_danger,
+            complex_danger,
+        }
+    }
+}
+
+fn can_stand_on(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) -> bool {
+    if reality_bubble.move_cost(to) == 0 {
+        if digs(monster) {
+            if !reality_bubble.has_flag(to, MapFlag::Burrowable) {
+                return false;
+            }
+        } else if !(can_climb(monster)
+            && reality_bubble.has_flag(to, MapFlag::Climbable)
+            && !reality_bubble.has_floor_or_support(above(to)))
+        {
+            return false;
+        }
+    }
+    if !can_submerge(monster) && !flies(monster) && reality_bubble.has_flag(to, MapFlag::DeepWater)
+    {
+        return false;
+    }
+    if digs(monster)
+        && !reality_bubble.has_flag(to, MapFlag::Diggable)
+        && !reality_bubble.has_flag(to, MapFlag::Burrowable)
+    {
+        return false;
+    }
+    if monster.has_flag(AQUATIC)
+        && (!reality_bubble.has_flag(to, MapFlag::Swimmable)
+            || reality_bubble.has_boardable_part(to))
+    {
+        return false;
+    }
+    !(monster.facts.size > Size::Medium && reality_bubble.has_flag(to, MapFlag::SmallPassage))
+}
+
+fn avoids_danger_on(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) -> bool {
+    let avoidance = Avoidance::of(monster);
+    if avoidance.falling && !reality_bubble.has_floor(to) && !flies(monster) {
+        return true;
+    }
+    if avoidance.simple_danger
+        && attitude(monster, Toward::Player) != Attitude::Hostile
+        && reality_bubble.has_flag(to, MapFlag::Sharp)
+        && !(monster.facts.size == Size::Tiny || flies(monster))
+    {
+        return true;
+    }
+    avoidance.complex_danger
+        && monster.has_flag(SEES)
+        && reality_bubble.trap(to).is_some_and(|trap| !trap.benign)
+        && reality_bubble.has_floor(to)
+}
+
 pub(crate) fn chooses_to_step(
-    _monster: &Monster,
+    monster: &Monster,
     _from: Tile,
     to: Tile,
     neighbours: &Neighbours<'_>,
 ) -> bool {
-    neighbours.reality_bubble.move_cost(to) != 0
+    let reality_bubble = &*neighbours.reality_bubble;
+    can_stand_on(monster, to, reality_bubble) && !avoids_danger_on(monster, to, reality_bubble)
 }
 
 fn move_cost(monster: &Monster, from: Tile, to: Tile, reality_bubble: &dyn RealityBubble) -> i32 {
@@ -113,7 +218,7 @@ fn move_cost(monster: &Monster, from: Tile, to: Tile, reality_bubble: &dyn Reali
         }
     } else if digs(monster) && reality_bubble.has_flag(to, MapFlag::Diggable) {
         DIGGING_COST
-    } else if monster.has_flag(SWIMS) {
+    } else if swims(monster) {
         water_or_cost(from, MapFlag::Swimmable, SWIMMING_WATER_COST)
             + water_or_cost(to, MapFlag::Swimmable, SWIMMING_WATER_COST)
     } else if can_submerge(monster) {
@@ -131,10 +236,56 @@ fn move_cost(monster: &Monster, from: Tile, to: Tile, reality_bubble: &dyn Reali
     }
 }
 
+fn climb_cost(monster: &Monster, from: Tile, to: Tile, reality_bubble: &dyn RealityBubble) -> i32 {
+    if flies(monster) {
+        return FLYING_LEVEL_COST;
+    }
+    if climbs(monster)
+        && !reality_bubble.has_flag(to, MapFlag::NoFloor)
+        && reality_bubble.climb_difficulty(from) <= EASY_CLIMB_MOST
+    {
+        return CLIMBING_COST;
+    }
+    0
+}
+
 pub(crate) struct Step {
     pub(crate) to: Tile,
     pub(crate) forced: bool,
     pub(crate) stagger: f32,
+}
+
+pub(crate) struct Traces<'turn> {
+    pub(crate) sounds: &'turn mut Vec<Sound>,
+    pub(crate) deaths: &'turn mut Vec<Death>,
+}
+
+fn climbs_over(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) -> Option<i32> {
+    let over = reality_bubble.has_flag(to, MapFlag::Climbable)
+        && reality_bubble.move_cost(to) == 0
+        && !reality_bubble.has_floor_or_support(above(to));
+    if !over {
+        None
+    } else if flies(monster) {
+        Some(FLYING_OVER_COST)
+    } else if climbs(monster) {
+        Some(CLIMBING_OVER_COST)
+    } else {
+        None
+    }
+}
+
+fn step_cost(monster: &Monster, step: &Step, reality_bubble: &dyn RealityBubble) -> Option<i32> {
+    if step.stagger == 0.0 {
+        return None;
+    }
+    let (from, to) = (monster.tile, step.to);
+    let cost = if climbs(monster) && reality_bubble.has_flag(to, MapFlag::NoFloor) {
+        climb_cost(monster, from, to, reality_bubble)
+    } else {
+        move_cost(monster, from, to, reality_bubble)
+    };
+    (cost > 0).then_some(cost)
 }
 
 pub(crate) fn move_to(
@@ -143,7 +294,7 @@ pub(crate) fn move_to(
     step: &Step,
     neighbours: &mut Neighbours<'_>,
     scene: &Scene<'_>,
-    sounds: &mut Vec<Sound>,
+    traces: &mut Traces<'_>,
     dice: &mut dyn Dice,
 ) -> bool {
     let Some(me) = monsters.get(index) else {
@@ -153,22 +304,33 @@ pub(crate) fn move_to(
     if !neighbours.scripting.may_move(me.tile, to, step.forced) {
         return false;
     }
-    if scene.occupant_at(monsters, to).is_some() {
+    let occupied = scene.occupant_at(monsters, to).is_some();
+    let climbing = if occupied {
+        None
+    } else {
+        climbs_over(me, to, neighbours.reality_bubble)
+    };
+    if let Some(me) = monsters.get_mut(index)
+        && let Some(cost) = climbing
+    {
+        me.moves -= cost;
+    }
+    if occupied {
         return false;
     }
-    if !step.forced && !can_move_to(me, to, neighbours) {
+    let Some(me) = monsters.get(index) else {
+        return false;
+    };
+    let forced = step.forced || climbing.is_some();
+    if !forced && !can_move_to(me, to, neighbours) {
         return false;
     }
-    let cost = if step.forced {
+    let cost = if forced {
         0
     } else {
-        if step.stagger == 0.0 {
+        let Some(cost) = step_cost(me, step, neighbours.reality_bubble) else {
             return false;
-        }
-        let cost = move_cost(me, me.tile, to, neighbours.reality_bubble);
-        if cost <= 0 {
-            return false;
-        }
+        };
         cost
     };
     let Some(me) = monsters.get_mut(index) else {
@@ -177,44 +339,46 @@ pub(crate) fn move_to(
     me.moves -= cost;
     let on_ground = !digs(me) && !flies(me);
     me.move_to(to);
-    footsteps(me, to, sounds, dice);
+    footsteps(me, to, traces.sounds, dice);
     if me.facts.size != Size::Tiny && on_ground {
-        dice.rng(1, SHARP_HARM_MOST);
-        dice.rng(1, ROUGH_HARM_MOST);
+        harm_underfoot(me, neighbours.reality_bubble, dice);
     }
-    if neighbours.reality_bubble.has_flag(to, MapFlag::NoSight) && on_ground {
-        let no_sight = EffectId(NO_SIGHT.to_owned());
-        me.add_effect(&no_sight, NO_SIGHT_TURNS, NO_INTENSITY_GIVEN, dice);
+    let reality_bubble = &*neighbours.reality_bubble;
+    if reality_bubble.has_flag(to, MapFlag::Unstable) && on_ground {
+        add_effect_for_a_turn(me, BOULDERING, dice);
+    } else if me.has_effect(BOULDERING) {
+        me.remove_effect(BOULDERING);
+    }
+    if reality_bubble.has_flag(to, MapFlag::NoSight) && on_ground {
+        add_effect_for_a_turn(me, NO_SIGHT, dice);
     } else if me.has_effect(NO_SIGHT) {
         me.remove_effect(NO_SIGHT);
     }
-    if neighbours.reality_bubble.trap(to).is_some() {
-        creature_on_trap(me, true, neighbours, dice);
-    }
+    creature_on_trap(monsters, index, true, neighbours, traces.deaths, dice);
     true
 }
 
-pub(crate) fn moves_despite_effects(monster: &mut Monster, dice: &mut dyn Dice) -> bool {
-    if !monster.impairs_movement() {
-        return true;
-    }
-    if monster.has_effect(DOWNED) {
-        let melee = &monster.facts.melee;
-        let strength = f64::from(melee.dice * melee.sides) * STANDING_UP_STRENGTH;
-        if f64::from(dice.rng(0, STANDING_UP_ROLL_MOST)) <= strength {
-            monster.remove_effect(DOWNED);
-        }
-        return false;
-    }
-    true
+fn add_effect_for_a_turn(monster: &mut Monster, effect: &str, dice: &mut dyn Dice) {
+    let effect = EffectId(effect.to_owned());
+    monster.add_effect(&effect, ONE_TURN, NO_INTENSITY_GIVEN, dice);
 }
 
-pub(crate) fn creature_on_trap(
-    _monster: &mut Monster,
-    _may_avoid: bool,
-    _neighbours: &mut Neighbours<'_>,
-    _dice: &mut dyn Dice,
-) {
+fn harm_underfoot(monster: &mut Monster, reality_bubble: &dyn RealityBubble, dice: &mut dyn Dice) {
+    let sharp = dice.rng(1, SHARP_HARM_MOST);
+    let rough = dice.rng(1, ROUGH_HARM_MOST);
+    let armour = monster.facts.armour.cut;
+    if reality_bubble.has_flag(monster.tile, MapFlag::Sharp)
+        && !dice.one_in(SHARP_SPARES_ONE_IN)
+        && armour < sharp
+    {
+        monster.apply_damage(sharp);
+    }
+    if reality_bubble.has_flag(monster.tile, MapFlag::Rough)
+        && dice.one_in(ROUGH_HARMS_ONE_IN)
+        && armour < rough
+    {
+        monster.apply_damage(rough);
+    }
 }
 
 pub(crate) fn stumble(
@@ -222,7 +386,7 @@ pub(crate) fn stumble(
     index: usize,
     neighbours: &mut Neighbours<'_>,
     scene: &Scene<'_>,
-    sounds: &mut Vec<Sound>,
+    traces: &mut Traces<'_>,
     dice: &mut dyn Dice,
 ) {
     if !dice.one_in(STUMBLE_CHANCE) {
@@ -232,8 +396,8 @@ pub(crate) fn stumble(
         return;
     };
     let mut candidates = stumble_candidates(me.tile, neighbours.reality_bubble);
-    let avoids_water = me.has_flag(NO_BREATHE) && !me.has_flag(SWIMS) && !me.has_flag(AQUATIC);
-    while !candidates.is_empty() {
+    let avoids_water = me.has_flag(NO_BREATHE) && !swims(me) && !me.has_flag(AQUATIC);
+    while !candidates.is_empty() && monsters.get(index).is_some_and(|me| !me.is_dead()) {
         let destination = random_entry_removed(dice, &mut candidates);
         let Some(me) = monsters.get(index) else {
             return;
@@ -257,7 +421,7 @@ pub(crate) fn stumble(
                 },
                 neighbours,
                 scene,
-                sounds,
+                traces,
                 dice,
             )
         {

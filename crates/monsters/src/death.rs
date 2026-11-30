@@ -81,7 +81,7 @@ pub(crate) fn check_dead_state(
     }
 }
 
-fn die(
+pub(crate) fn die(
     monsters: &mut [Monster],
     index: usize,
     neighbours: &mut Neighbours<'_>,

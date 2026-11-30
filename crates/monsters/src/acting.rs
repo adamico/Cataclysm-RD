@@ -1,10 +1,13 @@
 use dice::Dice;
 
 use crate::attitude::{Disposition, Toward, attitude};
+use crate::bashing::{bash_at, group_bash_skill};
+use crate::death::die;
 use crate::distance::{circular_distance, distance};
+use crate::escaping::escapes;
 use crate::melee::{Fight, disposition_to};
 use crate::monster::{Attitude, Facing, Monster};
-use crate::movement::{Step, can_move_to, move_to, moves_despite_effects, stumble};
+use crate::movement::{Step, Traces, can_drown, can_move_to, flies, move_to, stumble};
 use crate::observables::{Death, Sound};
 use crate::planning::{GoalKind, Plan};
 use crate::ports::{MapFlag, Neighbours};
@@ -12,6 +15,7 @@ use crate::position::Tile;
 use crate::pushing::{Push, push_to};
 use crate::quirks::LatePlanOverwrite;
 use crate::scene::Occupant;
+use crate::traps::creature_on_trap;
 
 const IDLE_MOVE_COST: i32 = 100;
 const NOTHING_DONE_COST: i32 = 100;
@@ -30,6 +34,8 @@ const STATIONARY: &str = "STATIONARY";
 const STUNNED: &str = "stunned";
 const AI_WAITING: &str = "ai_waiting";
 const PACIFIED: &str = "pacified";
+const DROWNING_CHANCE: i32 = 10;
+const HIGHEST_LEVEL: i32 = 10;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum Kind {
@@ -70,7 +76,10 @@ pub(crate) fn apply_plan(monster: &mut Monster, plan: &Plan, neighbours: &Neighb
         if neighbours.reality_bubble.is_inside(plan.goal) {
             monster.goal = plan.goal;
         }
-    } else {
+    } else if neighbours.reality_bubble.is_inside(plan.goal) {
+        if plan.goal != monster.goal && plan.goal != monster.tile {
+            monster.repath_requested = true;
+        }
         monster.goal = plan.goal;
     }
     LatePlanOverwrite::assign_mood(monster, plan.anger, plan.morale, plan.friendly);
@@ -273,10 +282,11 @@ fn judge(
         if me.facts.bash_skill <= 0 || (me.is_wandering() && route.destination == me.wander_to) {
             return Judgement::Skip;
         }
-        let estimate = neighbours
-            .reality_bubble
-            .bash_rating(candidate, me.facts.bash_skill);
-        if estimate <= 0 {
+        let estimate = neighbours.reality_bubble.bash_rating(
+            candidate,
+            group_bash_skill(monsters, index, candidate, fight.scene),
+        );
+        if estimate <= 0 && !enemy_above(monsters, index, candidate, fight) {
             return Judgement::Skip;
         }
         if estimate < WEAK_BASH {
@@ -284,6 +294,23 @@ fn judge(
         }
     }
     Judgement::Step { bad_choice }
+}
+
+fn enemy_above(monsters: &[Monster], index: usize, candidate: Tile, fight: &Fight<'_, '_>) -> bool {
+    if candidate.z + 1 > HIGHEST_LEVEL {
+        return false;
+    }
+    let above = Tile {
+        z: candidate.z + 1,
+        ..candidate
+    };
+    fight
+        .scene
+        .occupant_at(monsters, above)
+        .is_some_and(|occupant| {
+            disposition_to(monsters, fight.scene, index, occupant) == Disposition::Hostile
+                && fight.sees(monsters, index, occupant)
+        })
 }
 
 fn choose_step(
@@ -466,8 +493,7 @@ fn repath(
 
 struct Turn<'act, 'scene, 'turn, 'world> {
     fight: &'act Fight<'scene, 'turn>,
-    sounds: &'act mut Vec<Sound>,
-    deaths: &'act mut Vec<Death>,
+    traces: Traces<'act>,
     neighbours: &'act mut Neighbours<'world>,
 }
 
@@ -493,7 +519,7 @@ fn stays_idle(
             index,
             turn.neighbours,
             turn.fight.scene,
-            turn.sounds,
+            &mut turn.traces,
             dice,
         );
     }
@@ -536,6 +562,14 @@ fn head_for(monster: &mut Monster, action: &Action) {
     monster.repath_requested = false;
 }
 
+fn opens_door(monster: &Monster, to: Tile, neighbours: &mut Neighbours<'_>) -> bool {
+    if monster.has_effect(PACIFIED) || !monster.has_flag(CAN_OPEN_DOORS) {
+        return false;
+    }
+    let from_inside = !neighbours.reality_bubble.is_outside(monster.tile);
+    neighbours.reality_bubble.open_door(to, from_inside)
+}
+
 fn carry_out(
     monsters: &mut [Monster],
     index: usize,
@@ -543,17 +577,30 @@ fn carry_out(
     turn: &mut Turn<'_, '_, '_, '_>,
     dice: &mut dyn Dice,
 ) -> bool {
+    let pacified = monsters.get(index).is_none_or(|me| me.has_effect(PACIFIED));
     match action.kind {
         Kind::Attack => {
-            monsters
-                .get(index)
-                .is_some_and(|me| !me.has_effect(PACIFIED))
+            !pacified
                 && turn.fight.attack_at(
                     monsters,
                     index,
                     action.destination,
                     turn.neighbours,
-                    turn.deaths,
+                    turn.traces.deaths,
+                    dice,
+                )
+        }
+        Kind::OpenDoor => monsters
+            .get(index)
+            .is_some_and(|me| opens_door(me, action.destination, turn.neighbours)),
+        Kind::Bash => {
+            !pacified
+                && bash_at(
+                    monsters,
+                    index,
+                    action.destination,
+                    turn.fight.scene,
+                    turn.neighbours,
                     dice,
                 )
         }
@@ -567,13 +614,11 @@ fn carry_out(
             },
             turn.neighbours,
             turn.fight.scene,
-            turn.sounds,
+            &mut turn.traces,
             dice,
         ),
         Kind::Push => {
-            monsters
-                .get(index)
-                .is_some_and(|me| !me.has_effect(PACIFIED))
+            !pacified
                 && push_to(
                     monsters,
                     index,
@@ -584,12 +629,51 @@ fn carry_out(
                     },
                     turn.fight.scene,
                     turn.neighbours,
-                    turn.sounds,
+                    &mut turn.traces,
                     dice,
                 )
         }
-        Kind::OpenDoor | Kind::Bash | Kind::Idle | Kind::Stumble => false,
+        Kind::Idle | Kind::Stumble => false,
     }
+}
+
+fn drowns(monster: &Monster, neighbours: &Neighbours<'_>, dice: &mut dyn Dice) -> bool {
+    let reality_bubble = &*neighbours.reality_bubble;
+    let tile = monster.tile;
+    reality_bubble.has_flag(tile, MapFlag::DeepWater)
+        && reality_bubble.has_flag(tile, MapFlag::Liquid)
+        && can_drown(monster)
+        && !reality_bubble.has_boardable_part(tile)
+        && dice.one_in(DROWNING_CHANCE)
+}
+
+fn survives_the_ground(
+    monsters: &mut [Monster],
+    index: usize,
+    neighbours: &mut Neighbours<'_>,
+    deaths: &mut Vec<Death>,
+    dice: &mut dyn Dice,
+) -> bool {
+    let falls = monsters.get(index).is_some_and(|me| {
+        !flies(me)
+            && neighbours
+                .reality_bubble
+                .has_flag(me.tile, MapFlag::NoFloor)
+    });
+    if falls {
+        creature_on_trap(monsters, index, false, neighbours, deaths, dice);
+        if monsters.get(index).is_none_or(Monster::is_dead) {
+            return false;
+        }
+    }
+    if monsters
+        .get(index)
+        .is_some_and(|me| drowns(me, neighbours, dice))
+    {
+        die(monsters, index, neighbours, deaths, dice);
+        return false;
+    }
+    true
 }
 
 pub(crate) fn execute(
@@ -607,23 +691,27 @@ pub(crate) fn execute(
         me.wander_force -= 1;
     }
     fight.use_special_attacks(monsters, index, neighbours, dice);
+    if !survives_the_ground(monsters, index, neighbours, deaths, dice) {
+        return;
+    }
+    if monsters.get(index).is_none_or(|me| me.moves < 0) {
+        return;
+    }
+    if !escapes(monsters, index, fight.scene, neighbours, dice) {
+        if let Some(me) = monsters.get_mut(index) {
+            me.moves = 0;
+        }
+        return;
+    }
     let Some(me) = monsters.get_mut(index) else {
         return;
     };
-    if me.moves < 0 {
-        return;
-    }
-    if !moves_despite_effects(me, dice) {
-        me.moves = 0;
-        return;
-    }
     if me.friendly > 0 {
         me.friendly -= 1;
     }
     let mut turn = Turn {
         fight,
-        sounds,
-        deaths,
+        traces: Traces { sounds, deaths },
         neighbours,
     };
     if action.kind == Kind::Idle && stays_idle(monsters, index, &mut action, &mut turn, dice) {
@@ -635,7 +723,7 @@ pub(crate) fn execute(
             index,
             turn.neighbours,
             fight.scene,
-            turn.sounds,
+            &mut turn.traces,
             dice,
         );
         if let Some(me) = monsters.get_mut(index) {

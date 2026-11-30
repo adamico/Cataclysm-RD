@@ -10,6 +10,8 @@ pub(crate) const NO_UPGRADE_TIME: i32 = -1;
 const NO_BREED: &str = "NO_BREED";
 const HURT: &str = "HURT";
 const HURT_PER_ANGER: i32 = 3;
+const FRIENDLY: i32 = -1;
+const PET: &str = "pet";
 
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -258,6 +260,17 @@ impl Monster {
 
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.facts.has_flag(flag)
+    }
+
+    pub(crate) fn effect_intensity(&self, effect: &str) -> i32 {
+        self.effects
+            .iter()
+            .find(|on| on.effect.0 == effect)
+            .map_or(0, |on| on.intensity)
+    }
+
+    pub(crate) fn is_pet(&self) -> bool {
+        self.friendly == FRIENDLY && self.has_effect(PET)
     }
 
     pub(crate) fn hit_points_most(&self) -> i32 {
