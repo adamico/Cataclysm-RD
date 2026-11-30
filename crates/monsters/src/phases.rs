@@ -99,9 +99,9 @@ fn act_out<Pool: ThreadPool>(
         iteration,
     };
 
-    for (monster, &tile) in monsters.iter_mut().zip(&start_tiles) {
+    for (index, &tile) in start_tiles.iter().enumerate() {
         dice.begin_unit(&unit(tile, Phase::Lifecycle, 0));
-        lifecycle(monster, turn, neighbours, dice);
+        lifecycle(monsters, index, turn, neighbours, dice);
     }
 
     let (player, npcs) = characters_of(neighbours);

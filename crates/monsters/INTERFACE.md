@@ -152,6 +152,7 @@ pub trait Characters {
     fn characters(&self) -> Vec<(CharacterId, Tile)>;
     fn power_rating(&self, character: CharacterId) -> f32;
     fn player_sees_for_spawning(&self, tile: Tile) -> bool;
+    fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool;
 }
 
 pub trait Items {

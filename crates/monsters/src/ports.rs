@@ -191,6 +191,13 @@ pub trait Characters {
     /// and the player's sight range at the ambient light of the player's
     /// level. Not what the player sees: no clairvoyance, no light on the tile.
     fn player_sees_for_spawning(&self, tile: Tile) -> bool;
+    /// Whether `character` has `effect` now, as BN's `Creature::has_effect`
+    /// on any body part: a grabbing monster keeps its hold only while a
+    /// grabbed creature stands next to it. Unless an Adapter says
+    /// otherwise, no character has any effect: `false`.
+    fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool {
+        false
+    }
 }
 
 /// A dead monster's corpse, as Monsters decides it: Items makes the item.

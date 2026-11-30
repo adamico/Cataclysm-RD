@@ -3,10 +3,11 @@ use std::collections::BTreeMap;
 use dice::Dice;
 
 use crate::attitude::{Toward, attitude};
+use crate::content::EffectId;
 use crate::effects::{process_effects, speed_with};
 use crate::horde::Horde;
 use crate::monster::{Attitude, Monster};
-use crate::ports::{Neighbours, RealityBubble};
+use crate::ports::{Characters, Neighbours, RealityBubble};
 use crate::position::{SubmapPosition, Tile, Turns};
 
 const TURNS_PER_TICK: i32 = 1;
@@ -16,21 +17,73 @@ const STALK_CHANCE: i32 = 5;
 const AGGRO_CHANCE_OUT_OF: f64 = 100.0;
 const FACTION_MEMORY: &str = "FACTION_MEMORY";
 const STALK: &str = "STALK";
+const GRABBING: &str = "grabbing";
+const GRABBED: &str = "grabbed";
+const GRAB_RENEWAL: Turns = 2;
 
 pub(crate) fn lifecycle(
-    monster: &mut Monster,
+    monsters: &mut [Monster],
+    index: usize,
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) {
+    let renewals = monsters
+        .get(index)
+        .filter(|monster| !monster.is_dead() && monster.has_effect(GRABBING))
+        .map(|_| grabbed_creatures_next_to(monsters, index, neighbours.characters));
+    let Some(monster) = monsters.get_mut(index) else {
+        return;
+    };
     if !monster.is_dead() {
         for cooldown in &mut monster.cooldowns {
             cooldown.turns_left = (cooldown.turns_left - TURNS_PER_TICK).max(0);
+        }
+        match renewals {
+            Some(0) => monster.effects.retain(|on| on.effect.0 != GRABBING),
+            Some(renewals) => {
+                let grabbing = EffectId(GRABBING.to_owned());
+                for _ in 0..renewals {
+                    monster.add_effect(&grabbing, GRAB_RENEWAL, 0, dice);
+                }
+            }
+            None => {}
         }
         let added_speed = process_effects(monster, turn, neighbours.light, dice);
         monster.moves += speed_with(monster.facts.speed, added_speed);
     }
     fields_act_on(monster, neighbours, dice);
+}
+
+fn grabbed_creatures_next_to(
+    monsters: &[Monster],
+    index: usize,
+    characters: &dyn Characters,
+) -> usize {
+    let Some(holder) = monsters.get(index) else {
+        return 0;
+    };
+    let next_to = |tile: Tile| {
+        tile != holder.tile
+            && tile.z == holder.tile.z
+            && (tile.x - holder.tile.x).abs() <= 1
+            && (tile.y - holder.tile.y).abs() <= 1
+    };
+    let grabbed = EffectId(GRABBED.to_owned());
+    let mut found = 0;
+    let mut taken: Vec<Tile> = Vec::new();
+    for (other, monster) in monsters.iter().enumerate() {
+        if other != index && next_to(monster.tile) {
+            taken.push(monster.tile);
+            found += usize::from(monster.has_effect(GRABBED));
+        }
+    }
+    for (character, tile) in characters.characters() {
+        if next_to(tile) && !taken.contains(&tile) && characters.has_effect(character, &grabbed) {
+            found += 1;
+        }
+    }
+    found
 }
 
 pub(crate) fn fields_act_on(
