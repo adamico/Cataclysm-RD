@@ -543,41 +543,12 @@ pub trait Combat {
     /// The character `target` reacts to a hit from the monster on
     /// `attacker` (`Character::on_hit`).
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
-    /// The monster on `attacker` fires `gun` at `aim`. Monsters no longer
-    /// asks it: replaced by [`Combat::fire_gun_attack`]. Unless an Adapter says
-    /// otherwise, it does nothing.
-    fn ranged_attack(
-        &mut self,
-        _attacker: Tile,
-        _aim: Tile,
-        _gun: &ItemTypeId,
-        _dice: &mut dyn Dice,
-    ) {
-    }
-    /// A monster fires its gun attack, as `attack` says through the
-    /// stand-in shooter: Combat loads the ammunition, checks the gun has
-    /// enough, and fires. What came of it. Replaced by [`Combat::fire_gun_attack`],
-    /// which also says what the shots did to the monsters they hit. Unless
-    /// an Adapter says otherwise, it fires nothing and spends nothing.
-    fn fire_gun(&mut self, _attack: &AttackFacts, _dice: &mut dyn Dice) -> AttackOutcome {
-        AttackOutcome::Fired {
-            ammunition: None,
-            rounds: 0,
-        }
-    }
     /// A monster fires its gun attack, as `attack` says through the
     /// stand-in shooter: Combat loads the ammunition, checks the gun has
     /// enough, and fires. What came of it, and the Harm each shot landed
     /// on a monster (`Creature::deal_projectile_attack`), in the order the
-    /// shots landed: Monsters applies each in that order. Unless an Adapter
-    /// says otherwise, it is [`Combat::fire_gun`]'s outcome, harming no
-    /// monster.
-    fn fire_gun_attack(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> FireOutcome {
-        FireOutcome {
-            outcome: self.fire_gun(attack, dice),
-            monsters_harmed: Vec::new(),
-        }
-    }
+    /// shots landed: Monsters applies each in that order.
+    fn fire_gun_attack(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> FireOutcome;
     /// The creature a monster friendly to the player, on `attacker`, aims
     /// its gun at, within `range` tiles, and the tile it stands on: the most
     /// dangerous hostile it sees for its distance, none that would put the

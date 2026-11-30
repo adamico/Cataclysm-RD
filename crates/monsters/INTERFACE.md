@@ -239,14 +239,6 @@ pub trait Combat {
         dice: &mut dyn Dice,
     ) -> HarmOutcome;
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
-    fn ranged_attack(
-        &mut self,
-        _attacker: Tile,
-        _aim: Tile,
-        _gun: &ItemTypeId,
-        _dice: &mut dyn Dice,
-    );
-    fn fire_gun(&mut self, _attack: &AttackFacts, _dice: &mut dyn Dice) -> AttackOutcome;
     fn fire_gun_attack(
         &mut self,
         attack: &AttackFacts,
