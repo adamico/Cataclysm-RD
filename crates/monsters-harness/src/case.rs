@@ -362,6 +362,19 @@ pub struct SpawnSight {
     pub seen: Vec<Tile>,
 }
 
+/// A monster's question of whether a character next to it has an effect,
+/// and BN's answer (`has_effect` mark): a grabbing monster's lifecycle
+/// asking whether the player is grabbed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CharacterEffect {
+    /// The turn.
+    pub turn: Turns,
+    /// The effect asked about (`grabbed`).
+    pub effect: String,
+    /// Whether the player had it.
+    pub has: bool,
+}
+
 /// One step of a recorded turn that Monsters' public interface is driven
 /// through, in BN's order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -435,6 +448,9 @@ pub struct Case {
     /// The player's spawning sight over each submap BN spawned into and
     /// checked it on.
     pub spawn_sights: Vec<SpawnSight>,
+    /// Every question of a character's effects BN's monsters asked, in
+    /// BN's order (`has_effect` marks).
+    pub character_effects: Vec<CharacterEffect>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -963,6 +979,7 @@ impl Reader {
                 }
             }
             "spawn_sight" => self.read_spawn_sight(line),
+            "has_effect" => self.read_has_effect(line)?,
             "take_back" => {
                 if let (Some(turn), Some(at)) = (self.turn(), line.get("at").and_then(tile_of)) {
                     self.case.steps.push(TurnStep::TakeBack(turn, at));
@@ -1201,6 +1218,30 @@ impl Reader {
                 seen: tiles_of(line.get("seen")),
             });
         }
+    }
+
+    fn read_has_effect(&mut self, line: &Value) -> Result<(), CaseError> {
+        let player = line
+            .get("character")
+            .and_then(|character| character.get("player"))
+            .and_then(Value::as_bool)
+            == Some(true);
+        if !player {
+            return Err(CaseError(format!(
+                "a has_effect mark asks about a character who isn't the player, and the harness \
+                 places no NPC: {line}"
+            )));
+        }
+        if let (Some(turn), Some(effect), Some(has)) = (
+            self.turn(),
+            text(line, "effect"),
+            line.get("has").and_then(Value::as_bool),
+        ) {
+            self.case
+                .character_effects
+                .push(CharacterEffect { turn, effect, has });
+        }
+        Ok(())
     }
 
     fn read_spawned(&mut self, line: &Value) {

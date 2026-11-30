@@ -1115,9 +1115,10 @@ impl WorldGeneration for CaseWorldGeneration {
 }
 
 /// Characters as the case records them: the player alone, where the
-/// turn's `character` mark puts it, and what the player sees for
-/// spawning, from the turn's `spawn_sight` marks.
-#[derive(Clone, Debug, Default)]
+/// turn's `character` mark puts it, what the player sees for spawning,
+/// from the turn's `spawn_sight` marks, and whether the player has an
+/// effect a monster asks about, from the turn's `has_effect` marks.
+#[derive(Debug, Default)]
 pub struct CaseCharacters {
     /// The player's character.
     pub player: CharacterId,
@@ -1125,6 +1126,25 @@ pub struct CaseCharacters {
     pub at: Tile,
     turn: Turns,
     sights: HashMap<SubmapPosition, Vec<Tile>>,
+    effects: HashMap<String, bool>,
+    effects_asked: Mutex<BTreeSet<String>>,
+}
+
+impl CaseCharacters {
+    fn effects_unasked(&self) -> Vec<String> {
+        let asked = self
+            .effects_asked
+            .lock()
+            .map_or_default(|asked| asked.clone());
+        let mut unasked: Vec<String> = self
+            .effects
+            .keys()
+            .filter(|effect| !asked.contains(*effect))
+            .cloned()
+            .collect();
+        unasked.sort();
+        unasked
+    }
 }
 
 impl Characters for CaseCharacters {
@@ -1156,6 +1176,30 @@ impl Characters for CaseCharacters {
             },
             |seen| seen.contains(&tile),
         )
+    }
+
+    /// # Panics
+    ///
+    /// When Rust asks about a character who isn't the player, or about an
+    /// effect no monster of BN's asked the player about this turn.
+    fn has_effect(&self, character: CharacterId, effect: &EffectId) -> bool {
+        assert_eq!(
+            character, self.player,
+            "replay mismatch in turn {}: Rust asked whether {character:?} has `{}`, but the case \
+             has only the player",
+            self.turn, effect.0
+        );
+        let has = self.effects.get(&effect.0).copied().unwrap_or_else(|| {
+            panic!(
+                "replay mismatch in turn {}: Rust asked whether the player has `{}`, which no \
+                 monster of BN's asked this turn",
+                self.turn, effect.0
+            )
+        });
+        if let Ok(mut asked) = self.effects_asked.lock() {
+            asked.insert(effect.0.clone());
+        }
+        has
     }
 }
 
@@ -1340,10 +1384,16 @@ pub struct CaseNeighbours {
     reads: HashMap<Turns, TurnReads>,
     players: HashMap<Turns, Tile>,
     sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>>,
+    effects: HashMap<Turns, HashMap<String, bool>>,
 }
 
 impl CaseNeighbours {
     /// The neighbours of `case`, before its first turn.
+    ///
+    /// # Panics
+    ///
+    /// When the case answers whether the player has an effect both ways
+    /// in one turn.
     pub fn of(case: &Case) -> Self {
         let player = CharacterId::default();
         let first = case
@@ -1368,6 +1418,22 @@ impl CaseNeighbours {
                 }
                 sights
             },
+            effects: {
+                let mut effects: HashMap<Turns, HashMap<String, bool>> = HashMap::new();
+                for asked in &case.character_effects {
+                    let answer = effects
+                        .entry(asked.turn)
+                        .or_default()
+                        .entry(asked.effect.clone())
+                        .or_insert(asked.has);
+                    assert_eq!(
+                        *answer, asked.has,
+                        "the case answers whether the player has `{}` both ways in turn {}",
+                        asked.effect, asked.turn
+                    );
+                }
+                effects
+            },
             reads: case
                 .recorded_turns
                 .iter()
@@ -1391,6 +1457,8 @@ impl CaseNeighbours {
         self.characters.at = player;
         self.characters.turn = turn;
         self.characters.sights = self.sights.get(&turn).cloned().unwrap_or_default();
+        self.characters.effects = self.effects.get(&turn).cloned().unwrap_or_default();
+        self.characters.effects_asked = Mutex::new(BTreeSet::new());
         let reads = self.reads.get(&turn).cloned().unwrap_or_default();
         self.light = CaseLight {
             turn,
@@ -1419,6 +1487,14 @@ impl CaseNeighbours {
             "replay mismatch in turn {}: BN read what Rust never asked: {}",
             self.perception.turn,
             unasked.join("; ")
+        );
+        let unasked = self.characters.effects_unasked();
+        assert!(
+            unasked.is_empty(),
+            "replay mismatch in turn {}: BN's monsters asked whether the player has {} and \
+             Rust's never did",
+            self.perception.turn,
+            unasked.join(", ")
         );
     }
 

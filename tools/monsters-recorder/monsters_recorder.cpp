@@ -145,6 +145,13 @@ struct monmove_tag {
     friend type get( monmove_tag );
 };
 template struct robber<monmove_tag, &game::monmove>;
+// monster::dead, which only die() sets (is_dead() also counts hit points
+// at 0 or less, before die() runs).
+struct monster_dead_tag {
+    using type = bool monster::*;
+    friend type get( monster_dead_tag );
+};
+template struct robber<monster_dead_tag, &monster::dead>;
 struct bubble_submaps_tag {
     using type = tripoint_range<tripoint_bub_sm> ( map::* )() const;
     friend type get( bubble_submaps_tag );
@@ -1631,9 +1638,14 @@ extern "C" void __wrap__ZN7monster3dieEP8Creature( monster *self, Creature *kill
                    called_from( RA, "game::monmove" ) ) {
             open_lifecycle( *self );
         }
-        event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
-               ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
-               ",\"hp\":" + std::to_string( self->get_hp() ) );
+        // A monster dies once: BN's die() returns at once for a monster
+        // already dead (killed in a fight, die() is called again by the
+        // attack's later checks and by the cleanup).
+        if( !( self->*get( monster_dead_tag() ) ) ) {
+            event( "death", "\"monster\":" + identity_object( *self ) + ",\"at\":" + xyz( self->abs_pos() ) +
+                   ",\"type\":" + quote( self->type->id.str() ) + ",\"killer\":" + creature_ref( killer ) +
+                   ",\"hp\":" + std::to_string( self->get_hp() ) );
+        }
     }
     __real__ZN7monster3dieEP8Creature( self, killer );
 }
@@ -2235,6 +2247,26 @@ __wrap__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_
     foreign_ret( "Combat", "projectile_attack", "\"end\":" + xyz( r.end_point ) + ",\"hit\":" +
                  creature_ref( r.hit_critter ) );
     return r;
+}
+
+// -- Ports: Characters (effects read) ---------------------------------------------------
+// The `has_effect` mark: a monster's lifecycle asking whether a character
+// next to it is grabbed (monster::process_turn's "Persist grabs" loop), the
+// answer Characters gives. A pure read with no draws, so a mark, not a call.
+// Every other has_effect (on monsters, from elsewhere) is not Monsters'
+// question of a Port and is passed straight through.
+
+extern "C" bool __real__ZNK8Creature10has_effectERK9string_idI11effect_typeE( const Creature *, efftype_ref );
+extern "C" bool __wrap__ZNK8Creature10has_effectERK9string_idI11effect_typeE( const Creature *self,
+        efftype_ref id )
+{
+    const bool has = __real__ZNK8Creature10has_effectERK9string_idI11effect_typeE( self, id );
+    if( recording() && !self->is_monster() && id.str() == "grabbed" &&
+        called_from( RA, "monster::process_turn" ) ) {
+        draw_recorder::mark( "has_effect", "\"character\":" + creature_ref( self ) + ",\"effect\":" +
+                             quote( id.str() ) + ",\"has\":" + b( has ) );
+    }
+    return has;
 }
 
 // -- Ports: NPC society ------------------------------------------------------------------

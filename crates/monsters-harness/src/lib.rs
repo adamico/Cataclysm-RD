@@ -84,9 +84,10 @@ pub use answers::{
     CaseRealityBubble, CaseScripting, CaseSpecials, CaseWorldGeneration,
 };
 pub use case::{
-    Area, CASE_FORMAT, Case, CaseError, Definition, Draw, Event, HordePass, LayoutSettings, Placed,
-    RecordedCall, RecordedHearing, RecordedHeeding, RecordedHook, RecordedOrder, RecordedSignal,
-    RecordedSound, RecordedTile, RecordedTrap, RecordedTurn, RecordedUnit, SpawnSight, TurnStep,
+    Area, CASE_FORMAT, Case, CaseError, CharacterEffect, Definition, Draw, Event, HordePass,
+    LayoutSettings, Placed, RecordedCall, RecordedHearing, RecordedHeeding, RecordedHook,
+    RecordedOrder, RecordedSignal, RecordedSound, RecordedTile, RecordedTrap, RecordedTurn,
+    RecordedUnit, SpawnSight, TurnStep,
 };
 pub use content::{
     RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, RECORDED_SPAWN_CONTENT, content_dir,

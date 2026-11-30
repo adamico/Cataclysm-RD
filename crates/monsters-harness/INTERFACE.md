@@ -37,6 +37,7 @@ crate monsters_harness
       fn player_at
       fn sounds_in_turn
     struct CaseError
+    struct CharacterEffect
     struct Definition
     struct Draw
     enum Event

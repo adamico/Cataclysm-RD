@@ -317,11 +317,39 @@ mod replay {
     /// A thorny zombie next to the player: each hit that deals damage
     /// gives the player its attack effect (paralyzepoison), a hit dealing
     /// more than 6 with some cut makes the part hit bleed, and its grab
-    /// and sting are hand-written specials.
+    /// and sting are hand-written specials. Once its grab lands, each turn
+    /// it keeps its hold, `grabbing` added again, because it asks whether
+    /// the player next to it is grabbed (Characters' `has_effect`, BN's
+    /// answer from the case).
     #[test]
-    #[ignore = "merge: BN's monster::process_turn keeps grabbing on a monster each lifecycle while a grabbed creature is adjacent (monster.cpp:3261-3272, add_effect(grabbing, 2 turns)); #41's effects now wear off and #39 never ported that rule, so Rust's grab lapses after turn 3602 and the turn-4 Observables lack grabbing 1"]
     fn thorny_zombie_attacks_player() {
         replay_layout("thorny_zombie_attacks_player", Arrival::Recorded);
+    }
+
+    /// The thorny zombie grabs the player on the first turn and keeps its
+    /// hold while the player stands next to it; at turn 3603 the player
+    /// stands 4 tiles off, so no grabbed creature is next to the zombie, it
+    /// asks nothing and lets go in its lifecycle, before its effects take
+    /// hold, so `grabbing` no longer shows after that turn; later it
+    /// walks after the player.
+    #[test]
+    fn thorny_zombie_lets_go() {
+        replay_layout("thorny_zombie_lets_go", Arrival::Recorded);
+    }
+
+    /// A dog at 1 hit point walled into a corner by three zombies, far from
+    /// the player: a zombie's hit that lands kills it inside that zombie's
+    /// act unit, not at the turn's cleanup: its drops, its death effect and
+    /// a dog of its faction 3 tiles off seeing it die and growing angry and
+    /// afraid all fall there. The dead dog takes no turn after its killer.
+    /// Seed 2 only: in seed 1, after the kill, a zombie whose target died
+    /// plans again and Rust asks whether it sees the other dog, which BN
+    /// never asked (a finding for the translator); in seed 3 the dog lives
+    /// through the first turn and flees along a route from Pathfinding,
+    /// which is #40's.
+    #[test]
+    fn zombie_kills_dog() {
+        replay_seeds("zombie_kills_dog", Arrival::Recorded, &[2]);
     }
 
     /// A zombie child next to the player scratches it: the scratch names
