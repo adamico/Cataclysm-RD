@@ -92,6 +92,7 @@ fn load_taken_back(
         {
             continue;
         }
+        monster.spawn(tile);
         loading::load(&mut monster, turn, neighbours.scripting, dice);
         in_bubble.push(monster);
     }
@@ -129,7 +130,7 @@ fn spawn_group(
             if group.roams {
                 head_near_target(&mut member, group, tile, dice);
             }
-            member.tile = tile;
+            member.spawn(tile);
             loading::load(&mut member, turn, neighbours.scripting, dice);
             in_bubble.push(member);
             break;

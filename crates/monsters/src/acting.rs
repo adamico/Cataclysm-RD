@@ -4,11 +4,12 @@ use crate::attitude::{Disposition, Toward, attitude};
 use crate::distance::{circular_distance, distance};
 use crate::melee::{Fight, disposition_to};
 use crate::monster::{Attitude, Facing, Monster};
-use crate::movement::{Step, can_move_to, move_to, stumble};
+use crate::movement::{Step, can_move_to, move_to, moves_despite_effects, stumble};
 use crate::observables::{Death, Sound};
 use crate::planning::{GoalKind, Plan};
 use crate::ports::{MapFlag, Neighbours};
 use crate::position::Tile;
+use crate::pushing::{Push, push_to};
 use crate::scene::Occupant;
 
 const IDLE_MOVE_COST: i32 = 100;
@@ -570,7 +571,25 @@ fn carry_out(
             turn.sounds,
             dice,
         ),
-        Kind::OpenDoor | Kind::Bash | Kind::Push | Kind::Idle | Kind::Stumble => false,
+        Kind::Push => {
+            monsters
+                .get(index)
+                .is_some_and(|me| !me.has_effect(PACIFIED))
+                && push_to(
+                    monsters,
+                    index,
+                    Push {
+                        to: action.destination,
+                        boost: 0,
+                        depth: 0,
+                    },
+                    turn.fight.scene,
+                    turn.neighbours,
+                    turn.sounds,
+                    dice,
+                )
+        }
+        Kind::OpenDoor | Kind::Bash | Kind::Idle | Kind::Stumble => false,
     }
 }
 
@@ -593,6 +612,10 @@ pub(crate) fn execute(
         return;
     };
     if me.moves < 0 {
+        return;
+    }
+    if !moves_despite_effects(me, dice) {
+        me.moves = 0;
         return;
     }
     if me.friendly > 0 {

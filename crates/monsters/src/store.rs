@@ -304,6 +304,7 @@ fn observable_of(monster: &Monster, neighbours: &Neighbours<'_>) -> MonsterObser
         effects: monster
             .effects
             .iter()
+            .chain(&monster.removed_effects)
             .filter(|effect| monster.shows(effect))
             .map(|effect| EffectIntensity {
                 effect: effect.effect.clone(),

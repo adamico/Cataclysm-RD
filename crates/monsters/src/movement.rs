@@ -36,6 +36,9 @@ const DIGS: &str = "DIGS";
 const LOUDMOVES: &str = "LOUDMOVES";
 const STATIONARY: &str = "STATIONARY";
 const GRABBED: &str = "grabbed";
+const DOWNED: &str = "downed";
+const STANDING_UP_ROLL_MOST: i32 = 40;
+const STANDING_UP_STRENGTH: f64 = 1.5;
 
 pub(crate) fn flies(monster: &Monster) -> bool {
     monster.has_flag(FLIES)
@@ -177,6 +180,21 @@ pub(crate) fn move_to(
     }
     if neighbours.reality_bubble.trap(to).is_some() {
         creature_on_trap(me, true, neighbours, dice);
+    }
+    true
+}
+
+pub(crate) fn moves_despite_effects(monster: &mut Monster, dice: &mut dyn Dice) -> bool {
+    if !monster.impairs_movement() {
+        return true;
+    }
+    if monster.has_effect(DOWNED) {
+        let melee = &monster.facts.melee;
+        let strength = f64::from(melee.dice * melee.sides) * STANDING_UP_STRENGTH;
+        if f64::from(dice.rng(0, STANDING_UP_ROLL_MOST)) <= strength {
+            monster.remove_effect(DOWNED);
+        }
+        return false;
     }
     true
 }

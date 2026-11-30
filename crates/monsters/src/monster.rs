@@ -82,6 +82,7 @@ pub struct Monster {
     pub(crate) facing: Facing,
     pub(crate) hit_points: i32,
     pub(crate) effects: Vec<Effect>,
+    pub(crate) removed_effects: Vec<Effect>,
     pub(crate) friendly: i32,
     pub(crate) anger: i32,
     pub(crate) morale: i32,
@@ -122,6 +123,7 @@ impl Monster {
             facing: Facing::default(),
             hit_points,
             effects: Vec::new(),
+            removed_effects: Vec::new(),
             friendly: 0,
             anger,
             morale,
@@ -174,6 +176,7 @@ impl Monster {
             facing: Facing::default(),
             hit_points: monster_type.hit_points,
             effects: Vec::new(),
+            removed_effects: Vec::new(),
             friendly: 0,
             anger: monster_type.aggression,
             morale: monster_type.morale,
@@ -257,6 +260,11 @@ impl Monster {
             self.wander_to = destination;
             self.wander_force = force;
         }
+    }
+
+    pub(crate) fn spawn(&mut self, tile: Tile) {
+        self.tile = tile;
+        self.goal = tile;
     }
 
     pub(crate) fn move_to(&mut self, tile: Tile) {

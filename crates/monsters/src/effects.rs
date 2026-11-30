@@ -128,8 +128,23 @@ impl Monster {
         };
         set_duration(&mut added, kind, duration);
         added.intensity = bounded_intensity(added.intensity, kind);
+        self.removed_effects.retain(|on| &on.effect != effect);
         self.effects.push(added.clone());
         self.process_one_effect(&mut added, None, dice);
+    }
+
+    pub(crate) fn remove_effect(&mut self, effect: &str) {
+        let (removed, kept) = std::mem::take(&mut self.effects)
+            .into_iter()
+            .partition(|on| on.effect.0 == effect);
+        self.effects = kept;
+        self.removed_effects.extend::<Vec<Effect>>(removed);
+    }
+
+    pub(crate) fn impairs_movement(&self) -> bool {
+        IMPAIRING_MOVEMENT
+            .iter()
+            .any(|effect| self.has_effect(effect))
     }
 
     pub(crate) fn shows(&self, effect: &Effect) -> bool {
@@ -276,6 +291,7 @@ pub(crate) fn process_effects(
     }
     regenerate(monster, light, dice);
     monster.wear_off_effects(turn);
+    monster.removed_effects.clear();
     speed
 }
 
