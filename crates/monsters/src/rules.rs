@@ -326,6 +326,9 @@ fn stumble_candidates(tile: Tile, reality_bubble: &dyn RealityBubble) -> Vec<Til
                 y: tile.y + offset_y,
                 z: tile.z,
             };
+            if !reality_bubble.is_inside(destination) {
+                continue;
+            }
             if reality_bubble.has_flag(destination, MapFlag::RampDown) {
                 destination.z -= 1;
             } else if reality_bubble.has_flag(destination, MapFlag::RampUp) {

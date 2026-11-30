@@ -118,7 +118,6 @@ impl MonsterGroups {
 }
 
 fn loaded(extended: Option<MonsterGroup>, object: GroupJson) -> MonsterGroup {
-    let extending = extended.is_some();
     let mut group = extended.unwrap_or(MonsterGroup {
         frequency_total: FREQUENCY_TOTAL,
         ..MonsterGroup::default()
@@ -140,8 +139,6 @@ fn loaded(extended: Option<MonsterGroup>, object: GroupJson) -> MonsterGroup {
         });
     if let Some(total) = object.freq_total {
         group.frequency_total = total;
-    } else if !extending {
-        group.frequency_total = FREQUENCY_TOTAL;
     }
     if object.auto_total.unwrap_or(false) {
         group.frequency_total = group.entries.iter().map(|entry| entry.frequency).sum();

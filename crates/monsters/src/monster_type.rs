@@ -12,6 +12,7 @@ const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
 const INDISTINCT_FOOTSTEPS: &str = "indistinct footsteps.";
 const NO_UPGRADE_TIME: i32 = -1;
+const NO_BABY_COUNT: i32 = -1;
 
 /// Why monster types could not be loaded from **Content**.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -50,7 +51,14 @@ pub struct MonsterType {
     pub(crate) upgrade: Option<Upgrade>,
     pub(crate) regenerates: i32,
     pub(crate) materials: Vec<String>,
-    pub(crate) reproduces: bool,
+    pub(crate) reproduction: Option<Reproduction>,
+    pub(crate) mating_seasons: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Reproduction {
+    pub(crate) baby_days: i32,
+    pub(crate) baby_count: i32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -255,7 +263,8 @@ struct UpgradeObjectJson {
 
 #[derive(Clone, Debug, Default, Deserialize)]
 struct ReproductionJson {
-    baby_timer: Option<serde::de::IgnoredAny>,
+    baby_timer: Option<i32>,
+    baby_count: Option<i32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -316,6 +325,7 @@ struct MonsterJson {
     regenerates: Option<i32>,
     material: Option<OneOrMany>,
     reproduction: Option<ReproductionJson>,
+    baby_flags: Option<Vec<String>>,
     relative: Option<NumbersJson>,
     proportional: Option<NumbersJson>,
     extend: Option<ListsJson>,
@@ -337,7 +347,9 @@ struct Resolved {
     upgrade: Option<Upgrade>,
     regenerates: i32,
     materials: Vec<String>,
-    reproduces: bool,
+    baby_days: Option<i32>,
+    baby_count: i32,
+    baby_flags: Vec<String>,
 }
 
 impl Default for Resolved {
@@ -356,7 +368,9 @@ impl Default for Resolved {
             upgrade: None,
             regenerates: 0,
             materials: Vec::new(),
-            reproduces: false,
+            baby_days: None,
+            baby_count: NO_BABY_COUNT,
+            baby_flags: Vec::new(),
         }
     }
 }
@@ -456,7 +470,15 @@ impl<'json> Catalogue<'json> {
             resolved.materials = materials.names();
         }
         if let Some(reproduction) = &object.reproduction {
-            resolved.reproduces |= reproduction.baby_timer.is_some();
+            if let Some(days) = reproduction.baby_timer {
+                resolved.baby_days = Some(days);
+            }
+            if let Some(count) = reproduction.baby_count {
+                resolved.baby_count = count;
+            }
+        }
+        if let Some(baby_flags) = &object.baby_flags {
+            resolved.baby_flags.clone_from(baby_flags);
         }
         if let Some(attacks) = &object.special_attacks {
             resolved.special_attacks.clear();
@@ -563,7 +585,14 @@ impl<'json> Catalogue<'json> {
             upgrade: resolved.upgrade.clone(),
             regenerates: resolved.regenerates,
             materials: resolved.materials.clone(),
-            reproduces: resolved.reproduces,
+            reproduction: resolved
+                .baby_days
+                .filter(|days| *days > 0)
+                .map(|baby_days| Reproduction {
+                    baby_days,
+                    baby_count: resolved.baby_count,
+                }),
+            mating_seasons: resolved.baby_flags.clone(),
         }
     }
 }

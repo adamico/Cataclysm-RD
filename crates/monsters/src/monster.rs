@@ -7,6 +7,7 @@ use crate::replay_unit::PlacedUnit;
 
 pub(crate) const START_OF_CATACLYSM: Turns = 0;
 pub(crate) const NO_UPGRADE_TIME: i32 = -1;
+const NO_BREED: &str = "NO_BREED";
 
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -90,6 +91,8 @@ pub struct Monster {
     pub(crate) last_updated: Turns,
     pub(crate) upgrades: bool,
     pub(crate) upgrade_time: i32,
+    pub(crate) reproduces: bool,
+    pub(crate) baby_timer: Option<Turns>,
     pub(crate) horde_attraction: Option<HordeAttraction>,
 }
 
@@ -122,6 +125,8 @@ impl Monster {
             last_updated: START_OF_CATACLYSM,
             upgrades: false,
             upgrade_time: NO_UPGRADE_TIME,
+            reproduces: false,
+            baby_timer: None,
             horde_attraction: None,
         }
     }
@@ -169,6 +174,8 @@ impl Monster {
                 .as_ref()
                 .is_some_and(|upgrade| upgrade.half_life != 0 || upgrade.age_grow != 0),
             upgrade_time: NO_UPGRADE_TIME,
+            reproduces: monster_type.reproduction.is_some() && !monster_type.has_flag(NO_BREED),
+            baby_timer: None,
             horde_attraction: None,
         }
     }
