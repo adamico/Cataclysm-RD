@@ -123,6 +123,11 @@ WRAPS+=(
     _ZN5melee15melee_hit_rangeEf
     _ZNK8Creature16select_body_partEPS_i
     _Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb
+    # the gun and leap actors (#42): a gun's ammunition and shot, the line to a leap's landing, the sun
+    _ZNK4item15ammo_sufficientEi
+    _ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEEi
+    _ZNK3map15find_clear_pathERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_
+    _ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE
     # Characters: a monster asking whether a character next to it is grabbed
     _ZNK8Creature10has_effectERK9string_idI11effect_typeE
     # NPC society

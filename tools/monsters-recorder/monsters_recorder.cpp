@@ -42,6 +42,8 @@
 #include "effect.h"
 #include "filesystem.h"
 #include "flag.h"
+#include "gun_mode.h"
+#include "skill.h"
 #include "game.h"
 #include "init.h"
 #include "item.h"
@@ -1491,7 +1493,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/7" );
+                                  "bn-monsters/8" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -2306,6 +2308,113 @@ __wrap__Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_
     return r;
 }
 
+// -- Ports: Combat and the Reality bubble for the gun and leap actors (#42) ------------
+// A monster's gun attack (`gun_actor::shoot`, mattack_actors.cpp) checks the
+// gun it made has the ammunition to fire (`item::ammo_sufficient`), and fires
+// it through a stand-in shooter on the monster's tile (`ranged::fire_gun`):
+// both are Combat's calls, recorded only from that caller. The monster is
+// the one on the shooter's tile (the stand-in isn't in the creature tracker).
+
+extern "C" bool __real__ZNK4item15ammo_sufficientEi( const item *, int );
+extern "C" bool __wrap__ZNK4item15ammo_sufficientEi( const item *self, int qty )
+{
+    const bool ours = recording() && called_within( RA, "gun_actor::shoot" );
+    if( ours ) {
+        foreign_call( "Combat", "item::ammo_sufficient", "\"gun\":" + quote( self->typeId().str() ) + ",\"ammo\":" +
+                      quote( self->ammo_current().str() ) + ",\"charges\":" + std::to_string( self->ammo_remaining() ) +
+                      ",\"capacity\":" + std::to_string( self->ammo_capacity() ) + ",\"qty\":" + std::to_string( qty ), RA );
+    }
+    const bool r = __real__ZNK4item15ammo_sufficientEi( self, qty );
+    if( ours ) {
+        foreign_ret( "Combat", "item::ammo_sufficient", "\"r\":" + b( r ) );
+    }
+    return r;
+}
+
+// The stand-in shooter `gun_actor::shoot` makes (a `standard_npc` with the
+// attack's stats and skills): its stats, the skills it doesn't have at the
+// stand-in's default level (8), whether its shots never land critical hits,
+// and whether it follows the player (a friendly monster's).
+std::string shooter_json( const Character &who )
+{
+    constexpr int stand_in_skill = 8;
+    std::string skills;
+    for( const Skill &skill : Skill::skills ) {
+        const int level = who.get_skill_level( skill.ident() );
+        if( level != stand_in_skill ) {
+            skills += std::string( skills.empty() ? "" : "," ) + quote( skill.ident().str() ) + ":" +
+                      std::to_string( level );
+        }
+    }
+    const npc *stand_in = dynamic_cast<const npc *>( &who );
+    return "{\"str\":" + std::to_string( who.str_cur ) + ",\"dex\":" + std::to_string( who.dex_cur ) +
+           ",\"int\":" + std::to_string( who.int_cur ) + ",\"per\":" + std::to_string( who.per_cur ) +
+           ",\"skills\":{" + skills + "},\"no_crits\":" + b( who.has_trait( trait_id( "NO_RANGED_CRIT" ) ) ) +
+           ",\"follows\":" + b( stand_in != nullptr && stand_in->get_attitude() == NPCATT_FOLLOW ) + "}";
+}
+
+extern "C" int __real__ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEEi(
+    Character &, const tripoint_bub_ms &, int );
+extern "C" int __wrap__ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEEi(
+    Character &who, const tripoint_bub_ms &target, int shots )
+{
+    const bool ours = recording() && called_within( RA, "gun_actor::shoot" );
+    if( ours ) {
+        const monster *attacker = g->critter_at<monster>( who.bub_pos() );
+        const item &gun = who.primary_weapon();
+        foreign_call( "Combat", "ranged::fire_gun", "\"attacker\":" + creature_ref( attacker ) + ",\"aim\":" +
+                      xyz( target ) + ",\"shots\":" + std::to_string( shots ) + ",\"gun\":" +
+                      quote( gun.typeId().str() ) + ",\"mode\":" + quote( gun.gun_get_mode_id().str() ) +
+                      ",\"ammo\":" + quote( gun.ammo_current().str() ) + ",\"charges\":" +
+                      std::to_string( gun.ammo_remaining() ) + ",\"shooter\":" + shooter_json( who ), RA );
+    }
+    const int r = __real__ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEEi(
+                      who, target, shots );
+    if( ours ) {
+        foreign_ret( "Combat", "ranged::fire_gun", "\"r\":" + std::to_string( r ) );
+    }
+    return r;
+}
+
+// The clearest straight line between two tiles (`map::find_clear_path`), the
+// Reality bubble's answer: a read, so a single `call` mark with the line `r`.
+extern "C" std::vector<tripoint_bub_ms>
+__real__ZNK3map15find_clear_pathERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_(
+    const map *, const tripoint_bub_ms &, const tripoint_bub_ms & );
+extern "C" std::vector<tripoint_bub_ms>
+__wrap__ZNK3map15find_clear_pathERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_(
+    const map *self, const tripoint_bub_ms &from, const tripoint_bub_ms &to )
+{
+    std::vector<tripoint_bub_ms> r =
+        __real__ZNK3map15find_clear_pathERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_( self,
+                from, to );
+    if( recording() ) {
+        std::string line;
+        for( const tripoint_bub_ms &p : r ) {
+            line += ( line.empty() ? "" : "," ) + xyz( p );
+        }
+        draw_recorder::mark( "call", "\"port\":\"RealityBubble\",\"fn\":\"map::find_clear_path\",\"from\":" +
+                             xyz( from ) + ",\"to\":" + xyz( to ) + ",\"r\":[" + line + "]" + call_pc( RA ) );
+    }
+    return r;
+}
+
+// Whether a gun attack that needs the sun has it (`game::is_in_sunlight`
+// from `gun_actor::try_target`): Light's answer, a read.
+extern "C" bool __real__ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    game *, const tripoint_bub_ms & );
+extern "C" bool __wrap__ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    game *self, const tripoint_bub_ms &p )
+{
+    const bool r = __real__ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE( self,
+                   p );
+    if( recording() && called_within( RA, "gun_actor::try_target" ) ) {
+        draw_recorder::mark( "call", "\"port\":\"Light\",\"fn\":\"game::is_in_sunlight\",\"at\":" + xyz( p ) +
+                             ",\"r\":" + b( r ) + call_pc( RA ) );
+    }
+    return r;
+}
+
 // -- Ports: Characters (effects read) ---------------------------------------------------
 // The `has_effect` mark: a monster's lifecycle asking whether a character
 // next to it is grabbed (monster::process_turn's "Persist grabs" loop), the
@@ -2484,7 +2593,7 @@ std::string damage_json( const damage_instance &d )
     std::string out;
     for( const damage_unit &u : d.damage_units ) {
         out += std::string( out.empty() ? "" : "," ) + "[" + quote( name_by_dt( u.type ) ) + "," + num( u.amount ) + "," +
-               num( u.res_pen ) + "," + num( u.damage_multiplier ) + "]";
+               num( u.res_pen ) + "," + num( u.damage_multiplier ) + "," + num( u.res_mult ) + "]";
     }
     return "[" + out + "]";
 }

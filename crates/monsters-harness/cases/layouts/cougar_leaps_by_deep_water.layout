@@ -1,0 +1,12 @@
+# A cougar 5 tiles from the player at night, deep water between them: it
+# won't land where it could drown. One turn: after it, the cougar walks by the
+# water, which is movement's (#40).
+ter all t_dirt
+ter 1 0 t_water_dp
+ter 1 1 t_water_dp
+ter 1 -1 t_water_dp
+ter 2 0 t_water_dp
+ter 2 1 t_water_dp
+ter 2 -1 t_water_dp
+monster 5 0 mon_cougar
+turns 1

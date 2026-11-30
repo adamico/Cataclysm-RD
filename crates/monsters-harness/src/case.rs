@@ -14,7 +14,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/7";
+pub const CASE_FORMAT: &str = "bn-monsters/8";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -399,7 +399,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/7`.
+/// A recorded Monsters case, `bn-monsters/8`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.

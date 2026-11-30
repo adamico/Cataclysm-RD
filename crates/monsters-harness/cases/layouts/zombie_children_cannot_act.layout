@@ -1,0 +1,7 @@
+# Zombie children next to the player that can't act: one stunned, one
+# downed (a webbed one would try to break free, movement's #40). Their scratch,
+# a melee actor, does nothing while it lasts.
+ter all t_dirt
+monster 1 0 mon_zombie_child effect=stunned:8
+monster -1 0 mon_zombie_child effect=downed:8
+turns 8

@@ -1,4 +1,4 @@
-//! The Monsters recorder's cases (`bn-monsters/7`, issues #36, #38, #39,
+//! The Monsters recorder's cases (`bn-monsters/8`, issues #36, #38, #39,
 //! #41, #43, #44 and #45): every draw is filed under ADR 0007's key (a
 //! layout's placing under `placed`, with the layout's own settings), Hordes
 //! under the Horde key, each monster type's species order is recorded, so
@@ -77,7 +77,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/7", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/8", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }

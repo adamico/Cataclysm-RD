@@ -1,4 +1,4 @@
-{"k":"header","format":"bn-monsters/7","baseline":"e7b4976","case":"zombie_child_scratches","seed":3,"turns":30,"layout":"zombie_child_scratches.layout","start_turn":3600}
+{"k":"header","format":"bn-monsters/8","baseline":"e7b4976","case":"zombie_child_scratches","seed":3,"turns":30,"layout":"zombie_child_scratches.layout","start_turn":3600}
 {"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
 {"k":"mark","before":0,"label":"area","origin":[2166,2166,0],"default_ter":"t_dirt","bubble":[[2100,2100,0],[2231,2231,0]]}
@@ -76,7 +76,7 @@
 {"k":"draw","i":11,"d":1,"fn":"rng","args":[1,4],"r":3,"u":8}
 {"k":"draw","i":12,"d":1,"fn":"rng","args":[1,4],"r":1,"u":8}
 {"k":"draw","i":10,"d":0,"fn":"dice","args":[2,4],"r":4,"pc":"0x4227f19","u":8,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":13,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":5,"critical":false,"harm":[["cut",2,0,1],["bash",4,0,1]],"pc":"0x4228018","u":8,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":13,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":5,"critical":false,"harm":[["cut",2,0,1,1],["bash",4,0,1,1]],"pc":"0x4228018","u":8,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":13,"d":0,"fn":"rng_bits","args":[],"r":81366474,"pc":"0x5871a6","u":8,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"mark","before":14,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_blocked","pc":"0x4145b8f","u":8,"src":"src/melee.cpp:3088 (Character::block_hit)"}
 {"k":"mark","before":14,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":8}
@@ -130,7 +130,7 @@
 {"k":"draw","i":33,"d":1,"fn":"rng","args":[1,4],"r":3,"u":12}
 {"k":"draw","i":34,"d":1,"fn":"rng","args":[1,4],"r":2,"u":12}
 {"k":"draw","i":32,"d":0,"fn":"dice","args":[2,4],"r":5,"pc":"0x4227f19","u":12,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":35,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":13,"critical":false,"harm":[["cut",2,0,1],["bash",5,0,1]],"pc":"0x4228018","u":12,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":35,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":13,"critical":false,"harm":[["cut",2,0,1,1],["bash",5,0,1,1]],"pc":"0x4228018","u":12,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":35,"d":0,"fn":"rng_bits","args":[],"r":1569729996,"pc":"0x5871a6","u":12,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":36,"d":0,"fn":"rng","args":[1,100],"r":29,"pc":"0x365cf6d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":38,"d":1,"fn":"rng","args":[0,1],"r":1,"u":12}
@@ -195,7 +195,7 @@
 {"k":"draw","i":56,"d":1,"fn":"rng","args":[1,4],"r":1,"u":18}
 {"k":"draw","i":57,"d":1,"fn":"rng","args":[1,4],"r":2,"u":18}
 {"k":"draw","i":55,"d":0,"fn":"dice","args":[2,4],"r":3,"pc":"0x4227f19","u":18,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":58,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":46,"critical":false,"harm":[["cut",2,0,1],["bash",3,0,1]],"pc":"0x4228018","u":18,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":58,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":46,"critical":false,"harm":[["cut",2,0,1,1],["bash",3,0,1,1]],"pc":"0x4228018","u":18,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":58,"d":0,"fn":"rng_bits","args":[],"r":930279811,"pc":"0x5871a6","u":18,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":59,"d":0,"fn":"rng","args":[1,100],"r":72,"pc":"0x365cf6d","u":18,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":60,"d":0,"fn":"rng","args":[1,100],"r":83,"pc":"0x365cf6d","u":18,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -295,7 +295,7 @@
 {"k":"draw","i":90,"d":1,"fn":"rng","args":[1,4],"r":3,"u":28}
 {"k":"draw","i":91,"d":1,"fn":"rng","args":[1,4],"r":3,"u":28}
 {"k":"draw","i":89,"d":0,"fn":"dice","args":[2,4],"r":6,"pc":"0x4227f19","u":28,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":92,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":6,"critical":false,"harm":[["cut",2,0,1],["bash",6,0,1]],"pc":"0x4228018","u":28,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":92,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":6,"critical":false,"harm":[["cut",2,0,1,1],["bash",6,0,1,1]],"pc":"0x4228018","u":28,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":92,"d":0,"fn":"rng_bits","args":[],"r":3914733540,"pc":"0x5871a6","u":28,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":93,"d":0,"fn":"rng","args":[1,100],"r":16,"pc":"0x365cf6d","u":28,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":95,"d":1,"fn":"rng","args":[0,1],"r":0,"u":28}
@@ -348,7 +348,7 @@
 {"k":"draw","i":113,"d":1,"fn":"rng","args":[1,4],"r":1,"u":32}
 {"k":"draw","i":114,"d":1,"fn":"rng","args":[1,4],"r":3,"u":32}
 {"k":"draw","i":112,"d":0,"fn":"dice","args":[2,4],"r":4,"pc":"0x4227f19","u":32,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":115,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":27,"critical":false,"harm":[["cut",2,0,1],["bash",4,0,1]],"pc":"0x4228018","u":32,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":115,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":27,"critical":false,"harm":[["cut",2,0,1,1],["bash",4,0,1,1]],"pc":"0x4228018","u":32,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":115,"d":0,"fn":"rng_bits","args":[],"r":3997835258,"pc":"0x5871a6","u":32,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":116,"d":0,"fn":"rng","args":[1,100],"r":54,"pc":"0x365cf6d","u":32,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":117,"d":0,"fn":"rng","args":[1,100],"r":47,"pc":"0x365cf6d","u":32,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -448,7 +448,7 @@
 {"k":"draw","i":147,"d":1,"fn":"rng","args":[1,4],"r":4,"u":42}
 {"k":"draw","i":148,"d":1,"fn":"rng","args":[1,4],"r":2,"u":42}
 {"k":"draw","i":146,"d":0,"fn":"dice","args":[2,4],"r":6,"pc":"0x4227f19","u":42,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":149,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":60,"critical":false,"harm":[["cut",2,0,1],["bash",6,0,1]],"pc":"0x4228018","u":42,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":149,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":60,"critical":false,"harm":[["cut",2,0,1,1],["bash",6,0,1,1]],"pc":"0x4228018","u":42,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":149,"d":0,"fn":"rng_bits","args":[],"r":338108653,"pc":"0x5871a6","u":42,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":150,"d":0,"fn":"rng","args":[1,100],"r":17,"pc":"0x365cf6d","u":42,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":151,"d":0,"fn":"rng","args":[1,100],"r":50,"pc":"0x365cf6d","u":42,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -516,7 +516,7 @@
 {"k":"draw","i":177,"d":1,"fn":"rng","args":[1,4],"r":4,"u":48}
 {"k":"draw","i":178,"d":1,"fn":"rng","args":[1,4],"r":2,"u":48}
 {"k":"draw","i":176,"d":0,"fn":"dice","args":[2,4],"r":6,"pc":"0x4227f19","u":48,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":179,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":23,"critical":false,"harm":[["cut",2,0,1],["bash",6,0,1]],"pc":"0x4228018","u":48,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":179,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":23,"critical":false,"harm":[["cut",2,0,1,1],["bash",6,0,1,1]],"pc":"0x4228018","u":48,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":179,"d":0,"fn":"rng_bits","args":[],"r":4204234007,"pc":"0x5871a6","u":48,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":180,"d":0,"fn":"rng","args":[1,100],"r":89,"pc":"0x365cf6d","u":48,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":181,"d":0,"fn":"rng","args":[1,100],"r":39,"pc":"0x365cf6d","u":48,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -568,7 +568,7 @@
 {"k":"draw","i":199,"d":1,"fn":"rng","args":[1,4],"r":2,"u":52}
 {"k":"draw","i":200,"d":1,"fn":"rng","args":[1,4],"r":2,"u":52}
 {"k":"draw","i":198,"d":0,"fn":"dice","args":[2,4],"r":4,"pc":"0x4227f19","u":52,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":201,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":27,"critical":false,"harm":[["cut",2,0,1],["bash",4,0,1]],"pc":"0x4228018","u":52,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":201,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":27,"critical":false,"harm":[["cut",2,0,1,1],["bash",4,0,1,1]],"pc":"0x4228018","u":52,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":201,"d":0,"fn":"rng_bits","args":[],"r":206195122,"pc":"0x5871a6","u":52,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":202,"d":0,"fn":"rng","args":[1,100],"r":76,"pc":"0x365cf6d","u":52,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":203,"d":0,"fn":"rng","args":[1,100],"r":41,"pc":"0x365cf6d","u":52,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -626,7 +626,7 @@
 {"k":"mark","before":230,"label":"ret","port":"Combat","fn":"Creature::deal_melee_attack","r":14,"u":56}
 {"k":"draw","i":230,"d":0,"fn":"rng_float","args":[0,1],"r":0.387491756919807,"pc":"0x412684a","u":56,"src":"src/mattack_actors.cpp:421 (melee_actor::call)"}
 {"k":"draw","i":231,"d":0,"fn":"rng_bits","args":[],"r":1018105161,"pc":"0x4126865","u":56,"src":"src/weighted_list.h:108 (melee_actor::call)"}
-{"k":"mark","before":232,"label":"call","port":"Combat","fn":"Creature::deal_damage","victim":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"bp":"leg_r","harm":[["cut",8,0,0.38749176263809204],["bash",0,0,0.38749176263809204]],"pc":"0x41268b9","u":56,"src":"src/mattack_actors.cpp:428 (melee_actor::call)"}
+{"k":"mark","before":232,"label":"call","port":"Combat","fn":"Creature::deal_damage","victim":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"bp":"leg_r","harm":[["cut",8,0,0.38749176263809204,1],["bash",0,0,0.38749176263809204,1]],"pc":"0x41268b9","u":56,"src":"src/mattack_actors.cpp:428 (melee_actor::call)"}
 {"k":"draw","i":232,"d":0,"fn":"rng","args":[1,100],"r":7,"pc":"0x365cf6d","u":56,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":234,"d":1,"fn":"rng","args":[0,1],"r":0,"u":56}
 {"k":"draw","i":233,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d0be","u":56,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
@@ -773,7 +773,7 @@
 {"k":"draw","i":268,"d":1,"fn":"rng","args":[1,4],"r":3,"u":74}
 {"k":"draw","i":269,"d":1,"fn":"rng","args":[1,4],"r":3,"u":74}
 {"k":"draw","i":267,"d":0,"fn":"dice","args":[2,4],"r":6,"pc":"0x4227f19","u":74,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":270,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":18,"critical":false,"harm":[["cut",2,0,1],["bash",6,0,1]],"pc":"0x4228018","u":74,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":270,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":18,"critical":false,"harm":[["cut",2,0,1,1],["bash",6,0,1,1]],"pc":"0x4228018","u":74,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":270,"d":0,"fn":"rng_bits","args":[],"r":2901341263,"pc":"0x5871a6","u":74,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":271,"d":0,"fn":"rng","args":[1,100],"r":97,"pc":"0x365cf6d","u":74,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":272,"d":0,"fn":"rng","args":[1,100],"r":65,"pc":"0x365cf6d","u":74,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -878,7 +878,7 @@
 {"k":"draw","i":307,"d":1,"fn":"rng","args":[1,4],"r":3,"u":84}
 {"k":"draw","i":308,"d":1,"fn":"rng","args":[1,4],"r":3,"u":84}
 {"k":"draw","i":306,"d":0,"fn":"dice","args":[2,4],"r":6,"pc":"0x4227f19","u":84,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":309,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":17,"critical":false,"harm":[["cut",2,0,1],["bash",6,0,1]],"pc":"0x4228018","u":84,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":309,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":17,"critical":false,"harm":[["cut",2,0,1,1],["bash",6,0,1,1]],"pc":"0x4228018","u":84,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":309,"d":0,"fn":"rng_bits","args":[],"r":357490987,"pc":"0x5871a6","u":84,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":310,"d":0,"fn":"rng","args":[1,100],"r":86,"pc":"0x365cf6d","u":84,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":311,"d":0,"fn":"rng","args":[1,100],"r":85,"pc":"0x365cf6d","u":84,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
@@ -938,7 +938,7 @@
 {"k":"draw","i":337,"d":1,"fn":"rng","args":[1,4],"r":2,"u":88}
 {"k":"draw","i":338,"d":1,"fn":"rng","args":[1,4],"r":2,"u":88}
 {"k":"draw","i":336,"d":0,"fn":"dice","args":[2,4],"r":4,"pc":"0x4227f19","u":88,"src":"src/monster.cpp:2437 (monster::melee_attack)"}
-{"k":"mark","before":339,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":13,"critical":false,"harm":[["cut",2,0,1],["bash",4,0,1]],"pc":"0x4228018","u":88,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
+{"k":"mark","before":339,"label":"call","port":"Combat","fn":"Creature::deal_melee_hit","target":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2167,2166,0]},"hit_spread":13,"critical":false,"harm":[["cut",2,0,1,1],["bash",4,0,1,1]],"pc":"0x4228018","u":88,"src":"src/monster.cpp:2454 (monster::melee_attack)"}
 {"k":"draw","i":339,"d":0,"fn":"rng_bits","args":[],"r":4089135964,"pc":"0x5871a6","u":88,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"draw","i":340,"d":0,"fn":"rng","args":[1,100],"r":9,"pc":"0x365cf6d","u":88,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":342,"d":1,"fn":"rng","args":[0,1],"r":0,"u":88}

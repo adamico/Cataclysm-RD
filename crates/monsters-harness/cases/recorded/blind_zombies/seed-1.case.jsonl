@@ -1,4 +1,4 @@
-{"k":"header","format":"bn-monsters/7","baseline":"e7b4976","case":"blind_zombies","seed":1,"turns":6,"layout":"blind_zombies.layout","start_turn":3600}
+{"k":"header","format":"bn-monsters/8","baseline":"e7b4976","case":"blind_zombies","seed":1,"turns":6,"layout":"blind_zombies.layout","start_turn":3600}
 {"k":"mark","before":0,"label":"ter_def","id":"t_chainfence","movecost":0,"flags":["AUTO_WALL_SYMBOL","BURROWABLE","CLIMBABLE","NOITEM","PERMEABLE","THIN_OBSTACLE","TRANSPARENT","UNSTABLE"]}
 {"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
@@ -396,7 +396,7 @@
 {"k":"mark","before":93,"label":"call","port":"Combat","fn":"Creature::select_body_part","creature":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2165,2165,0]},"hit_roll":7,"pc":"0x4126892","u":47,"src":"src/mattack_actors.cpp:425 (melee_actor::call)"}
 {"k":"draw","i":93,"d":0,"fn":"rng_bits","args":[],"r":2742512280,"pc":"0x5871a6","u":47,"src":"src/weighted_list.h:125 (weighted_list<double, int_id<body_part_type> >::pick)"}
 {"k":"mark","before":94,"label":"ret","port":"Combat","fn":"Creature::select_body_part","bp":"arm_r","u":47}
-{"k":"mark","before":94,"label":"call","port":"Combat","fn":"Creature::deal_damage","victim":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2165,2165,0]},"bp":"arm_r","harm":[["bash",9,0,0.5016869306564331],["cut",0,0,0.5016869306564331],["stab",0,0,0.5016869306564331]],"pc":"0x41268b9","u":47,"src":"src/mattack_actors.cpp:428 (melee_actor::call)"}
+{"k":"mark","before":94,"label":"call","port":"Combat","fn":"Creature::deal_damage","victim":{"player":true,"at":[2166,2166,0]},"source":{"monster":[2165,2165,0]},"bp":"arm_r","harm":[["bash",9,0,0.5016869306564331,1],["cut",0,0,0.5016869306564331,1],["stab",0,0,0.5016869306564331,1]],"pc":"0x41268b9","u":47,"src":"src/mattack_actors.cpp:428 (melee_actor::call)"}
 {"k":"draw","i":94,"d":0,"fn":"rng","args":[1,100],"r":92,"pc":"0x365cf6d","u":47,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":95,"d":0,"fn":"rng","args":[1,100],"r":53,"pc":"0x365cf6d","u":47,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
 {"k":"draw","i":96,"d":0,"fn":"rng","args":[1,100],"r":47,"pc":"0x365cf6d","u":47,"src":"src/character.cpp:9583 (Character::armor_absorb)"}

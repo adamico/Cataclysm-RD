@@ -1,4 +1,4 @@
-{"k":"header","format":"bn-monsters/7","baseline":"e7b4976","case":"thorny_zombie_lets_go","seed":2,"turns":10,"layout":"thorny_zombie_lets_go.layout","start_turn":3600}
+{"k":"header","format":"bn-monsters/8","baseline":"e7b4976","case":"thorny_zombie_lets_go","seed":2,"turns":10,"layout":"thorny_zombie_lets_go.layout","start_turn":3600}
 {"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
 {"k":"mark","before":0,"label":"area","origin":[2166,2166,0],"default_ter":"t_dirt","bubble":[[2100,2100,0],[2231,2231,0]]}
@@ -243,6 +243,7 @@
 {"k":"draw","i":54,"d":0,"fn":"rng_float","args":[0,1],"r":0.5464872906485996,"pc":"0x36b7cdb","u":24,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
 {"k":"draw","i":56,"d":1,"fn":"normal_roll","args":[250,125],"r":25.618675458295854,"u":24}
 {"k":"draw","i":55,"d":0,"fn":"rng_normal","args":[0,500],"r":25.618675458295854,"pc":"0x38aaed4","u":24,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":57,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2166,2166,0],"to":[2166,2163,0],"r":[[2166,2165,0],[2166,2164,0],[2166,2163,0]],"pc":"0x61fb38","u":24,"src":"src/ballistics.cpp:430 (projectile_attack)"}
 {"k":"draw","i":57,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205ab","u":24,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"mark","before":58,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"zombie","other":"player","r":0,"pc":"0x42160f0","u":24,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"draw","i":59,"d":1,"fn":"rng","args":[1,10],"r":8,"u":24}
