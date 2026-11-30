@@ -385,6 +385,17 @@ mod replay {
         replay_layout("blind_zombies", Arrival::Recorded);
     }
 
+    /// At night a zombie with poor sight (`no_sight`) hears the player
+    /// shout and walks toward it: stepping off its tile onto terrain that
+    /// doesn't limit sight takes `no_sight` away, so it then sees the
+    /// player and chases. Ignored: the port keeps `no_sight` on a monster
+    /// that moves (BN's `monster::move_to`, monmove.cpp:2567-2571).
+    #[test]
+    #[ignore = "the port never takes no_sight away from a monster that moves (monmove.cpp:2567)"]
+    fn zombie_walks_off_poor_sight() {
+        replay_layout("zombie_walks_off_poor_sight", Arrival::Recorded);
+    }
+
     /// A rabbit and a cat, scared of sound, hear a loud bang (the cat with
     /// its good hearing) and wander away from it.
     #[test]

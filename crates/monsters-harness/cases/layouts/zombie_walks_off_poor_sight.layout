@@ -1,0 +1,8 @@
+# At night a zombie with poor sight (`no_sight`) 4 tiles from the player
+# hears the player shout and walks toward the shout: the first step off its
+# tile takes `no_sight` away (BN's move_to, onto terrain without NO_SIGHT),
+# so from then on it sees the player within its night sight and chases.
+ter all t_dirt
+monster 0 4 mon_zombie effect=no_sight:200:1
+sound 3601 0 0 90 alert a shout
+turns 8
