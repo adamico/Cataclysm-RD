@@ -114,20 +114,14 @@ fn random_point_near(
     free: &dyn Fn(Tile) -> bool,
     dice: &mut dyn Dice,
 ) -> Option<Tile> {
-    let inside = |x: i32, y: i32| reality_bubble.is_inside(Tile { x, y, z: centre.z });
+    let origin = reality_bubble.north_west();
     let reach = PLACING_RADIUS;
-    let west = (centre.x - reach..=centre.x).find(|&x| inside(x, centre.y))?;
-    let east = (centre.x..=centre.x + reach)
-        .rev()
-        .find(|&x| inside(x, centre.y))?;
-    let north = (centre.y - reach..=centre.y).find(|&y| inside(centre.x, y))?;
-    let south = (centre.y..=centre.y + reach)
-        .rev()
-        .find(|&y| inside(centre.x, y))?;
+    let (west, east) = (centre.x - reach, centre.x + reach);
+    let (north, south) = (centre.y - reach, centre.y + reach);
     for _ in 0..PLACING_TRIES {
         let tile = Tile {
-            x: dice.rng(west, east),
-            y: dice.rng(north, south),
+            x: origin.x + dice.rng(west - origin.x, east - origin.x),
+            y: origin.y + dice.rng(north - origin.y, south - origin.y),
             z: dice.rng(centre.z, centre.z),
         };
         if free(tile) {

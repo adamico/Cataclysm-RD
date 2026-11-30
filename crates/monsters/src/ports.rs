@@ -112,6 +112,14 @@ pub struct TrapOutcome {
 pub trait RealityBubble {
     /// Whether the tile is inside the Reality bubble.
     fn is_inside(&self, tile: Tile) -> bool;
+    /// The Reality bubble's north-west tile, where BN's map counts its own
+    /// coordinates from: a spawn point's newborn that can't have its own
+    /// tile draws a tile near it in those coordinates. Only `x` and `y`
+    /// count. The default is the origin, for a bubble whose own coordinates
+    /// are the absolute ones.
+    fn north_west(&self) -> Tile {
+        Tile::default()
+    }
     /// Whether the terrain or furniture on the tile has `flag`.
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
     /// What it costs to step onto `tile`, in moves, as BN's map counts it:

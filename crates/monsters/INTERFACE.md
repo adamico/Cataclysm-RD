@@ -116,6 +116,7 @@ The traits this context needs its neighbours to implement (ADR 0006), without th
 ```rust
 pub trait RealityBubble {
     fn is_inside(&self, tile: Tile) -> bool;
+    fn north_west(&self) -> Tile;
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
     fn move_cost(&self, tile: Tile) -> i32;
     fn valid_move(
