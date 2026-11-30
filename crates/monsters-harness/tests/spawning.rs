@@ -316,14 +316,17 @@ mod replay {
         replay_seeds("horde_signal", &EVERY_SEED, Turns::Left);
     }
 
-    /// A Horde spawning at night far from the player: its monsters each head
-    /// for a tile drawn near the Horde's target, as long as it is far and
-    /// the Horde keen, and wander there over the next turns. On turn 3600
-    /// BN plans each without asking whether it sees the player 40 tiles
-    /// off (its sight at night is 4 tiles); Rust's plan asks Perception
-    /// (`map::sees`) for the monster heading for its goal.
+    /// A Horde spawning at night far from the player: its monsters each come
+    /// in standing where they land, so they wander, and head for a tile
+    /// drawn near the Horde's target, as long as it is far and the Horde
+    /// keen, and wander there over the next turns. On turn 3600 BN plans
+    /// each without asking whether it sees the player 40 tiles off (its
+    /// sight at night is 4 tiles); Rust's plan asks Perception
+    /// (`map::sees`) for the monster heading for its goal. In seeds 2 and 3
+    /// a zombie stepping into another pushes it aside and knocks it down,
+    /// and the one knocked down spends its next turn standing up, still
+    /// shown `downed` until its effects next take hold.
     #[test]
-    #[ignore = "merge: with #39's sight the plan replays, but a spawned Horde monster's first step differs: the step choice's x_in_y(progress, 2 * progress) (monmove.cpp:1405, monster::decide_action) gets progress 0.016 in Rust and 0.53 in BN (seed 1, turn 3600, act unit of (2195,2145,0)), so Rust heads for another destination than the wander_to BN set at spawning (map.cpp:7936-7940)"]
     fn a_hordes_monsters_wander_toward_its_target() {
         replay_seeds("horde_spawns_and_wanders", &EVERY_SEED, Turns::Monsters);
     }
