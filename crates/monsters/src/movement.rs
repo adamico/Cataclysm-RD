@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 
 use dice::{Dice, random_entry_removed, random_index};
 
+use crate::content::EffectId;
 use crate::monster::Monster;
 use crate::monster_type::{MonsterType, Size};
 use crate::observables::Sound;
@@ -37,6 +38,9 @@ const LOUD_MOVES: &str = "LOUDMOVES";
 const STATIONARY: &str = "STATIONARY";
 const GRABBED: &str = "grabbed";
 const DOWNED: &str = "downed";
+const NO_SIGHT: &str = "no_sight";
+const NO_SIGHT_TURNS: i32 = 1;
+const NO_INTENSITY_GIVEN: i32 = 0;
 const STANDING_UP_ROLL_MOST: i32 = 40;
 const STANDING_UP_STRENGTH: f64 = 1.5;
 
@@ -177,6 +181,12 @@ pub(crate) fn move_to(
     if me.facts.size != Size::Tiny && on_ground {
         dice.rng(1, SHARP_HARM_MOST);
         dice.rng(1, ROUGH_HARM_MOST);
+    }
+    if neighbours.reality_bubble.has_flag(to, MapFlag::NoSight) && on_ground {
+        let no_sight = EffectId(NO_SIGHT.to_owned());
+        me.add_effect(&no_sight, NO_SIGHT_TURNS, NO_INTENSITY_GIVEN, dice);
+    } else if me.has_effect(NO_SIGHT) {
+        me.remove_effect(NO_SIGHT);
     }
     if neighbours.reality_bubble.trap(to).is_some() {
         creature_on_trap(me, true, neighbours, dice);
