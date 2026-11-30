@@ -210,23 +210,23 @@ fn reproduce(monster: &Monster, reproduction: &Reproduction, dice: &mut dyn Dice
 fn give_birth(_monster: &Monster, _babies: i32) {}
 
 fn calm_down(monster: &mut Monster, turns_away: Turns) {
-    let agro = monster.facts.aggression;
-    if monster.has_flag(FACTION_MEMORY) || monster.anger == agro {
+    let aggression = monster.facts.aggression;
+    if monster.has_flag(FACTION_MEMORY) || monster.anger == aggression {
         return;
     }
     let mut turns = turns_away;
-    let gap = (monster.anger - agro).abs();
+    let gap = (monster.anger - aggression).abs();
     if gap > CALM_ANGER_GAP {
         let calmed = (turns / TURNS_PER_CALMING).min(gap - CALM_ANGER_GAP);
         turns -= calmed * TURNS_PER_CALMING;
-        if monster.anger < agro {
+        if monster.anger < aggression {
             monster.anger += calmed;
         } else {
             monster.anger -= calmed;
         }
     }
-    let gap = (monster.anger - agro).abs();
-    if monster.anger > agro {
+    let gap = (monster.anger - aggression).abs();
+    if monster.anger > aggression {
         monster.anger -= anger_points_rounded_up(turns).min(gap);
     } else {
         monster.anger += (turns / TURNS_PER_ANGER_POINT).min(gap);

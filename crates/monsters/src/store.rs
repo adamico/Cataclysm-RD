@@ -161,8 +161,10 @@ impl Monsters {
     ///
     /// Every monster that comes in catches up on the time it was away (a
     /// new one, since the cataclysm): its upgrade time is drawn, its
-    /// special attacks cool down, its anger calms, it regenerates, and it
-    /// starts with no moves. Then Scripting's loading hooks run for it.
+    /// special attacks cool down, it tries to reproduce (drawing the
+    /// litter, though the newborns are not placed yet), its anger calms,
+    /// it regenerates, and it starts with no moves. Then Scripting's
+    /// loading hooks run for it.
     pub fn spawn_into_submap(
         &mut self,
         turn: Turns,
