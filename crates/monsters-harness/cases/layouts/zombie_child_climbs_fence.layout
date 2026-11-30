@@ -1,0 +1,23 @@
+# By day, a scorched zombie child (CLIMBS) penned by a chain-link fence sees
+# the player through it and doesn't climb out: the fence holds up the tile
+# above it (BN's has_floor_or_support), so will_move_to turns it down.
+clock 43200
+ter all t_dirt
+ter 4 -2 t_chainfence
+ter 5 -2 t_chainfence
+ter 6 -2 t_chainfence
+ter 7 -2 t_chainfence
+ter 8 -2 t_chainfence
+ter 4 -1 t_chainfence
+ter 8 -1 t_chainfence
+ter 4 0 t_chainfence
+ter 8 0 t_chainfence
+ter 4 1 t_chainfence
+ter 8 1 t_chainfence
+ter 4 2 t_chainfence
+ter 5 2 t_chainfence
+ter 6 2 t_chainfence
+ter 7 2 t_chainfence
+ter 8 2 t_chainfence
+monster 6 0 mon_zombie_child_scorched
+turns 10

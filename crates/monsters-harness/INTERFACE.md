@@ -11,6 +11,7 @@ crate monsters_harness
     struct CaseCombat
     struct CaseFields
     struct CaseItems
+      fn end_turn
     struct CaseLight
     struct CaseNeighbours
       fn begin_turn
@@ -18,8 +19,10 @@ crate monsters_harness
       fn end_turn
       fn neighbours
       fn of
+    struct CasePathfinding
     struct CasePerception
     struct CaseRealityBubble
+      fn end_turn
       fn of
       fn shift
     struct CaseScripting
@@ -33,6 +36,7 @@ crate monsters_harness
     struct Case
       fn calls_in_turn
       fn load
+      fn own_calls_in_turn
       fn parse
       fn player_at
       fn sounds_in_turn
@@ -49,6 +53,7 @@ crate monsters_harness
     struct RecordedCall
       fn draws_inside
       fn input_tile
+    struct RecordedField
     struct RecordedHearing
     struct RecordedHeeding
     struct RecordedHook

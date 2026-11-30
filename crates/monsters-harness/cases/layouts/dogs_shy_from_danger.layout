@@ -1,0 +1,28 @@
+# By day, dogs (PATH_AVOID_DANGER_1) with a zombie behind each, so they
+# flee toward the player, past dangers in their way: a fire, open pits,
+# barbed wire (sharp, shunned while not attacking). A deer, afraid of fire,
+# grazes beside a fire. The pairs stand far apart.
+clock 43200
+ter all t_dirt
+# a fire west of the first dog
+field 5 -1 fd_fire 2
+field 5 0 fd_fire 2
+field 5 1 fd_fire 2
+monster 7 0 mon_dog
+monster 9 0 mon_zombie
+# open pits west of the second dog
+ter 5 19 t_pit
+ter 5 20 t_pit
+ter 5 21 t_pit
+monster 7 20 mon_dog
+monster 9 20 mon_zombie
+# barbed wire west of the third dog
+ter 5 -21 t_fence_barbed
+ter 5 -20 t_fence_barbed
+ter 5 -19 t_fence_barbed
+monster 7 -20 mon_dog
+monster 9 -20 mon_zombie
+# a deer beside a fire
+field -20 1 fd_fire 3
+monster -20 0 mon_deer
+turns 10

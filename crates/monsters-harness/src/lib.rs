@@ -4,7 +4,7 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/7` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/8` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
@@ -82,14 +82,14 @@ mod stubs;
 mod unit_log;
 
 pub use answers::{
-    CaseCharacters, CaseCombat, CaseFields, CaseItems, CaseLight, CaseNeighbours, CasePerception,
-    CaseRealityBubble, CaseScripting, CaseSpecials, CaseWorldGeneration,
+    CaseCharacters, CaseCombat, CaseFields, CaseItems, CaseLight, CaseNeighbours, CasePathfinding,
+    CasePerception, CaseRealityBubble, CaseScripting, CaseSpecials, CaseWorldGeneration,
 };
 pub use case::{
     Area, CASE_FORMAT, Case, CaseError, CharacterEffect, Definition, Draw, Event, HordePass,
-    LayoutSettings, Placed, RecordedCall, RecordedHearing, RecordedHeeding, RecordedHook,
-    RecordedOrder, RecordedSignal, RecordedSound, RecordedTile, RecordedTrap, RecordedTurn,
-    RecordedUnit, SpawnSight, TurnStep,
+    LayoutSettings, Placed, RecordedCall, RecordedField, RecordedHearing, RecordedHeeding,
+    RecordedHook, RecordedOrder, RecordedSignal, RecordedSound, RecordedTile, RecordedTrap,
+    RecordedTurn, RecordedUnit, SpawnSight, TurnStep,
 };
 pub use content::{
     RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, RECORDED_SPAWN_CONTENT, content_dir,

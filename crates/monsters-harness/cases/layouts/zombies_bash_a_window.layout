@@ -1,0 +1,26 @@
+# By day, three zombies in a walled room see the player through a window:
+# the one at the window bashes it with its group's strength (the zombies
+# lined up behind it, `group_bash_skill`), the rating read per strength,
+# and the broken window's frame lets them out.
+clock 43200
+ter all t_dirt
+ter 14 -2 t_wall
+ter 15 -2 t_wall
+ter 16 -2 t_wall
+ter 17 -2 t_wall
+ter 18 -2 t_wall
+ter 14 -1 t_wall
+ter 18 -1 t_wall
+ter 14 0 t_window
+ter 18 0 t_wall
+ter 14 1 t_wall
+ter 18 1 t_wall
+ter 14 2 t_wall
+ter 15 2 t_wall
+ter 16 2 t_wall
+ter 17 2 t_wall
+ter 18 2 t_wall
+monster 15 0 mon_zombie
+monster 16 0 mon_zombie
+monster 17 0 mon_zombie
+turns 12

@@ -356,6 +356,13 @@ struct layout {
     std::vector<cell> ters;
     std::vector<cell> furns;
     std::vector<cell> traps;
+    // `field <x> <y> <field_id> [intensity]`: a field laid on a tile (#40).
+    // The recorder runs no field processing, so it stays as laid.
+    struct field_cell {
+        cell at;
+        int intensity = 1;
+    };
+    std::vector<field_cell> fields;
     struct mon {
         cell at;
         std::optional<int> hp;
@@ -394,6 +401,9 @@ struct layout {
         bool dying = false;
     };
     std::vector<horde> hordes;
+    // `player_effect <id> <turns> [intensity]`: an effect on the player as the
+    // case starts (#40: `grabbing`, so a monster next to it is held).
+    std::vector<mon::eff> player_effects;
     // `player <turn> <x> <y>`: the player stands on layout tile (x, y) from
     // that turn on, and BN's game::update_map shifts the bubble after it.
     struct move {
@@ -466,6 +476,14 @@ layout read_layout( const std::string &path )
             layout::cell c;
             ss >> c.x >> c.y >> c.id;
             ( kw == "furn" ? L.furns : L.traps ).push_back( c );
+        } else if( kw == "field" ) {
+            layout::field_cell f;
+            ss >> f.at.x >> f.at.y >> f.at.id;
+            int intensity = 0;
+            if( ss >> intensity ) {
+                f.intensity = intensity;
+            }
+            L.fields.push_back( f );
         } else if( kw == "monster" ) {
             layout::mon m;
             ss >> m.at.x >> m.at.y >> m.at.id;
@@ -546,6 +564,13 @@ layout read_layout( const std::string &path )
             BUBBLE_ORIGIN = point_abs_sm( x, y );
         } else if( kw == "wander_spawns" ) {
             L.wander_spawns = true;
+        } else if( kw == "player_effect" ) {
+            layout::mon::eff e;
+            ss >> e.id >> e.turns;
+            if( !( ss >> e.intensity ) ) {
+                e.intensity = 1;
+            }
+            L.player_effects.push_back( e );
         } else if( kw == "player" ) {
             layout::move mv;
             ss >> mv.turn >> mv.x >> mv.y;
@@ -966,10 +991,47 @@ void write_context( const layout &L )
     for( const auto &c : L.furns ) {
         furns.insert( c.id );
     }
+    // What the layout's terrain and furniture turn into when a door opens
+    // or closes or a basher breaks them, and so on (#40): a replay changes a
+    // tile to it, so its definition is in the case too.
+    std::vector<std::string> ter_todo( ters.begin(), ters.end() );
+    while( !ter_todo.empty() ) {
+        const ter_t &t = ter_str_id( ter_todo.back() ).obj();
+        ter_todo.pop_back();
+        for( const ter_str_id &next : {
+                 t.open, t.close, t.bash.ter_set
+             } ) {
+            if( !next.is_null() && next.is_valid() && ters.insert( next.str() ).second ) {
+                ter_todo.push_back( next.str() );
+            }
+        }
+    }
+    std::vector<std::string> furn_todo( furns.begin(), furns.end() );
+    while( !furn_todo.empty() ) {
+        const furn_t &t = furn_str_id( furn_todo.back() ).obj();
+        furn_todo.pop_back();
+        for( const furn_str_id &next : {
+                 t.open, t.close, t.bash.furn_set
+             } ) {
+            if( !next.is_null() && next.is_valid() && furns.insert( next.str() ).second ) {
+                furn_todo.push_back( next.str() );
+            }
+        }
+    }
     for( const auto &id : ters ) {
         const ter_t &t = ter_str_id( id ).obj();
+        // The terrain's own trap (a pit's), and whether BN's will_move_to
+        // counts it as lava or an open pit (monmove.cpp:259-272, #40).
+        std::string trap;
+        if( t.trap != tr_null ) {
+            const ::trap &tr = t.trap.obj();
+            trap = ",\"trap\":" + quote( tr.id.str() ) + ",\"benign\":" + b( tr.is_benign() ) + ",\"avoidance\":" +
+                   std::to_string( tr.get_avoidance() );
+        }
+        const ter_id tid = t.id.id();
         draw_recorder::mark( "ter_def", "\"id\":" + quote( id ) + ",\"movecost\":" + std::to_string( t.movecost ) +
-                             ",\"flags\":" + flags_json( t.get_flags() ) );
+                             ",\"flags\":" + flags_json( t.get_flags() ) + trap + ",\"lava\":" + b( tid == t_lava ) +
+                             ",\"open_pit\":" + b( tid == t_pit || tid == t_pit_spiked || tid == t_pit_glass ) );
     }
     for( const auto &id : furns ) {
         const furn_t &t = furn_str_id( id ).obj();
@@ -1001,6 +1063,21 @@ void write_context( const layout &L )
         const trap &tr = m.tr_at( BUB0 + point( c.x, c.y ) );
         draw_recorder::mark( "tile", "\"at\":" + xyz( BUB0 + point( c.x, c.y ) ) + ",\"trap\":" + quote( c.id ) +
                              ",\"benign\":" + b( tr.is_benign() ) + ",\"avoidance\":" + std::to_string( tr.get_avoidance() ) );
+    }
+    // A layout's fields (#40): what a monster weighing a step there reads
+    // of them (monmove.cpp:283-299, Creature::is_dangerous_fields).
+    for( const auto &f : L.fields ) {
+        const field_type &ft = field_type_str_id( f.at.id ).id().obj();
+        std::string immune;
+        for( const mtype_id &mt : ft.immune_mtypes ) {
+            immune += std::string( immune.empty() ? "" : "," ) + quote( mt.str() );
+        }
+        const tripoint_bub_ms at = BUB0 + point( f.at.x, f.at.y );
+        draw_recorder::mark( "tile", "\"at\":" + xyz( at ) + ",\"field\":" + quote( f.at.id ) + ",\"intensity\":" +
+                             std::to_string( m.get_field_intensity( at, field_type_str_id( f.at.id ).id() ) ) +
+                             ",\"dangerous\":" + b( ft.is_dangerous() ) + ",\"fume\":" + b( ft.has_fume ) +
+                             ",\"acid\":" + b( ft.has_acid ) + ",\"fire\":" + b( ft.has_fire ) + ",\"elec\":" +
+                             b( ft.has_elec ) + ",\"immune\":[" + immune + "]" );
     }
     // World generation: the cities Hordes wander toward.
     for( overmap *om : overmaps_near_player() ) {
@@ -1178,6 +1255,14 @@ void lay_out( const layout &L )
             m.ter_set( p, def );
             m.furn_set( p, f_null );
             m.remove_trap( p );
+            // No field left from the last seed (blood, a fire, #40).
+            std::vector<field_type_id> left;
+            for( const auto &entry : m.field_at( p ) ) {
+                left.push_back( entry.first );
+            }
+            for( const field_type_id &id : left ) {
+                m.remove_field( p, id );
+            }
         }
     }
     // A uniform submap: one terrain all over, which BN's spawning checks by
@@ -1200,6 +1285,13 @@ void lay_out( const layout &L )
     }
     for( const auto &c : L.traps ) {
         m.trap_set( BUB0 + point( c.x, c.y ), trap_str_id( c.id ).id() );
+    }
+    for( const auto &e : L.player_effects ) {
+        g->u.add_effect( efftype_id( e.id ), time_duration::from_turns( e.turns ), bodypart_str_id::NULL_ID(),
+                         e.intensity );
+    }
+    for( const auto &f : L.fields ) {
+        m.add_field( BUB0 + point( f.at.x, f.at.y ), field_type_str_id( f.at.id ).id(), f.intensity );
     }
     for( const auto &c : L.uniforms ) {
         if( submap *sm = m.get_mapbuffer().lookup_submap_in_memory( origin_sm + tripoint( c.x, c.y, 0 ) ) ) {
@@ -1491,7 +1583,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/7" );
+                                  "bn-monsters/8" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -2067,16 +2159,127 @@ extern "C" bool __wrap__ZN3map9open_doorERKSt7variantIJP7monsterP9CharacterEERKN
     return r;
 }
 
-extern "C" void __real__ZN3map16creature_on_trapER8Creatureb( map *, Creature &, bool );
-extern "C" void __wrap__ZN3map16creature_on_trapER8Creatureb( map *self, Creature &c, bool may_avoid )
+// A trap springing on a creature (#40): `trap::trigger`, which
+// mapbuffer::creature_on_trap calls once the creature didn't avoid it
+// (that avoidance is Monsters' rule, and its draws Monsters' own). Inside
+// it, an effect the trap puts on a monster is Monsters' own (recorded as a
+// call back into Monsters, `add_effect` below), and the Harm it deals lands
+// through Combat (`Creature::deal_damage`). The `ret`: the trap left on the
+// tile (a bear trap is taken off), where the creature stands, its moves
+// (a spiked board takes 80) and hit points.
+int in_trap = 0;
+// What the trap now springing did to its creature, for its `ret`: the
+// effects its own code put on it, `[id, turns, intensity]`, and each Harm it
+// dealt it (`Creature::deal_damage`), in order.
+const Creature *trap_victim = nullptr;
+std::string trap_effects;
+std::string trap_harms;
+extern "C" void __real__ZNK4trap7triggerERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEP8CreatureP4item(
+    const trap *, const tripoint_bub_ms &, Creature *, item * );
+extern "C" void __wrap__ZNK4trap7triggerERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEP8CreatureP4item(
+    const trap *self, const tripoint_bub_ms &pos, Creature *c, item *it )
 {
-    const tripoint_bub_ms at = c.bub_pos();
-    foreign_call( "RealityBubble", "map::creature_on_trap", "\"at\":" + xyz( at ) + ",\"creature\":" +
-                  creature_ref( &c ) + ",\"trap\":" + quote( self->tr_at( at ).id.str() ) + ",\"may_avoid\":" +
-                  b( may_avoid ) + ",\"hp\":" + std::to_string( c.get_hp() ), RA );
-    __real__ZN3map16creature_on_trapER8Creatureb( self, c, may_avoid );
-    foreign_ret( "RealityBubble", "map::creature_on_trap", "\"at\":" + xyz( c.bub_pos() ) + ",\"hp\":" +
-                 std::to_string( c.get_hp() ) + ",\"dead\":" + b( c.is_dead_state() ) );
+    const bool on_creature = c != nullptr;
+    if( on_creature ) {
+        foreign_call( "RealityBubble", "trap::trigger", "\"at\":" + xyz( pos ) + ",\"creature\":" + creature_ref( c ) +
+                      ",\"trap\":" + quote( self->id.str() ) + ",\"moves\":" + std::to_string( c->moves ) +
+                      ",\"hp\":" + std::to_string( c->get_hp() ), RA );
+        ++in_trap;
+        trap_victim = c;
+        trap_effects.clear();
+        trap_harms.clear();
+    }
+    __real__ZNK4trap7triggerERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEP8CreatureP4item( self, pos,
+            c, it );
+    if( on_creature ) {
+        --in_trap;
+        trap_victim = nullptr;
+        foreign_ret( "RealityBubble", "trap::trigger", "\"trap_left\":" + quote( get_map().tr_at( pos ).id.str() ) +
+                     ",\"moved_to\":" + xyz( c->bub_pos() ) + ",\"moves\":" + std::to_string( c->moves ) + ",\"hp\":" +
+                     std::to_string( c->get_hp() ) + ",\"dead\":" + b( c->is_dead_state() ) + ",\"effects\":[" +
+                     trap_effects + "],\"harms\":[" + trap_harms + "]" );
+    }
+}
+
+// The Reality bubble's reads a monster makes of the map (#40): a single
+// `call` mark with the answer `r`, as `map::sees` is, when a monster's own
+// code asks (not the pathfinder's).
+void map_read( const char *fn, const std::string &inputs, const std::string &r, void *ret_addr )
+{
+    if( recording() && called_from( ret_addr, "monster::" ) ) {
+        draw_recorder::mark( "call", std::string( "\"port\":\"RealityBubble\",\"fn\":\"" ) + fn + "\"," + inputs +
+                             ",\"r\":" + r + call_pc( ret_addr ) );
+    }
+}
+
+extern "C" bool __real__ZNK3map11is_bashableERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+    const map *, const tripoint_bub_ms &, bool );
+extern "C" bool __wrap__ZNK3map11is_bashableERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+    const map *self, const tripoint_bub_ms &p, bool allow_floor )
+{
+    const bool r = __real__ZNK3map11is_bashableERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb( self,
+                   p, allow_floor );
+    map_read( "map::is_bashable", "\"at\":" + xyz( p ) + ",\"allow_floor\":" + b( allow_floor ), b( r ), RA );
+    return r;
+}
+
+extern "C" bool __real__ZNK3map15is_bashable_terERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+    const map *, const tripoint_bub_ms &, bool );
+extern "C" bool __wrap__ZNK3map15is_bashable_terERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+    const map *self, const tripoint_bub_ms &p, bool allow_floor )
+{
+    const bool r = __real__ZNK3map15is_bashable_terERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+                       self, p, allow_floor );
+    map_read( "map::is_bashable_ter", "\"at\":" + xyz( p ) + ",\"allow_floor\":" + b( allow_floor ), b( r ), RA );
+    return r;
+}
+
+extern "C" int __real__ZNK3map11bash_ratingEiRKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+    const map *, int, const tripoint_bub_ms &, bool );
+extern "C" int __wrap__ZNK3map11bash_ratingEiRKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb(
+    const map *self, int str, const tripoint_bub_ms &p, bool allow_floor )
+{
+    const int r = __real__ZNK3map11bash_ratingEiRKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb( self,
+                  str, p, allow_floor );
+    map_read( "map::bash_rating", "\"at\":" + xyz( p ) + ",\"strength\":" + std::to_string( str ) +
+              ",\"allow_floor\":" + b( allow_floor ), std::to_string( r ), RA );
+    return r;
+}
+
+extern "C" int __real__ZNK3map16climb_difficultyERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    const map *, const tripoint_bub_ms & );
+extern "C" int __wrap__ZNK3map16climb_difficultyERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    const map *self, const tripoint_bub_ms &p )
+{
+    const int r = __real__ZNK3map16climb_difficultyERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE( self,
+                  p );
+    map_read( "map::climb_difficulty", "\"at\":" + xyz( p ), std::to_string( r ), RA );
+    return r;
+}
+
+// `who` is a std::variant<const monster *, const Character *>, passed by
+// reference: only passed through.
+extern "C" bool __real__ZNK3map13can_open_doorERKSt7variantIJPK7monsterPK9CharacterEERKN6coords11coord_pointI8tripointLNSA_6originE2ELNSA_5scaleE0EEEb(
+    const map *, const void *, const tripoint_bub_ms &, bool );
+extern "C" bool __wrap__ZNK3map13can_open_doorERKSt7variantIJPK7monsterPK9CharacterEERKN6coords11coord_pointI8tripointLNSA_6originE2ELNSA_5scaleE0EEEb(
+    const map *self, const void *who, const tripoint_bub_ms &p, bool inside )
+{
+    const bool r =
+        __real__ZNK3map13can_open_doorERKSt7variantIJPK7monsterPK9CharacterEERKN6coords11coord_pointI8tripointLNSA_6originE2ELNSA_5scaleE0EEEb(
+            self, who, p, inside );
+    map_read( "map::can_open_door", "\"at\":" + xyz( p ) + ",\"inside\":" + b( inside ), b( r ), RA );
+    return r;
+}
+
+extern "C" bool __real__ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    game *, const tripoint_bub_ms & );
+extern "C" bool __wrap__ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE(
+    game *self, const tripoint_bub_ms &p )
+{
+    const bool r = __real__ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE( self,
+                   p );
+    map_read( "game::is_in_sunlight", "\"at\":" + xyz( p ), b( r ), RA );
+    return r;
 }
 
 // -- Ports: Perception and Light ------------------------------------------------------
@@ -2254,21 +2457,59 @@ extern "C" std::vector<detached_ptr<item>> __wrap__ZN10item_group10items_fromERK
     return r;
 }
 
+// An item left on a tile during the monsters' turn (#40): the bear trap or
+// the snare's parts a monster breaks free of (`monster::move_effects`) or
+// dies in (`monster::die`). BN calls it through the out-of-line overload
+// taking a string, so the caller can't be told by its return address.
+extern "C" void
+__real__ZN3map10spawn_itemERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEERK9string_idI5itypeEjiRK10time_pointi(
+    map *, const tripoint_bub_ms &, const itype_id &, unsigned, int, const time_point &, int );
+extern "C" void
+__wrap__ZN3map10spawn_itemERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEERK9string_idI5itypeEjiRK10time_pointi(
+    map *self, const tripoint_bub_ms &p, const itype_id &type, unsigned quantity, int charges,
+    const time_point &birthday, int damlevel )
+{
+    const bool freed = recording() && T.phase != turn_phase::outside;
+    if( freed ) {
+        foreign_call( "Items", "map::spawn_item", "\"at\":" + xyz( p ) + ",\"item\":" + quote( type.str() ) +
+                      ",\"quantity\":" + std::to_string( quantity ), RA );
+    }
+    __real__ZN3map10spawn_itemERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEERK9string_idI5itypeEjiRK10time_pointi(
+        self, p, type, quantity, charges, birthday, damlevel );
+    if( freed ) {
+        foreign_ret( "Items", "map::spawn_item", "" );
+    }
+}
+
 // -- Ports: Combat (effects applied, as the Fields recorder wraps them) ----------------
 
 using efftype_ref = const string_id<effect_type> &;
 using bp_ref = const string_id<body_part_type> &;
 
+// An effect a sprung trap's own code puts on a monster is Monsters' own
+// rule (#40): a call back into Monsters, so a replay serves its draws after
+// the trap. One Combat puts on it while the trap's Harm lands (a bleed) is
+// Combat's, inside its `deal_damage`.
+const char *add_effect_port( const Creature *self, void *ret_addr )
+{
+    return in_trap > 0 && self->is_monster() && called_within( ret_addr, "trapfunc::" ) ? "Monsters" : "Combat";
+}
+
 extern "C" void __real__ZN8Creature10add_effectERK6effectbb( Creature *, const effect &, bool, bool );
 extern "C" void __wrap__ZN8Creature10add_effectERK6effectbb( Creature *self, const effect &e, bool force,
         bool deferred )
 {
-    foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
+    const char *port = add_effect_port( self, RA );
+    if( port[0] == 'M' ) {
+        trap_effects += std::string( trap_effects.empty() ? "" : "," ) + "[" + quote( e.get_id().str() ) + "," +
+                        std::to_string( to_turns<int>( e.get_duration() ) ) + "," + std::to_string( e.get_intensity() ) + "]";
+    }
+    foreign_call( port, "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( e.get_id().str() ) + ",\"dur\":" + std::to_string( to_turns<int>( e.get_duration() ) ) +
                   ",\"intensity\":" + std::to_string( e.get_intensity() ) + ",\"bp\":" + quote( e.get_bp().str() ),
                   RA );
     __real__ZN8Creature10add_effectERK6effectbb( self, e, force, deferred );
-    foreign_ret( "Combat", "Creature::add_effect", "" );
+    foreign_ret( port, "Creature::add_effect", "" );
 }
 
 extern "C" void
@@ -2279,12 +2520,17 @@ __wrap__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0
     Creature *self, efftype_ref id, const time_duration &dur, bp_ref bp, int intensity, bool force,
     bool deferred )
 {
-    foreign_call( "Combat", "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
+    const char *port = add_effect_port( self, RA );
+    if( port[0] == 'M' ) {
+        trap_effects += std::string( trap_effects.empty() ? "" : "," ) + "[" + quote( id.str() ) + "," +
+                        std::to_string( to_turns<int>( dur ) ) + "," + std::to_string( intensity ) + "]";
+    }
+    foreign_call( port, "Creature::add_effect", "\"creature\":" + creature_ref( self ) + ",\"eff\":" +
                   quote( id.str() ) + ",\"dur\":" + std::to_string( to_turns<int>( dur ) ) + ",\"intensity\":" +
                   std::to_string( intensity ) + ",\"bp\":" + quote( bp.str() ), RA );
     __real__ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb(
         self, id, dur, bp, intensity, force, deferred );
-    foreign_ret( "Combat", "Creature::add_effect", "" );
+    foreign_ret( port, "Creature::add_effect", "" );
 }
 
 extern "C" dealt_projectile_attack
@@ -2318,8 +2564,21 @@ extern "C" bool __wrap__ZNK8Creature10has_effectERK9string_idI11effect_typeE( co
         efftype_ref id )
 {
     const bool has = __real__ZNK8Creature10has_effectERK9string_idI11effect_typeE( self, id );
-    if( recording() && !self->is_monster() && id.str() == "grabbed" &&
-        called_from( RA, "monster::process_turn" ) ) {
+    // A grabbing monster asking whether the player next to it is grabbed
+    // (monster::process_turn), and a grabbed monster asking whether a
+    // character next to it holds it (`adjacent_grabber_for`, from
+    // monster::move_effects, #40).
+    bool asked = false;
+    if( recording() && !self->is_monster() ) {
+        if( id.str() == "grabbed" ) {
+            asked = called_from( RA, "monster::process_turn" );
+        } else if( id.str() == "grabbing" ) {
+            for( const frame &f : where->frames( rel( RA ) ) ) {
+                asked = asked || f.function.find( "adjacent_grabber_for" ) != std::string::npos;
+            }
+        }
+    }
+    if( asked ) {
         draw_recorder::mark( "has_effect", "\"character\":" + creature_ref( self ) + ",\"effect\":" +
                              quote( id.str() ) + ",\"has\":" + b( has ) );
     }
@@ -2575,6 +2834,9 @@ void wrap_deal_melee_hit( Creature *self, Creature *source, int hit_spread, bool
 dealt_damage_instance deal_damage_with( deal_damage_fn real, Creature *self, Creature *source, bodypart_id bp,
                                         const damage_instance &d, void *ret_addr )
 {
+    if( in_trap > 0 && self == trap_victim ) {
+        trap_harms += std::string( trap_harms.empty() ? "" : "," ) + damage_json( d );
+    }
     foreign_call( "Combat", "Creature::deal_damage", "\"victim\":" + creature_ref( self ) + ",\"source\":" +
                   creature_ref( source ) + ",\"bp\":" + quote( bp.id().str() ) + ",\"harm\":" + damage_json( d ),
                   ret_addr );
@@ -2620,6 +2882,26 @@ void wrap_monster_on_hit( Creature *self, Creature *source, bodypart_id bp, cons
                  ( m == nullptr ? std::string() : ",\"anger\":" + std::to_string( m->anger ) + ",\"morale\":" +
                    std::to_string( m->morale ) ) );
 }
+
+// A monster breaking free of a character's grab takes the character's
+// `grabbing` off (`Creature::remove_effect`, virtual, from
+// monster::move_effects, #40): Combat's call. Every other removal passes
+// straight through.
+using remove_effect_fn = bool ( * )( Creature *, const efftype_id &, const bodypart_str_id & );
+remove_effect_fn real_remove_effect = nullptr;
+bool wrap_remove_effect( Creature *self, const efftype_id &id, const bodypart_str_id &bp )
+{
+    const bool freed = recording() && !self->is_monster() && called_within( RA, "monster::move_effects" );
+    if( freed ) {
+        foreign_call( "Combat", "Creature::remove_effect", "\"target\":" + creature_ref( self ) + ",\"eff\":" +
+                      quote( id.str() ) + ",\"bp\":" + quote( bp.str() ), RA );
+    }
+    const bool r = real_remove_effect( self, id, bp );
+    if( freed ) {
+        foreign_ret( "Combat", "Creature::remove_effect", "\"r\":" + b( r ) );
+    }
+    return r;
+}
 } // namespace
 
 // -- Ports: Combat through link-time wrappers --------------------------------------------
@@ -2656,6 +2938,7 @@ extern "C" char _ZN9Character11deal_damageEP8Creature6int_idI14body_part_typeERK
 extern "C" char _ZN9Character6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
 extern "C" char _ZN7monster6on_hitEP8Creature6int_idI14body_part_typeEPK23dealt_projectile_attack[];
 extern "C" char _ZN7monster24process_effects_internalEv[];
+extern "C" char _ZN8Creature13remove_effectERK9string_idI11effect_typeERKS0_I14body_part_typeE[];
 
 namespace
 {
@@ -2717,6 +3000,9 @@ void patch_vtables()
     // Creature::process_effects calls it through the vtable.
     patch_virtual( "monster::process_effects_internal", _ZN7monster24process_effects_internalEv,
                    &wrap_process_effects_internal, real_process_effects_internal );
+    patch_virtual( "Creature::remove_effect",
+                   _ZN8Creature13remove_effectERK9string_idI11effect_typeERKS0_I14body_part_typeE, &wrap_remove_effect,
+                   real_remove_effect );
     die_fn real_die = nullptr;
     patch_virtual( "monster::die", reinterpret_cast<char *>( &__real__ZN7monster3dieEP8Creature ),
                    &__wrap__ZN7monster3dieEP8Creature, real_die );

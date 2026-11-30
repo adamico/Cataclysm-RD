@@ -1,4 +1,4 @@
-//! The Monsters recorder's cases (`bn-monsters/7`, issues #36, #38, #39,
+//! The Monsters recorder's cases (`bn-monsters/8`, issues #36, #38, #39,
 //! #41, #43, #44 and #45): every draw is filed under ADR 0007's key (a
 //! layout's placing under `placed`, with the layout's own settings), Hordes
 //! under the Horde key, each monster type's species order is recorded, so
@@ -77,7 +77,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/7", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/8", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -365,8 +365,9 @@ mod recorded_cases {
         assert_eq!(corpses, 2, "each death leaves its corpse through Items");
     }
 
-    /// The one call back into Monsters: a monster hit reacting.
-    const MONSTERS_CALL_BACK: &str = "monster::on_hit";
+    /// The calls back into Monsters: a monster hit reacting, and an effect a
+    /// sprung trap's own code puts on a monster.
+    const MONSTERS_CALL_BACKS: [&str; 2] = ["monster::on_hit", "Creature::add_effect"];
 
     #[test]
     fn every_call_out_of_monsters_is_on_one_of_its_ports() {
@@ -376,7 +377,11 @@ mod recorded_cases {
                 if label(line) == "call" {
                     let port = line["port"].as_str().unwrap();
                     if port == "Monsters" {
-                        assert_eq!(line["fn"], MONSTERS_CALL_BACK, "{}: {line}", path.display());
+                        assert!(
+                            MONSTERS_CALL_BACKS.contains(&line["fn"].as_str().unwrap_or("")),
+                            "{}: {line}",
+                            path.display()
+                        );
                         continue;
                     }
                     assert!(PORTS.contains(&port), "{}: {line}", path.display());
@@ -419,7 +424,7 @@ mod recorded_cases {
         let inside = &lines[hit..ret];
         let reaction = inside
             .iter()
-            .position(|line| label(line) == "call" && line["fn"] == MONSTERS_CALL_BACK)
+            .position(|line| label(line) == "call" && line["fn"] == "monster::on_hit")
             .expect("the dog's reaction inside the hit");
         assert_eq!(inside[reaction]["port"], "Monsters");
         assert!(

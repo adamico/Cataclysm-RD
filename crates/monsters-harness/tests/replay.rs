@@ -104,7 +104,7 @@ mod replay {
         };
         check(&monsters, &mut neighbours, 0);
         for number in 1..=usize::try_from(case.turns).unwrap() {
-            let turn = case.start_turn + i32::try_from(number).unwrap() - 1;
+            let turn = case.recorded_turns[number - 1].turn;
             neighbours.begin_turn(turn);
             for heard in case.sounds_in_turn(turn) {
                 let sound = Sound {
@@ -344,12 +344,125 @@ mod replay {
     /// afraid all fall there. The dead dog takes no turn after its killer.
     /// In seed 1 a zombie whose target died earlier in the turn plans again
     /// with the dead dog still listed (`DeadListedUntilCleanup`), so it
-    /// never weighs the other dog. Seeds 1 and 2 only: in seed 3 the dog
-    /// lives through the first turn and flees along a route from
-    /// Pathfinding, which is #40's.
+    /// never weighs the other dog. In seed 3 the dog lives through the
+    /// first turn and flees: its new goal asks Pathfinding for a route,
+    /// BN's route answered from the case.
     #[test]
     fn zombie_kills_dog() {
-        replay_seeds("zombie_kills_dog", Arrival::Recorded, &[1, 2]);
+        replay_layout("zombie_kills_dog", Arrival::Recorded);
+    }
+
+    /// By day a zombie walks up a one-tile corridor toward the player, its
+    /// only step closer onto a bear trap: it fails to avoid it (its dodge
+    /// against the trap's avoidance, Monsters' dice), the trap springs
+    /// (Reality bubble), puts `beartrap` on it (Monsters' own effect) and
+    /// deals its Harm through Combat, and is gone from the tile. Held, the
+    /// zombie struggles each move, too weak ever to break free.
+    #[test]
+    #[ignore = "#40 translator round: Monsters names the monster a sprung trap harms by its tile after the step (traps.rs, `me.tile`), where the Combat Port names a monster by its identity for the turn; BN's `Creature::deal_damage` at trapfunc.cpp:191; then the bleed Combat puts on the zombie inside that call (cut 18 > 15, creature.cpp:1370) never reaches it: Combat::harm_received answers hit points only"]
+    fn zombie_beartrap() {
+        replay_layout("zombie_beartrap", Arrival::Recorded);
+    }
+
+    /// A zombie brute caught in a bear trap in a corridor breaks free on
+    /// `x_in_y(32, 200)` and leaves the bear trap on its tile through Items.
+    #[test]
+    #[ignore = "#40 translator round: Monsters names the monster a sprung trap harms by its tile after the step (traps.rs, `me.tile`), where the Combat Port names a monster by its identity for the turn; BN's `Creature::deal_damage` at trapfunc.cpp:191; then Items::spawn_item takes no dice, where BN's map::spawn_item draws one_in(3) (map.cpp:5013)"]
+    fn brute_breaks_beartrap() {
+        replay_layout("brute_breaks_beartrap", Arrival::Recorded);
+    }
+
+    /// A zombie steps onto caltrops in a corridor: they cost it 80 moves
+    /// and cut each foot, each cut a Harm through Combat.
+    #[test]
+    #[ignore = "#40 translator round: Monsters names the monster a sprung trap harms by its tile after the step (traps.rs, `me.tile`), where the Combat Port names a monster by its identity for the turn; BN's `Creature::deal_damage` at trapfunc.cpp:250; then BN deals two Harms (one per foot, trapfunc.cpp:250-251), where TrapOutcome holds one"]
+    fn zombie_on_caltrops() {
+        replay_layout("zombie_on_caltrops", Arrival::Recorded);
+    }
+
+    /// By day dogs (`PATH_AVOID_DANGER_1`) flee zombies past a fire, open
+    /// pits and barbed wire, which they won't step into (the fire and pits
+    /// from the tile's dangers, the wire sharp while they aren't
+    /// attacking), and a deer afraid of fire grazes beside one (its FIRE
+    /// trigger reads the fire on every tile within 3). Seeds 1 and 3: in
+    /// seed 2 a dog barks, a sound its hand-written special makes, which
+    /// the specials' seam doesn't give.
+    #[test]
+    fn dogs_shy_from_danger() {
+        replay_seeds("dogs_shy_from_danger", Arrival::Recorded, &[1, 3]);
+    }
+
+    /// Seed 2 of `dogs_shy_from_danger`: a dog's `PARROT_AT_DANGER` barks.
+    #[test]
+    #[ignore = "#42: a hand-written special's sound (mon_dog's PARROT_AT_DANGER, BARK!) is not an Observable the HandWrittenSpecials seam gives"]
+    fn dogs_shy_from_danger_a_dog_barks() {
+        replay_seeds("dogs_shy_from_danger", Arrival::Recorded, &[2]);
+    }
+
+    /// Zombies held by a grab walk toward the player: one with its grabber
+    /// next to it breaks free on `dice(6, 3)` against the grab and
+    /// `one_in(4)`, and the grabber loses `grabbing`; one with no grabber
+    /// next to it is let go at once.
+    #[test]
+    fn zombies_break_grabs() {
+        replay_layout("zombies_break_grabs", Arrival::Recorded);
+    }
+
+    /// A dog the player holds in a grab flees a zombie: it asks whether the
+    /// player next to it holds it (Characters), breaks free, and takes the
+    /// player's `grabbing` off through Combat.
+    #[test]
+    fn dog_breaks_players_grab() {
+        replay_layout("dog_breaks_players_grab", Arrival::Recorded);
+    }
+
+    /// A feral maid (`CAN_OPEN_DOORS`) walled in hears the player's shouts,
+    /// walks to the closed door and opens it, the door's tile then open
+    /// ground for her to walk out. Seed 3: in seeds 1 and 2 she steps onto
+    /// the door's tile in the turn she opens it.
+    #[test]
+    fn feral_opens_door() {
+        replay_seeds("feral_opens_door", Arrival::Recorded, &[3]);
+    }
+
+    /// Seeds 1 and 2 of `feral_opens_door`: the door's swish and the maid's
+    /// footsteps on its tile come from the same tile at the same volume.
+    #[test]
+    #[ignore = "#40 translator round: hearing.rs turn_sounds names a sound's maker by its source and volume alone, so the door's swish (index 0, no monster's) takes the maid's footsteps (index 2) for her faction's; BN filters her faction's footsteps (heeds [0])"]
+    fn feral_opens_door_and_steps_through() {
+        replay_seeds("feral_opens_door", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// By day three zombies walled in see the player through a window: the
+    /// one at it weighs the window with its group's bash strength and
+    /// bashes it through the Reality bubble, and once it breaks they walk
+    /// out through the frame.
+    #[test]
+    fn zombies_bash_a_window() {
+        replay_layout("zombies_bash_a_window", Arrival::Recorded);
+    }
+
+    /// By day a scorched zombie child (`CLIMBS`) penned by a chain-link
+    /// fence sees the player and doesn't climb out: the fence holds up the
+    /// tile above it, so the climb is turned down.
+    #[test]
+    fn zombie_child_climbs_fence() {
+        replay_layout("zombie_child_climbs_fence", Arrival::Recorded);
+    }
+
+    /// By day a dog fleeing a zombie won't step into deep water (it can't
+    /// swim, fly or go under).
+    #[test]
+    fn dogs_by_deep_water() {
+        replay_layout("dogs_by_deep_water", Arrival::Recorded);
+    }
+
+    /// The clock jumps from night to day: a blank (`SUNDEATH`) in the open
+    /// burns for 100 in its lifecycle and dies; one under a roof walks
+    /// toward a shout but won't step into the sun.
+    #[test]
+    fn blanks_shun_the_sun() {
+        replay_layout("blanks_shun_the_sun", Arrival::Recorded);
     }
 
     /// A zombie child next to the player scratches it: the scratch names

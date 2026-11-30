@@ -14,7 +14,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/7";
+pub const CASE_FORMAT: &str = "bn-monsters/8";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +37,29 @@ pub struct Definition {
     pub move_cost: i32,
     /// Every flag BN's map has for it.
     pub flags: Vec<String>,
+    /// A terrain's own trap (an open pit's), if it has one.
+    pub trap: Option<RecordedTrap>,
+    /// Whether the terrain is lava, as BN's `will_move_to` tells it.
+    pub lava: bool,
+    /// Whether the terrain is an open pit (plain, spiked or glass-lined), as
+    /// BN's `will_move_to` tells it.
+    pub open_pit: bool,
+}
+
+/// A field the layout lays on a tile (`tile` mark with a `field`), and what
+/// a monster weighing a step there reads of its type.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RecordedField {
+    /// Its Content id (`fd_fire`).
+    pub id: String,
+    /// Its intensity.
+    pub intensity: i32,
+    /// Whether its type is dangerous at any intensity.
+    pub dangerous: bool,
+    /// How it harms: `fume`, `acid`, `fire`, `elec`, as its type has them.
+    pub dangers: Vec<String>,
+    /// The monster types it never harms.
+    pub harmless_to: Vec<String>,
 }
 
 /// A trap the layout puts on a tile.
@@ -61,6 +84,8 @@ pub struct RecordedTile {
     pub furniture: Option<String>,
     /// Its trap, if any.
     pub trap: Option<RecordedTrap>,
+    /// A field on it, if any (one `tile` mark per field).
+    pub field: Option<RecordedField>,
 }
 
 /// The area the layout lays out (`area` mark).
@@ -399,7 +424,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/7`.
+/// A recorded Monsters case, `bn-monsters/8`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -629,10 +654,39 @@ fn definition(line: &Value) -> Result<Definition, CaseError> {
                     .map(str::to_owned)
                     .collect()
             }),
+        trap: recorded_trap(line),
+        lava: line.get("lava").and_then(Value::as_bool) == Some(true),
+        open_pit: line.get("open_pit").and_then(Value::as_bool) == Some(true),
+    })
+}
+
+fn recorded_trap(line: &Value) -> Option<RecordedTrap> {
+    text(line, "trap").map(|id| RecordedTrap {
+        id,
+        benign: line.get("benign").and_then(Value::as_bool) == Some(true),
+        avoidance: integer(line, "avoidance").unwrap_or(0),
+    })
+}
+
+fn recorded_field(line: &Value) -> Option<RecordedField> {
+    let id = text(line, "field")?;
+    let truth = |name: &str| line.get(name).and_then(Value::as_bool) == Some(true);
+    Some(RecordedField {
+        id,
+        intensity: integer(line, "intensity").unwrap_or(0),
+        dangerous: truth("dangerous"),
+        dangers: ["fume", "acid", "fire", "elec"]
+            .into_iter()
+            .filter(|danger| truth(danger))
+            .map(str::to_owned)
+            .collect(),
+        harmless_to: strings(line.get("immune")),
     })
 }
 
 const MONSTERS_PORT: &str = "Monsters";
+const SPRUNG_TRAP: &str = "trap::trigger";
+const COMBAT_PORT: &str = "Combat";
 
 fn identity_text(member: &Value) -> Option<String> {
     if let Some(tile) = member.get("monster").and_then(tile_of) {
@@ -846,6 +900,23 @@ impl Reader {
             return Ok(());
         }
         call.outputs = Some(own_members(line));
+        let in_sprung_trap = self
+            .open_calls
+            .get(&unit)
+            .and_then(|calls| calls.last())
+            .is_some_and(|enclosing| enclosing.function == SPRUNG_TRAP);
+        if call.port == COMBAT_PORT
+            && in_sprung_trap
+            && let Some(enclosing) = depth.checked_sub(1)
+        {
+            let mut lifted = vec![Event::Call(call)];
+            lifted.extend(self.after_calls.remove(&(unit, depth)).unwrap_or_default());
+            self.after_calls
+                .entry((unit, enclosing))
+                .or_default()
+                .extend(lifted);
+            return Ok(());
+        }
         self.push_event(unit, Event::Call(call));
         for event in self.after_calls.remove(&(unit, depth)).unwrap_or_default() {
             self.push_event(unit, event);
@@ -1056,11 +1127,8 @@ impl Reader {
             tile: line.get("at").and_then(tile_of).unwrap_or_default(),
             terrain: text(line, "ter"),
             furniture: text(line, "furn"),
-            trap: text(line, "trap").map(|id| RecordedTrap {
-                id,
-                benign: line.get("benign").and_then(Value::as_bool) == Some(true),
-                avoidance: integer(line, "avoidance").unwrap_or(0),
-            }),
+            trap: recorded_trap(line),
+            field: recorded_field(line),
         });
     }
 
@@ -1339,6 +1407,20 @@ impl Case {
         self.sounds
             .iter()
             .filter(|sound| sound.turn == turn)
+            .collect()
+    }
+
+    /// The calls BN's monsters made themselves in the units of `turn`, not
+    /// those made inside other calls.
+    pub fn own_calls_in_turn(&self, turn: Turns) -> Vec<&RecordedCall> {
+        self.units
+            .iter()
+            .filter(|unit| unit.turn == Some(turn))
+            .flat_map(|unit| &unit.events)
+            .filter_map(|event| match event {
+                Event::Call(call) => Some(call),
+                Event::Draw(_) => None,
+            })
             .collect()
     }
 
