@@ -194,3 +194,32 @@ The person made four decisions, all on [#45](https://github.com/adamico/Cataclys
 | harness              |             |                  |                               | merging into the integration branch and re-running the checks                                                          |
 
 The relay ran from 08:44 CET to about 11:45 CET on 2026-11-30, with pauses while the person decided. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here. The harness didn't capture three sessions, so their rows are incomplete sums of the sessions it did: translator round 3, test-writer round 2 and reviewer round 1 are missing.
+
+## #39 Monsters chase and fight a target
+
+Result: a monster that sees, smells or hears a character or a hostile monster goes for it and fights, driven through `Monsters::take_turn` by replay tests over recorded cases. Planning walks the candidate targets in the recorded **Arbitrary order** with its tie-break draws, the anger and morale nearby hostiles add, and the `DoubledCubThreat` Quirk; target choice is checked exactly, and nothing is statistical-only. Attitude is an Observable, worked out as it is read from friendliness, anger, morale, effects (a hit-and-run animal flees while `run` lasts) and faction-to-faction attitude, a Monsters rule over the `MONSTER_FACTION` Content. How far a monster sees blends its day and night vision by the light, and blindness cuts it to one tile. Monsters hear the turn's sounds at the start of the turn. Acting chases through the Pathfinding seam, pushes, and fights through the Combat Port: the hit roll, the swing, what the hit dealt by damage type and body part, and bleed, venom and attack effects put on the creature hit. A monster killed in a fight dies inside its attacker's act unit, and a grabbing monster keeps its hold only while a grabbed creature is next to it. The recorder now writes `bn-monsters/7`, after joining #41's, #43's, #44's and #45's formats in three merges, each followed by re-recording every case with one rebuilt recorder; recording twice gives identical files (336). It also fixes two recorder bugs: later seeds no longer inherit seed 1's hurt player, and a monster killed in a fight is recorded dying once. The full Monsters mutation run (2382 mutants, 1637 caught, 677 missed, 68 unviable) is the committed [COVERAGE.md](../../crates/monsters/COVERAGE.md), and the in-diff gate has no new survivor.
+
+The person made these decisions, all on [#39](https://github.com/adamico/Cataclysm-RD/issues/39):
+
+1. The Reality bubble answers how loud a sound is at a tile and the ambient noise there (`RealityBubble::sound_at`), recorded in ADR 0007.
+2. Combat puts an effect on a creature a monster hit, and answers what a hit dealt (`Combat::add_effect`, `HarmOutcome`), recorded in ADR 0007.
+3. Dice gains `rng_bits`, for the body-part pick of melee actors.
+4. Port changes land in green commits: the new method beside the old, the harness moved over, then the old one removed.
+5. The gate's remaining survivors become Monsters' known gaps.
+6. Grab renewal asks `Characters::has_effect`.
+7. A monster killed earlier in a turn stays a target for a plan from live state: the `DeadListedUntilCleanup` Quirk.
+8. `Characters::power_rating` is accepted; ADR 0007's Characters entry names it and `has_effect`. The reviewer's four fixes get a translator round.
+9. The Baseline's per-turn sight-range cache is a divergence in ADR 0007; its case (`zombie_walks_off_poor_sight` seed 3) stays out of replay.
+10. Follow-ups: a logger for named fallbacks ([#50](https://github.com/adamico/Cataclysm-RD/issues/50)), attitude rules not yet ported ([#51](https://github.com/adamico/Cataclysm-RD/issues/51)), a bite on a grabbed player ([#52](https://github.com/adamico/Cataclysm-RD/issues/52)) and the aggro of a monster that comes back ([#53](https://github.com/adamico/Cataclysm-RD/issues/53), why `calves_are_born_while_away` stays ignored).
+
+Where monster-faction attitude lives was the conductor's call, before the relay: a Monsters rule over its own Content, which needed no ADR change. #39 also took death from Harm, and from #38 how far a monster sees.
+
+| kind of work         | human hours | agent wall clock          | tokens (harness) | what                                                                                                                                   |
+| -------------------- | ----------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Monsters translation | 0           | about 145 min, incomplete |                  | translator, thirteen sessions: targeting, attitude, sight, melee, hearing, hit effects, death in a fight, grabs, pushing, review fixes |
+| Monsters harness     | 0           | about 210 min, incomplete |                  | test-writer, four rounds: the recorder's formats and fixes, case stubs for every new Port answer, 20 layouts, three gates, full runs   |
+| review               | 0           | about 12.5 min            |                  | reviewer, two sessions, each ending in an escalation                                                                                   |
+| merging              | 0           | about 37 min, incomplete  |                  | a helper for the three merges of the integration branch: joining the formats into one, re-recording every case                         |
+| conducting           | 0           |                           |                  | briefs, five ADR 0007 edits, notes and this entry                                                                                      |
+
+The relay ran from 18:06 CET on 2026-11-29 to about 13:50 CET on 2026-11-30, with long pauses while the person decided and overnight. The agent times are the harness's per-session durations; sessions resumed by message aren't all counted, so three rows are incomplete. The person's time is the decisions above; their timestamps are on the issue's comments and aren't measured here.
