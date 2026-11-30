@@ -165,7 +165,7 @@ The person made four decisions, all on [#44](https://github.com/adamico/Cataclys
 | Monsters harness     | 0            | about 2 h 17 min | 822,651          | test-writer, two sessions: the recorder's fixes and formats 4 and 5, the merge's harness side, re-recording, eight layouts, the gate |
 | review               | 0            | about 8 min      | 100,316          | reviewer, two sessions: changes, then approve                                                                                        |
 | conducting           | 0            |                  | 184,395          | briefs, ADR 0007 twice, the merge, notes and this entry                                                                              |
-| harness              |              |                  |                  | merging into the integration branch and re-running the checks                                                                        |
+| harness              |              | 74 s             | 58,151           | merging into the integration branch and re-running the checks                                                                        |
 
 The relay ran from 21:26 CET on 2026-11-29 to about 08:45 CET on 2026-11-30, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here.
 
@@ -185,12 +185,12 @@ The person made four decisions, all on [#45](https://github.com/adamico/Cataclys
 3. The gate's nine survivors no recordable case reaches become known gaps: five need pets, which the recorder can't make without the player's faction, and four sit in the `ANIMAL_LIFE_CYCLE_SCALING` branch, which stays as BN's rule behind a game option.
 4. A third translator round fixes where newborns are drawn near their litter, adding the Reality bubble's north-west tile and its ADR 0007 line.
 
-| kind of work         | human hours | agent wall clock | tokens (harness) | what                                                                                                                   |
-| -------------------- | ----------- | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Monsters translation | 0           |                  |                  | translator, three rounds: the daily step, eggs through Items, the newborns' draws and required Port methods, coverage  |
-| Monsters harness     | 0           |                  |                  | test-writer, two sessions: recorder format 6, re-recording, five layouts, the gate; the bubble's corner in the harness |
-| review               | 0           |                  |                  | reviewer, two sessions: changes, then approve                                                                          |
-| conducting           | 0           |                  |                  | briefs, ADR 0007 twice, notes and this entry                                                                           |
-| harness              |             |                  |                  | merging into the integration branch and re-running the checks                                                          |
+| kind of work         | human hours | agent wall clock | tokens (harness)              | what                                                                                                                   |
+| -------------------- | ----------- | ---------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Monsters translation | 0           |                  | 250,351 + 123,615, incomplete | translator, three rounds: the daily step, eggs through Items, the newborns' draws and required Port methods, coverage  |
+| Monsters harness     | 0           |                  | 331,108, incomplete           | test-writer, two sessions: recorder format 6, re-recording, five layouts, the gate; the bubble's corner in the harness |
+| review               | 0           |                  | 33,772, incomplete            | reviewer, two sessions: changes, then approve                                                                          |
+| conducting           | 0           |                  | 231,555                       | briefs, ADR 0007 twice, notes and this entry                                                                           |
+| harness              |             |                  |                               | merging into the integration branch and re-running the checks                                                          |
 
-The relay ran from 08:44 CET to about 11:45 CET on 2026-11-30, with pauses while the person decided. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here.
+The relay ran from 08:44 CET to about 11:45 CET on 2026-11-30, with pauses while the person decided. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here. The harness didn't capture three sessions, so their rows are incomplete sums of the sessions it did: translator round 3, test-writer round 2 and reviewer round 1 are missing.
