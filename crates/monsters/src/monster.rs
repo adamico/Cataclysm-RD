@@ -5,6 +5,9 @@ use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
 
+pub(crate) const START_OF_CATACLYSM: Turns = 0;
+pub(crate) const NO_UPGRADE_TIME: i32 = -1;
+const NO_BREED: &str = "NO_BREED";
 const HURT: &str = "HURT";
 const HURT_PER_ANGER: i32 = 3;
 
@@ -58,6 +61,15 @@ pub(crate) struct Vision {
     pub(crate) night: i32,
 }
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum HordeAttraction {
+    Always,
+    Large,
+    Outdoors,
+    OutdoorsAndLarge,
+    Never,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct SpecialCooldown {
     pub(crate) attack: SpecialAttackId,
@@ -79,6 +91,13 @@ pub struct Monster {
     pub(crate) moves: i32,
     pub(crate) goal: Tile,
     pub(crate) cooldowns: Vec<SpecialCooldown>,
+    pub(crate) wander_turns: i32,
+    pub(crate) last_updated: Turns,
+    pub(crate) upgrades: bool,
+    pub(crate) upgrade_time: i32,
+    pub(crate) reproduces: bool,
+    pub(crate) baby_timer: Option<Turns>,
+    pub(crate) horde_attraction: Option<HordeAttraction>,
     pub(crate) dead: bool,
 }
 
@@ -107,6 +126,13 @@ impl Monster {
             moves: 0,
             goal: tile,
             cooldowns: Vec::new(),
+            wander_turns: 0,
+            last_updated: START_OF_CATACLYSM,
+            upgrades: false,
+            upgrade_time: NO_UPGRADE_TIME,
+            reproduces: false,
+            baby_timer: None,
+            horde_attraction: None,
             dead: false,
         }
     }
@@ -118,7 +144,8 @@ impl Monster {
     /// of the attacks' names.
     ///
     /// Placing is a replay unit of its own (ADR 0007): this starts the unit
-    /// `placed tile (x,y,z)` of `tile` before it draws.
+    /// `placed tile (x,y,z)` of `tile` before it draws. Scripting's spawn
+    /// hooks run when it arrives ([`crate::Monsters::arrive`]).
     pub fn of_type(monster_type: &MonsterType, tile: Tile, dice: &mut dyn Dice) -> Self {
         dice.begin_unit(&PlacedUnit { tile });
         Self::placed(monster_type, tile, dice)
@@ -146,6 +173,16 @@ impl Monster {
             moves: monster_type.speed,
             goal: tile,
             cooldowns,
+            wander_turns: 0,
+            last_updated: START_OF_CATACLYSM,
+            upgrades: monster_type
+                .upgrade
+                .as_ref()
+                .is_some_and(|upgrade| upgrade.half_life != 0 || upgrade.age_grow != 0),
+            upgrade_time: NO_UPGRADE_TIME,
+            reproduces: monster_type.reproduction.is_some() && !monster_type.has_flag(NO_BREED),
+            baby_timer: None,
+            horde_attraction: None,
             dead: false,
         }
     }
@@ -196,6 +233,13 @@ impl Monster {
 
     pub(crate) fn has_flag(&self, flag: &str) -> bool {
         self.facts.has_flag(flag)
+    }
+
+    pub(crate) fn wander_to(&mut self, destination: Tile, turns: i32) {
+        if turns > self.wander_turns {
+            self.goal = destination;
+            self.wander_turns = turns;
+        }
     }
 
     pub(crate) fn move_to(&mut self, tile: Tile) {

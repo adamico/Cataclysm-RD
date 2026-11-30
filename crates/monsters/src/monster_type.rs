@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 
 use crate::content::{
-    DeathEffectId, EffectId, FactionId, ItemGroupId, MonsterTypeId, SpecialAttackId,
+    DeathEffectId, EffectId, FactionId, ItemGroupId, MonsterGroupId, MonsterTypeId, SpecialAttackId,
 };
 use crate::effect_type::{EffectTypeJson, EffectTypes};
 
@@ -21,6 +21,8 @@ const DEFAULT_VISION_DAY: i32 = 40;
 const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
 const INDISTINCT_FOOTSTEPS: &str = "indistinct footsteps.";
+const NO_UPGRADE_TIME: i32 = -1;
+const NO_BABY_COUNT: i32 = -1;
 
 /// Why monster types could not be loaded from **Content**.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +70,9 @@ pub struct MonsterType {
     pub(crate) weapon_drops: Option<ItemGroupId>,
     pub(crate) death_effects: Vec<DeathEffectId>,
     pub(crate) effect_types: Arc<EffectTypes>,
+    pub(crate) upgrade: Option<Upgrade>,
+    pub(crate) reproduction: Option<Reproduction>,
+    pub(crate) mating_seasons: Vec<String>,
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -83,6 +88,20 @@ pub(crate) struct Triggers {
     pub(crate) anger: BTreeSet<String>,
     pub(crate) fear: BTreeSet<String>,
     pub(crate) placate: BTreeSet<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Reproduction {
+    pub(crate) baby_days: i32,
+    pub(crate) baby_count: i32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Upgrade {
+    pub(crate) half_life: i32,
+    pub(crate) age_grow: i32,
+    pub(crate) into: Option<MonsterTypeId>,
+    pub(crate) into_group: Option<MonsterGroupId>,
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -271,6 +290,27 @@ struct AttackObjectJson {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum UpgradesJson {
+    Switch(bool),
+    Object(UpgradeObjectJson),
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct UpgradeObjectJson {
+    half_life: Option<i32>,
+    age_grow: Option<i32>,
+    into: Option<String>,
+    into_group: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct ReproductionJson {
+    baby_timer: Option<i32>,
+    baby_count: Option<i32>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 struct AttackJson {
     id: String,
     cooldown: Option<i32>,
@@ -384,6 +424,9 @@ struct MonsterJson {
     monster_weapon: Option<DropsJson>,
     death_function: Option<OneOrMany>,
     on_death: Option<OnDeathJson>,
+    upgrades: Option<UpgradesJson>,
+    reproduction: Option<ReproductionJson>,
+    baby_flags: Option<Vec<String>>,
     relative: Option<NumbersJson>,
     proportional: Option<NumbersJson>,
     extend: Option<ListsJson>,
@@ -414,6 +457,10 @@ struct Resolved {
     weapon_drops: Option<ItemGroupId>,
     death_effects: Vec<String>,
     spawns_on_death: bool,
+    upgrade: Option<Upgrade>,
+    baby_days: Option<i32>,
+    baby_count: i32,
+    baby_flags: Vec<String>,
 }
 
 impl Default for Resolved {
@@ -441,6 +488,10 @@ impl Default for Resolved {
             weapon_drops: None,
             death_effects: Vec::new(),
             spawns_on_death: false,
+            upgrade: None,
+            baby_days: None,
+            baby_count: NO_BABY_COUNT,
+            baby_flags: Vec::new(),
         }
     }
 }
@@ -531,6 +582,18 @@ impl<'json> Catalogue<'json> {
         }
         if let Some(species) = &object.species {
             resolved.species = species.names().into_iter().collect();
+        }
+        apply_upgrades(object.upgrades.as_ref(), &mut resolved.upgrade);
+        if let Some(reproduction) = &object.reproduction {
+            if let Some(days) = reproduction.baby_timer {
+                resolved.baby_days = Some(days);
+            }
+            if let Some(count) = reproduction.baby_count {
+                resolved.baby_count = count;
+            }
+        }
+        if let Some(baby_flags) = &object.baby_flags {
+            resolved.baby_flags.clone_from(baby_flags);
         }
         if let Some(attacks) = &object.special_attacks {
             resolved.special_attacks.clear();
@@ -769,6 +832,48 @@ impl<'json> Catalogue<'json> {
                 .map(|effect| DeathEffectId(effect.clone()))
                 .collect(),
             effect_types: Arc::default(),
+            upgrade: resolved.upgrade.clone(),
+            reproduction: resolved
+                .baby_days
+                .filter(|days| *days > 0)
+                .map(|baby_days| Reproduction {
+                    baby_days,
+                    baby_count: resolved.baby_count,
+                }),
+            mating_seasons: resolved.baby_flags.clone(),
+        }
+    }
+}
+
+fn apply_upgrades(upgrades: Option<&UpgradesJson>, upgrade: &mut Option<Upgrade>) {
+    match upgrades {
+        None | Some(UpgradesJson::Switch(true)) => {}
+        Some(UpgradesJson::Switch(false)) => *upgrade = None,
+        Some(UpgradesJson::Object(object)) => {
+            let upgrade = upgrade.get_or_insert_with(Upgrade::never_timed);
+            if let Some(half_life) = object.half_life {
+                upgrade.half_life = half_life;
+            }
+            if let Some(age_grow) = object.age_grow {
+                upgrade.age_grow = age_grow;
+            }
+            if let Some(into) = &object.into {
+                upgrade.into = Some(MonsterTypeId(into.clone()));
+            }
+            if let Some(into_group) = &object.into_group {
+                upgrade.into_group = Some(MonsterGroupId(into_group.clone()));
+            }
+        }
+    }
+}
+
+impl Upgrade {
+    fn never_timed() -> Self {
+        Self {
+            half_life: NO_UPGRADE_TIME,
+            age_grow: NO_UPGRADE_TIME,
+            into: None,
+            into_group: None,
         }
     }
 }

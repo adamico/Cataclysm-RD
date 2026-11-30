@@ -14,8 +14,9 @@
 //! into [`MonsterTypes`], and a Horde's from its [`MonsterGroup`], in
 //! [`MonsterGroups`]. Ported so far: a lone monster with nothing to chase,
 //! wandering where it stands; its effects taking hold and wearing off, and
-//! its regeneration; its death, outside an attack, at a turn's cleanup; and
-//! Hordes moving and answering loud sounds. Attitude reads as hostile until
+//! its regeneration; its death, outside an attack, at a turn's cleanup;
+//! Hordes moving and answering loud sounds; and monsters spawning into the
+//! Reality bubble and taken back out of it. Attitude reads as hostile until
 //! its rule is ported.
 
 mod content;
@@ -25,6 +26,7 @@ mod effect_type;
 mod effects;
 mod horde;
 mod horde_rules;
+mod loading;
 mod monster;
 mod monster_group;
 mod monster_type;
@@ -35,6 +37,7 @@ mod position;
 mod quirks;
 mod replay_unit;
 mod rules;
+mod spawning;
 mod store;
 
 pub use content::{

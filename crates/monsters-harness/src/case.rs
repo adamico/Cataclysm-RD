@@ -2,15 +2,19 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::Path;
 
+use dice::Dice;
 use monsters::ports::City;
-use monsters::{Effect, EffectId, MonsterTypeId, SubmapPosition, Tile, Turns};
+use monsters::{
+    Effect, EffectId, Monster, MonsterType, MonsterTypeId, SubmapPosition, Tile, Turns,
+};
 use serde_json::{Map, Value};
 
 pub(crate) const OVERMAP_SUBMAPS: i32 = 360;
 pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
+const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/4";
+pub const CASE_FORMAT: &str = "bn-monsters/5";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -83,6 +87,34 @@ pub struct Placed {
     pub settings: Option<LayoutSettings>,
 }
 
+impl Placed {
+    /// The monster as BN placed it, with `dice` (its `placed` unit):
+    /// `Monster::of_type`, or `Monster::of_type_with` and the layout's hit
+    /// points and effects when it sets any.
+    ///
+    /// # Panics
+    ///
+    /// When the layout sets its friendliness or moves, which Monsters can't
+    /// place a monster with yet.
+    pub fn monster(&self, monster_type: &MonsterType, dice: &mut dyn Dice) -> Monster {
+        let Some(settings) = &self.settings else {
+            return Monster::of_type(monster_type, self.tile, dice);
+        };
+        assert!(
+            settings.friendly.is_none() && settings.moves.is_none(),
+            "the layout sets a monster's friendliness or moves, which Monsters can't place \
+             with yet: {settings:?}"
+        );
+        Monster::of_type_with(
+            monster_type,
+            self.tile,
+            settings.hit_points,
+            &settings.effects,
+            dice,
+        )
+    }
+}
+
 /// A layout's own settings for one of its monsters (`layout` mark), set
 /// after placing it, in its `placed` unit.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -100,8 +132,11 @@ pub struct LayoutSettings {
 
 /// An Arbitrary order a unit walks (an `order` mark in a unit): over a
 /// monster's effects (`effects`, whose subject is the monster's tile as
-/// `(x,y,z)`), or over its type's regeneration modifiers
-/// (`regeneration_modifiers`, whose subject is the type's id).
+/// `(x,y,z)`), over its type's regeneration modifiers
+/// (`regeneration_modifiers`, whose subject is the type's id), over the
+/// monsters a submap loads (`loading`, subject `(x,y,z)`, the submap) or
+/// over the monsters taken back that may join a Horde (`joining`, subject
+/// `(x,y)`, the overmap); the last two order tiles `(x,y,z)`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecordedOrder {
     /// What it orders (`what`).
@@ -181,6 +216,17 @@ pub enum Event {
     Call(RecordedCall),
 }
 
+/// A Scripting hook BN ran in a unit (a `call` mark with a `hook`), and the monster
+/// it ran for: the unit's placed tile, or the tile of the monster the unit
+/// last brought in (its `spawned` mark).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct RecordedHook {
+    /// The hook's name (`on_monster_spawn`, `on_monster_loaded`, ...).
+    pub hook: String,
+    /// The monster's tile, when the unit names one.
+    pub monster: Option<Tile>,
+}
+
 /// One recorded replay unit.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordedUnit {
@@ -195,8 +241,14 @@ pub struct RecordedUnit {
     pub visit: u32,
     /// Its draws and calls.
     pub events: Vec<Event>,
-    /// The Arbitrary orders it walks, as BN recorded them.
+    /// The Arbitrary orders it walks, as BN recorded them: all but
+    /// species, which are the case's.
     pub orders: Vec<RecordedOrder>,
+    /// The monsters it brought into the Reality bubble (`spawned` marks),
+    /// in order: tile and type.
+    pub spawned: Vec<(Tile, MonsterTypeId)>,
+    /// The Scripting hooks BN ran in it, in order.
+    pub hooks: Vec<RecordedHook>,
 }
 
 /// A loud sound signalling the Hordes (`signal` marks): one per sound,
@@ -233,7 +285,43 @@ impl HordePass {
     }
 }
 
-/// A recorded Monsters case, `bn-monsters/4`.
+/// What the player's spawning sight covers of a submap BN spawned into
+/// (`spawn_sight` mark): recorded where BN checks it, off the bubble's
+/// edge and on the player's level.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpawnSight {
+    /// The turn.
+    pub turn: Turns,
+    /// The submap, absolute.
+    pub submap: SubmapPosition,
+    /// How far the player sees, in tiles.
+    pub range: i32,
+    /// Every tile of the submap the player sees within the range.
+    pub seen: Vec<Tile>,
+}
+
+/// One step of a recorded turn that Monsters' public interface is driven
+/// through, in BN's order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TurnStep {
+    /// The Hordes move (`move_hordes` mark), and with `WANDER_SPAWNS`
+    /// monsters taken back join them.
+    HordesMove(Turns),
+    /// A loud sound signals the Hordes.
+    Signal(RecordedSignal),
+    /// The Reality bubble loads a submap and something comes in (a
+    /// `spawn` unit).
+    Spawn(Turns, SubmapPosition),
+    /// A monster leaves the Reality bubble (`take_back` mark): its tile.
+    TakeBack(Turns, Tile),
+    /// The player moved and the Reality bubble shifted (`bubble` mark):
+    /// its new corners, the least first.
+    BubbleShift(Turns, (Tile, Tile)),
+    /// The monsters' turn (`monmove` mark).
+    MonsterTurn(Turns),
+}
+
+/// A recorded Monsters case, `bn-monsters/5`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -268,6 +356,17 @@ pub struct Case {
     pub cities: Vec<City>,
     /// The Hordes' moves and signals, in BN's order.
     pub horde_passes: Vec<HordePass>,
+    /// Every step of every turn, in BN's order.
+    pub steps: Vec<TurnStep>,
+    /// Whether each submap BN spawned into is uniform (`submap` marks).
+    pub uniform_submaps: HashMap<SubmapPosition, bool>,
+    /// Whether BN's map has a tile outdoors, where BN asked: every tile of
+    /// a submap BN spawned into (`submap` marks' `indoors`), and the tile
+    /// of each monster taken back that may join a Horde (`joining` orders).
+    pub outdoors: HashMap<Tile, bool>,
+    /// The player's spawning sight over each submap BN spawned into and
+    /// checked it on.
+    pub spawn_sights: Vec<SpawnSight>,
 }
 
 fn tile_of(value: &Value) -> Option<Tile> {
@@ -319,6 +418,20 @@ fn pair_of(value: &Value) -> Option<(i32, i32)> {
     Some((coordinate(0)?, coordinate(1)?))
 }
 
+fn submap_of(tile: Tile) -> SubmapPosition {
+    SubmapPosition {
+        x: tile.x,
+        y: tile.y,
+        z: tile.z,
+    }
+}
+
+fn tiles_of(value: Option<&Value>) -> Vec<Tile> {
+    value
+        .and_then(Value::as_array)
+        .map_or_default(|tiles| tiles.iter().filter_map(tile_of).collect())
+}
+
 fn horde_key(line: &Value, kind: &str) -> Option<String> {
     let turn = integer(line, "turn")?;
     let what = match kind {
@@ -336,8 +449,22 @@ fn horde_key(line: &Value, kind: &str) -> Option<String> {
 }
 
 fn unit_key(line: &Value) -> Option<String> {
+    if line.get("horde").and_then(Value::as_str) == Some("join") {
+        let (overmap_x, overmap_y) = pair_of(line.get("overmap")?)?;
+        return Some(format!(
+            "turn {} horde join overmap ({overmap_x},{overmap_y})",
+            integer(line, "turn")?
+        ));
+    }
     if let Some(kind) = line.get("horde").and_then(Value::as_str) {
         return horde_key(line, kind);
+    }
+    if line.get("spawn").and_then(Value::as_str) == Some("submap") {
+        return Some(format!(
+            "turn {} spawn submap {}",
+            integer(line, "turn")?,
+            tile_text(tile_of(line.get("submap")?)?)
+        ));
     }
     if let Some(at) = line.get("placed") {
         return Some(format!("placed tile {}", tile_text(tile_of(at)?)));
@@ -457,6 +584,14 @@ impl Reader {
         if let Some(number) = line.get("u").and_then(Value::as_u64) {
             self.unit_of.insert(number, index);
         }
+        if line.get("spawn").and_then(Value::as_str) == Some("submap")
+            && let (Some(turn), Some(submap)) =
+                (integer(line, "turn"), line.get("submap").and_then(tile_of))
+        {
+            self.case
+                .steps
+                .push(TurnStep::Spawn(turn, submap_of(submap)));
+        }
         self.case.units.push(RecordedUnit {
             key: unit_key(line),
             turn: integer(line, "turn"),
@@ -467,7 +602,14 @@ impl Reader {
                 .unwrap_or(0),
             events: Vec::new(),
             orders: Vec::new(),
+            spawned: Vec::new(),
+            hooks: Vec::new(),
         });
+        if let Some(placed) = line.get("placed").and_then(tile_of)
+            && let Some(unit) = self.case.units.last_mut()
+        {
+            unit.spawned.push((placed, MonsterTypeId::default()));
+        }
     }
 
     fn read_draw(&mut self, line: &Value) -> Result<(), CaseError> {
@@ -498,6 +640,12 @@ impl Reader {
         let Some(unit) = self.unit_of(line) else {
             return;
         };
+        if let Some(hook) = text(line, "hook")
+            && let Some(recorded) = self.case.units.get_mut(unit)
+        {
+            let monster = recorded.spawned.last().map(|(tile, _)| *tile);
+            recorded.hooks.push(RecordedHook { hook, monster });
+        }
         let call = RecordedCall {
             port: text(line, "port").unwrap_or_default(),
             function: text(line, "fn").unwrap_or_default(),
@@ -540,24 +688,49 @@ impl Reader {
             "furn_def" => self.case.furniture.push(definition(line)?),
             "area" => self.read_area(line),
             "tile" => self.read_tile(line),
-            "order" if line.get("what").and_then(Value::as_str) == Some("species") => {
-                let species = line
-                    .get("species")
-                    .and_then(Value::as_array)
-                    .map_or_default(|species| {
-                        species
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    });
-                self.case
-                    .species_orders
-                    .insert(text(line, "type").unwrap_or_default(), species);
+            "order" => self.read_order(line),
+            "spawned" => self.read_spawned(line),
+            "submap" => {
+                if let (Some(at), Some(uniform)) = (
+                    line.get("at").and_then(tile_of),
+                    line.get("uniform").and_then(Value::as_bool),
+                ) {
+                    self.case.uniform_submaps.insert(submap_of(at), uniform);
+                    for south in 0..SUBMAP_TILES {
+                        for east in 0..SUBMAP_TILES {
+                            let tile = Tile {
+                                x: at.x * SUBMAP_TILES + east,
+                                y: at.y * SUBMAP_TILES + south,
+                                z: at.z,
+                            };
+                            self.case.outdoors.insert(tile, true);
+                        }
+                    }
+                    for tile in tiles_of(line.get("indoors")) {
+                        self.case.outdoors.insert(tile, false);
+                    }
+                }
             }
-            "order" => self.read_unit_order(line),
+            "spawn_sight" => self.read_spawn_sight(line),
+            "take_back" => {
+                if let (Some(turn), Some(at)) = (self.turn(), line.get("at").and_then(tile_of)) {
+                    self.case.steps.push(TurnStep::TakeBack(turn, at));
+                }
+            }
+            "bubble" => {
+                let corners = tiles_of(line.get("corners"));
+                if let (Some(turn), [least, most]) = (integer(line, "turn"), corners.as_slice()) {
+                    self.case
+                        .steps
+                        .push(TurnStep::BubbleShift(turn, (*least, *most)));
+                }
+            }
+            "monmove" => {
+                if let Some(turn) = integer(line, "turn") {
+                    self.case.steps.push(TurnStep::MonsterTurn(turn));
+                }
+            }
             "layout" => self.read_layout(line)?,
-            "spawned" if line.get("turn").is_none() => self.read_spawned(line),
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {
                     self.case.recorded_turns.push(RecordedTurn {
@@ -578,6 +751,7 @@ impl Reader {
             "move_hordes" => {
                 if let Some(turn) = integer(line, "turn") {
                     self.case.horde_passes.push(HordePass::Move(turn));
+                    self.case.steps.push(TurnStep::HordesMove(turn));
                 }
             }
             "signal" => self.read_signal(line),
@@ -612,35 +786,6 @@ impl Reader {
                 avoidance: integer(line, "avoidance").unwrap_or(0),
             }),
         });
-    }
-
-    fn read_unit_order(&mut self, line: &Value) {
-        let what = text(line, "what").unwrap_or_default();
-        let subject = match what.as_str() {
-            "effects" => line.get("at").and_then(tile_of).map(tile_text),
-            "regeneration_modifiers" => text(line, "type"),
-            _ => None,
-        };
-        let (Some(subject), Some(unit)) = (subject, self.unit_of(line)) else {
-            return;
-        };
-        let order = line
-            .get("effects")
-            .and_then(Value::as_array)
-            .map_or_default(|effects| {
-                effects
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect()
-            });
-        if let Some(recorded) = self.case.units.get_mut(unit) {
-            recorded.orders.push(RecordedOrder {
-                what,
-                subject,
-                order,
-            });
-        }
     }
 
     fn read_city(&mut self, line: &Value) {
@@ -714,23 +859,136 @@ impl Reader {
         };
         if self.case.horde_passes.last() != Some(&HordePass::Signal(signal)) {
             self.case.horde_passes.push(HordePass::Signal(signal));
+            self.case.steps.push(TurnStep::Signal(signal));
+        }
+    }
+
+    fn turn(&self) -> Option<Turns> {
+        self.case
+            .recorded_turns
+            .last()
+            .map(|recorded| recorded.turn)
+    }
+
+    fn read_order(&mut self, line: &Value) {
+        let what = text(line, "what").unwrap_or_default();
+        if what == "species" {
+            let species = line
+                .get("species")
+                .and_then(Value::as_array)
+                .map_or_default(|species| {
+                    species
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                });
+            self.case
+                .species_orders
+                .insert(text(line, "type").unwrap_or_default(), species);
+            return;
+        }
+        if what == "effects" || what == "regeneration_modifiers" {
+            self.read_lifecycle_order(what, line);
+            return;
+        }
+        let subject = match what.as_str() {
+            "joining" => line
+                .get("overmap")
+                .and_then(pair_of)
+                .map(|(x, y)| format!("({x},{y})")),
+            "loading" => line.get("submap").and_then(tile_of).map(tile_text),
+            _ => None,
+        };
+        let monsters = line.get("monsters").and_then(Value::as_array);
+        for monster in monsters.into_iter().flatten() {
+            if let (Some(at), Some(outside)) = (
+                monster.get("at").and_then(tile_of),
+                monster.get("outside").and_then(Value::as_bool),
+            ) {
+                self.case.outdoors.insert(at, outside);
+            }
+        }
+        let tiles: Vec<String> = monsters.map_or_default(|monsters| {
+            monsters
+                .iter()
+                .filter_map(|monster| {
+                    tile_of(monster).or_else(|| monster.get("at").and_then(tile_of))
+                })
+                .map(tile_text)
+                .collect()
+        });
+        if let (Some(subject), Some(unit)) = (subject, self.unit_of(line))
+            && let Some(recorded) = self.case.units.get_mut(unit)
+        {
+            recorded.orders.push(RecordedOrder {
+                what,
+                subject,
+                order: tiles,
+            });
+        }
+    }
+
+    fn read_lifecycle_order(&mut self, what: String, line: &Value) {
+        let subject = if what == "effects" {
+            line.get("at").and_then(tile_of).map(tile_text)
+        } else {
+            text(line, "type")
+        };
+        let (Some(subject), Some(unit)) = (subject, self.unit_of(line)) else {
+            return;
+        };
+        let order = line
+            .get("effects")
+            .and_then(Value::as_array)
+            .map_or_default(|effects| {
+                effects
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            });
+        if let Some(recorded) = self.case.units.get_mut(unit) {
+            recorded.orders.push(RecordedOrder {
+                what,
+                subject,
+                order,
+            });
+        }
+    }
+
+    fn read_spawn_sight(&mut self, line: &Value) {
+        if let (Some(turn), Some(at)) = (self.turn(), line.get("at").and_then(tile_of)) {
+            self.case.spawn_sights.push(SpawnSight {
+                turn,
+                submap: submap_of(at),
+                range: integer(line, "range").unwrap_or(0),
+                seen: tiles_of(line.get("seen")),
+            });
         }
     }
 
     fn read_spawned(&mut self, line: &Value) {
-        let at = line.get("at").and_then(tile_of);
-        let monster_type = text(line, "type");
-        let placing = self
-            .unit_of(line)
-            .and_then(|unit| self.case.units.get(unit))
-            .is_some_and(|unit| unit.turn.is_none());
-        if let (true, Some(tile), Some(monster_type)) = (placing, at, monster_type) {
+        let (Some(tile), Some(monster_type)) =
+            (line.get("at").and_then(tile_of), text(line, "type"))
+        else {
+            return;
+        };
+        let Some(unit) = self.unit_of(line) else {
+            return;
+        };
+        let Some(recorded) = self.case.units.get_mut(unit) else {
+            return;
+        };
+        if recorded.turn.is_none() {
+            recorded.spawned.clear();
             self.case.placed.push(Placed {
                 tile,
-                monster_type: MonsterTypeId(monster_type),
+                monster_type: MonsterTypeId(monster_type.clone()),
                 settings: None,
             });
         }
+        recorded.spawned.push((tile, MonsterTypeId(monster_type)));
     }
 
     fn read_line(&mut self, line: &Value) -> Result<(), CaseError> {

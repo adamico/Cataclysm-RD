@@ -1,19 +1,20 @@
-use std::collections::BTreeMap;
-
 use dice::Dice;
 use thread_pool::ThreadPool;
 
 use crate::horde::Horde;
-use crate::horde_rules::{self, HordeStore, HordeWorld};
+use crate::horde_rules::{self, HordeStore, HordeWorld, TakenBack};
 use crate::monster::Monster;
 use crate::monster_group::MonsterGroups;
+use crate::monster_type::MonsterTypes;
 use crate::observables::{
     Death, EffectIntensity, HordeObservable, MonsterMessage, MonsterObservable, Observables, Sound,
 };
 use crate::phases::{self, TurnOutput};
 use crate::ports::{Neighbours, RealityBubble, Scripting, WorldGeneration};
 use crate::position::{SubmapPosition, Tile, Turns};
+use crate::quirks;
 use crate::rules;
+use crate::spawning::{self, MonsterStore, SpawnContent};
 
 /// **Monsters**: every monster in the Reality bubble, in **Arrival order**,
 /// the monsters taken back out of it, and every **Horde**, by overmap position.
@@ -23,20 +24,32 @@ use crate::rules;
 #[derive(Clone, Debug, Default)]
 pub struct Monsters {
     in_bubble: Vec<Monster>,
-    taken_back: BTreeMap<SubmapPosition, Vec<Monster>>,
+    taken_back: TakenBack,
     hordes: HordeStore,
+    rejoining: bool,
     deaths: Vec<Death>,
     messages: Vec<MonsterMessage>,
     sounds: Vec<Sound>,
 }
 
 impl Monsters {
-    /// A monster enters the Reality bubble, last in Arrival order.
-    pub fn arrive(&mut self, monster: Monster) {
+    /// Monsters with BN's `WANDER_SPAWNS` world option on: as the Hordes
+    /// move, zombies taken back out of the Reality bubble join them.
+    #[must_use]
+    pub fn rejoining_hordes(mut self) -> Self {
+        self.rejoining = true;
+        self
+    }
+
+    /// A monster is placed in the Reality bubble, last in Arrival order,
+    /// and Scripting's spawn hooks run for it.
+    pub fn arrive(&mut self, monster: Monster, scripting: &mut dyn Scripting) {
+        scripting.monster_spawned(monster.tile);
         self.in_bubble.push(monster);
     }
 
-    /// World generation hands over a new Horde.
+    /// World generation hands over a new Horde, or a group that is not one;
+    /// it comes after the groups already at its position.
     pub fn add_horde(&mut self, horde: Horde) {
         self.hordes.entry(horde.position).or_default().push(horde);
     }
@@ -81,55 +94,112 @@ impl Monsters {
     /// Horde, or anywhere close. It then steps a submap toward its target
     /// when a roll on its interest and its group's average speed passes,
     /// less often on a forest or a river. A Horde whose roll passes comes
-    /// last at its position, after the whole overmap has moved. A Horde that
-    /// has spawned all its monsters is gone after the move.
+    /// last at its position, after the whole overmap has moved. Groups that
+    /// are not Hordes, and nemesis Hordes, stay. A Horde that has spawned
+    /// all its monsters is gone after the move.
+    ///
+    /// With [`Monsters::rejoining_hordes`], after each overmap's Hordes move,
+    /// the zombies taken back out of the Reality bubble on its ground level,
+    /// in an Arbitrary order, join the largest zombie Horde holding monsters
+    /// at their submap, or start one there, if they will: each monster is
+    /// drawn, once, how much it is drawn to Hordes (always, large ones,
+    /// outdoors, large ones outdoors, or never), outdoors as the Reality
+    /// bubble answers for its tile. That is one replay unit per overmap.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "moving the Hordes reaches World generation, the Reality bubble and Scripting, as BN's does"
+    )]
     pub fn move_hordes(
         &mut self,
         turn: Turns,
         player: SubmapPosition,
         groups: &MonsterGroups,
         world_generation: &dyn WorldGeneration,
+        reality_bubble: &dyn RealityBubble,
         scripting: &mut dyn Scripting,
         dice: &mut dyn Dice,
     ) {
         let mut world = HordeWorld {
             groups,
             world_generation,
+            reality_bubble,
             scripting,
+            rejoining: self.rejoining,
         };
-        horde_rules::move_hordes(&mut self.hordes, turn, player, &mut world, dice);
-    }
-
-    /// The Reality bubble loads `submap`: monsters taken back out of it, and
-    /// Hordes standing on it, come in, onto tiles no creature stands on and
-    /// the player doesn't see.
-    pub fn spawn_into_submap(
-        &mut self,
-        submap: SubmapPosition,
-        neighbours: &mut Neighbours<'_>,
-        dice: &mut dyn Dice,
-    ) {
-        rules::spawn_into_submap(
-            &mut self.in_bubble,
-            &mut self.taken_back,
+        horde_rules::move_hordes(
             &mut self.hordes,
-            submap,
-            neighbours,
+            &mut self.taken_back,
+            turn,
+            player,
+            &mut world,
             dice,
         );
     }
 
-    /// The monster on `tile` leaves the Reality bubble, and Monsters keeps it
-    /// by its submap. False when no monster stands there.
+    /// The Reality bubble loads `submap` on `turn`, as BN spawns into a
+    /// submap: one replay unit, when anything comes in.
+    ///
+    /// First the monsters taken back out of it come back, in an Arbitrary
+    /// order, each onto its own tile if no creature stands there and it
+    /// would step there; one that can't is lost.
+    ///
+    /// Then each group standing there that holds monsters, in order, spawns
+    /// onto the submap's free tiles: no creature on them, passable with a
+    /// floor and outdoors (a uniform submap is checked by its north-west
+    /// tile alone, and fails whole), out of the player's spawning sight
+    /// (unless the submap is on the edge of the Reality bubble or on
+    /// another level than the player's), and, for a Horde, with no vehicle
+    /// the player owns. With no free tile, a group that is not a Horde is
+    /// emptied, and a Horde waits. Otherwise the group's population is
+    /// drawn from its monster group, entry by frequency, valid by the time
+    /// since the cataclysm, each costing its entry's share of the
+    /// population; the monsters come after those that joined it. Each
+    /// tries up to ten free tiles, drawn and used up, to find one it would
+    /// step onto; a Horde's monster wanders toward a tile drawn near the
+    /// Horde's target, as long as it is far and the Horde keen. Then the
+    /// group is empty, and lingers until the Hordes next move.
+    ///
+    /// Every monster that comes in catches up on the time it was away (a
+    /// new one, since the cataclysm): its upgrade time is drawn, its
+    /// special attacks cool down, it tries to reproduce (drawing the
+    /// litter, though the newborns are not placed yet), its anger calms,
+    /// it regenerates, and it starts with no moves. Then Scripting's
+    /// loading hooks run for it.
+    pub fn spawn_into_submap(
+        &mut self,
+        turn: Turns,
+        submap: SubmapPosition,
+        types: &MonsterTypes,
+        groups: &MonsterGroups,
+        neighbours: &mut Neighbours<'_>,
+        dice: &mut dyn Dice,
+    ) {
+        let mut bubble = MonsterStore {
+            in_bubble: &mut self.in_bubble,
+            taken_back: &mut self.taken_back,
+            hordes: &mut self.hordes,
+        };
+        let content = SpawnContent { types, groups };
+        spawning::spawn_into_submap(&mut bubble, turn, submap, &content, neighbours, dice);
+    }
+
+    /// The monster on `tile` leaves the Reality bubble, and Monsters keeps
+    /// it by its submap, last there, until the submap loads again or it
+    /// joins a Horde. False when no living monster stands there.
+    ///
+    /// The monster kept is BN's copy, which forgets when it was last
+    /// updated: when it comes back, it catches up on the time since the
+    /// cataclysm, not since it left.
     pub fn take_back(&mut self, tile: Tile) -> bool {
         let Some(index) = self
             .in_bubble
             .iter()
-            .position(|monster| monster.tile == tile)
+            .position(|monster| monster.tile == tile && !monster.is_dead())
         else {
             return false;
         };
-        let monster = self.in_bubble.remove(index);
+        let mut monster = self.in_bubble.remove(index);
+        quirks::copy_forgets_last_update(&mut monster);
         self.taken_back
             .entry(tile.submap())
             .or_default()

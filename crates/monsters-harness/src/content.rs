@@ -38,6 +38,36 @@ pub const RECORDED_HORDE_CONTENT: [&str; 15] = [
     "json/monsters/zed_survivor.json",
 ];
 
+/// The Content files of the cases where monsters spawn into the Reality
+/// bubble: the Horde groups and their types, as [`RECORDED_HORDE_CONTENT`],
+/// with the special attacks whose starting cooldowns each new monster draws,
+/// the effects a layout gives its monsters, the cows' group, and the types
+/// the layouts take back (a feral human, an
+/// immobile and a stationary zombie, a vortex).
+pub const RECORDED_SPAWN_CONTENT: [&str; 21] = [
+    "json/species.json",
+    "json/monster_attacks.json",
+    "json/effects.json",
+    "json/monstergroups/mammal.json",
+    "json/monstergroups/zombies.json",
+    "json/monsters/feral_humans.json",
+    "json/monsters/mammal.json",
+    "json/monsters/zed-animal.json",
+    "json/monsters/zed-classic.json",
+    "json/monsters/zed-winged.json",
+    "json/monsters/zed_acid.json",
+    "json/monsters/zed_children.json",
+    "json/monsters/zed_command.json",
+    "json/monsters/zed_electric.json",
+    "json/monsters/zed_medical.json",
+    "json/monsters/zed_misc.json",
+    "json/monsters/zed_skeletal.json",
+    "json/monsters/zed_soldiers.json",
+    "json/monsters/zed_survivor.json",
+    "json/monsters/zed_fusion.json",
+    "json/monsters/nether.json",
+];
+
 /// BN's Content directory (`data/` of the Baseline): `$RD_CONTENT_DIR`,
 /// else `~/.cache/cataclysm-rd/bn/data`. `None` when it holds no species.
 pub fn content_dir() -> Option<PathBuf> {

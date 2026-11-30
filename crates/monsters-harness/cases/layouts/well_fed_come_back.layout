@@ -1,0 +1,15 @@
+# Hurt monsters far west of the player, one of them well fed. The player
+# walks six submaps east at turn 3602 and back at 3606, so BN takes them
+# back and they come back at the spawn pass after the Hordes move at turn
+# 3750, each catching up on the time since the cataclysm. A well fed
+# monster heals twice as fast while away: two feral humans (flesh that
+# doesn't revive), one well fed, and a zombie (it revives), each on its own
+# submap. (A well fed zombie matures faster too, and its upgrade comes due:
+# `well_fed_zombie_comes_back`.)
+ter all t_dirt
+monster -60 0 mon_zombie hp=20
+monster -60 -30 mon_feral_maid_broom hp=20
+monster -60 60 mon_feral_maid_broom hp=20 effect=well_fed:80000:1
+player 3602 72 0
+player 3606 0 0
+turns 155

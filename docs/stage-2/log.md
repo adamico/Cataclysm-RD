@@ -147,3 +147,23 @@ The person made four decisions, all on [#41](https://github.com/adamico/Cataclys
 | harness              |              |                  |                  | merging into the integration branch and re-running the checks                                                                      |
 
 The relay ran from 18:04 CET on 2026-11-29 to about 07:20 CET on 2026-11-30, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here.
+
+## #44 Spawn into the Reality bubble and take monsters back
+
+Result: as a submap loads, Monsters spawns into it the monsters taken back out of it earlier, in the order the Baseline loads them, and every group standing on it, through the Baseline's spawn filter (a uniform submap judged by one tile; free, passable tiles with a floor, outdoors and out of the player's spawning sight; no player-owned vehicle for a Horde), checking the terrain of the map it spawns into. A monster coming in catches up on the time it was away: its upgrade time, cooldowns, a try to reproduce, calming down and regenerating, then Scripting's loaded hooks. A monster that leaves the bubble is taken back, and with `WANDER_SPAWNS` monsters outside it join Hordes in the recorded joining order. Groups that are not Hordes are stored and take an index. Placing a monster calls Scripting's spawn hooks, and replay checks every hook call. Each submap's spawn is a replay unit, `turn T spawn submap (x,y,z)`, and joining is `turn T horde join overmap (x,y)`. The recorder's map was 35 submaps wide instead of the bubble's 11, which is why a Horde's monsters landed outside the bubble's area; it is fixed, and the recorder also builds the map's caches before the first spawn and sets a layout's clock before the ground. It writes `bn-monsters/5`, the union of #41's and #44's formats, with a `player` directive that moves the player through the Baseline's own map update, and `group` and `uniform`. Every case is re-recorded. `horde_moves` seeds 2 and 3 and `horde_signal` seed 3 replay, with eight new layouts. The in-diff gate passes with 160 known gaps. A Horde's monsters wandering toward its target waits on #39's sight.
+
+The person made four decisions, all on [#44](https://github.com/adamico/Cataclysm-RD/issues/44):
+
+1. The catch-up on coming back into the Reality bubble is a rule, not an Approximation: ADR 0007's Approximations keep only the level-of-detail tiers, the action budget and the activity-skip window.
+2. `CopyForgetsLastUpdate` is a Quirk: a monster coming back catches up on all the time since the cataclysm.
+3. The gate's survivors no recordable case kills become known gaps (upgrades and reproduction behind named stubs, anger and wander targets not observable, group replacement and evolving no Baseline Content reaches, equivalent mutants), after two translator findings were fixed; only true duplicates were removed.
+4. A third translator round for the reviewer's two small fixes.
+
+| kind of work         | human hours  | agent wall clock | tokens (harness) | what                                                                                                                                 |
+| -------------------- | ------------ | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Monsters translation | four answers | about 48 min     |                  | translator, five sessions: spawning, loading and taking back, two findings, the merge of #41's context side, coverage, review fixes  |
+| Monsters harness     | 0            | about 2 h 17 min |                  | test-writer, two sessions: the recorder's fixes and formats 4 and 5, the merge's harness side, re-recording, eight layouts, the gate |
+| review               | 0            | about 8 min      |                  | reviewer, two sessions: changes, then approve                                                                                        |
+| conducting           | 0            |                  |                  | briefs, ADR 0007 twice, the merge, notes and this entry                                                                              |
+
+The relay ran from 21:26 CET on 2026-11-29 to about 08:45 CET on 2026-11-30, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here.

@@ -27,7 +27,9 @@ crate monsters
   mod horde (private)
     struct Horde
       fn heading_for
+      fn joined_by
       fn new
+      fn standing
       fn with_behaviour
   mod monster (private)
     enum Attitude
@@ -99,6 +101,7 @@ crate monsters
       fn hear_sound
       fn move_hordes
       fn observables
+      fn rejoining_hordes
       fn signal_hordes
       fn spawn_into_submap
       fn take_back

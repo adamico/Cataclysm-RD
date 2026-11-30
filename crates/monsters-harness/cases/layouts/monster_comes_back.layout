@@ -1,0 +1,31 @@
+# Monsters far west of the player, on the bubble's west edge and further in.
+# The player walks six submaps east at turn 3602, so the bubble leaves them
+# behind and BN takes them back at the end of the monsters' turn; at turn
+# 3606 the player walks back. BN's shift spawns only into the submaps that
+# were in the bubble before it, so they come back at the next spawn into
+# every submap, after the Hordes move at turn 3750: two zombies on one
+# submap (the loading order), a zombie walled in, and a feral human (flesh
+# that doesn't revive, so it regenerates slower), each catching up on the
+# time since the cataclysm. Then the player walks away again at turn 3760
+# and back at 3770, onto the walled-in zombie's tile: at turn 3900 the
+# others come back a second time (their upgrade time already drawn), and
+# that zombie, its tile taken, is lost.
+ter all t_dirt
+ter -31 -1 t_wall
+ter -31 0 t_wall
+ter -31 1 t_wall
+ter -30 -1 t_wall
+ter -30 1 t_wall
+ter -29 -1 t_wall
+ter -29 0 t_wall
+ter -29 1 t_wall
+monster -60 0 mon_zombie
+monster -57 3 mon_zombie
+monster -40 -10 mon_zombie
+monster -30 0 mon_zombie
+monster -50 20 mon_feral_maid_broom
+player 3602 72 0
+player 3606 0 0
+player 3760 72 0
+player 3770 -30 0
+turns 305

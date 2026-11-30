@@ -35,6 +35,8 @@ const FLIES: &str = "FLIES";
 const FACTION_MEMORY: &str = "FACTION_MEMORY";
 const DIGS: &str = "DIGS";
 const LOUDMOVES: &str = "LOUDMOVES";
+const GRABBED: &str = "grabbed";
+const STATIONARY: &str = "STATIONARY";
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Plan {
@@ -329,6 +331,9 @@ fn stumble_candidates(tile: Tile, reality_bubble: &dyn RealityBubble) -> Vec<Til
                 y: tile.y + offset_y,
                 z: tile.z,
             };
+            if !reality_bubble.is_inside(destination) {
+                continue;
+            }
             if reality_bubble.has_flag(destination, MapFlag::RampDown) {
                 destination.z -= 1;
             } else if reality_bubble.has_flag(destination, MapFlag::RampUp) {
@@ -351,10 +356,12 @@ fn is_occupied(tile: Tile, surroundings: &Surroundings<'_>) -> bool {
     surroundings.occupied.contains(&tile)
 }
 
-fn can_move_to(monster: &Monster, to: Tile, neighbours: &Neighbours<'_>) -> bool {
+pub(crate) fn can_move_to(monster: &Monster, to: Tile, neighbours: &Neighbours<'_>) -> bool {
     to == monster.tile
-        || (can_reach(monster, to, neighbours.reality_bubble)
-            && chooses_to_step(monster, monster.tile, to, neighbours))
+        || (!monster.has_effect(GRABBED)
+            && can_reach(monster, to, neighbours.reality_bubble)
+            && chooses_to_step(monster, monster.tile, to, neighbours)
+            && !monster.has_flag(STATIONARY))
 }
 
 fn can_reach(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) -> bool {
@@ -476,18 +483,6 @@ pub(crate) fn sight_range(_monster: &Monster, _vision: Vision, _light: f32) -> i
     0
 }
 
-#[expect(
-    dead_code,
-    reason = "BN's spawn filter: a uniform submap checked by one tile, tiles free, passable, with a floor, outdoors, out of the player's spawning sight, and no player-owned vehicle for a Horde; ported in month 2"
-)]
-pub(crate) fn free_spawn_tiles(
-    _in_bubble: &[Monster],
-    _submap: SubmapPosition,
-    _neighbours: &Neighbours<'_>,
-) -> Vec<Tile> {
-    Vec::new()
-}
-
 pub(crate) fn creature_on_trap(
     _monster: &mut Monster,
     _may_avoid: bool,
@@ -497,16 +492,6 @@ pub(crate) fn creature_on_trap(
 }
 
 pub(crate) fn hear_sound(_monsters: &mut [Monster], _sound: &Sound, _dice: &mut dyn Dice) {}
-
-pub(crate) fn spawn_into_submap(
-    _in_bubble: &mut Vec<Monster>,
-    _taken_back: &mut BTreeMap<SubmapPosition, Vec<Monster>>,
-    _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
-    _submap: SubmapPosition,
-    _neighbours: &mut Neighbours<'_>,
-    _dice: &mut dyn Dice,
-) {
-}
 
 pub(crate) fn daily_step(
     _in_bubble: &mut Vec<Monster>,

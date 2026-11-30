@@ -1,0 +1,11 @@
+# A hurt, well fed zombie far west of the player. The player walks six
+# submaps east at turn 3602 and back at 3606, so BN takes it back and it
+# comes back at the spawn pass after the Hordes move at turn 3750. Well fed,
+# it matures faster: while it catches up on the time since the cataclysm
+# its upgrade comes due in some seeds (`GetRandomMonsterFromGroup`, from
+# `monster::try_upgrade`), and it heals twice as fast.
+ter all t_dirt
+monster -60 30 mon_zombie hp=20 effect=well_fed:80000:1
+player 3602 72 0
+player 3606 0 0
+turns 155

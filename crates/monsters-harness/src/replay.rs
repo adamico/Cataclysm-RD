@@ -149,7 +149,8 @@ pub fn foreign_call(call: &RecordedCall, unit: &str) -> ForeignCall {
 ///   without the dice are stepped over, if BN drew nothing inside them.
 /// - [`Dice::arbitrary_order`] serves a monster type's `species` from the
 ///   case's `order` marks, and the orders a unit walks (a monster's
-///   `effects`, its type's `regeneration_modifiers`) from the open unit's,
+///   `effects`, its type's `regeneration_modifiers`, a submap's `loading`,
+///   an overmap's `joining`) from the open unit's,
 ///   each once, whatever its place among the unit's draws. BN's order must be
 ///   a permutation of Rust's own; an order the unit didn't walk is a
 ///   mismatch.
