@@ -63,6 +63,25 @@ pub(crate) fn spawn_into_submap(
     bubble.spawn_points.remove(&submap);
 }
 
+fn load_into(
+    bubble: &mut MonsterStore<'_>,
+    monster: &mut Monster,
+    turn: Turns,
+    neighbours: &mut Neighbours<'_>,
+    dice: &mut dyn Dice,
+) {
+    loading::load(
+        monster,
+        turn,
+        neighbours.scripting,
+        &mut Nursery {
+            spawn_points: bubble.spawn_points,
+            items: neighbours.items,
+        },
+        dice,
+    );
+}
+
 fn place_spawn_point(
     bubble: &mut MonsterStore<'_>,
     point: &SpawnPoint,
@@ -90,16 +109,7 @@ fn place_spawn_point(
             continue;
         };
         baby.spawn_at(tile);
-        loading::load(
-            &mut baby,
-            turn,
-            neighbours.scripting,
-            &mut Nursery {
-                spawn_points: bubble.spawn_points,
-                items: neighbours.items,
-            },
-            dice,
-        );
+        load_into(bubble, &mut baby, turn, neighbours, dice);
         neighbours.scripting.monster_spawned(tile);
         if point.pet {
             make_pet(&mut baby, dice);
@@ -119,10 +129,13 @@ fn random_point_near(
     let (west, east) = (centre.x - reach, centre.x + reach);
     let (north, south) = (centre.y - reach, centre.y + reach);
     for _ in 0..PLACING_TRIES {
+        let x = origin.x + dice.rng(west - origin.x, east - origin.x);
+        let y = origin.y + dice.rng(north - origin.y, south - origin.y);
+        let level_of_a_flat_box = dice.rng(centre.z, centre.z);
         let tile = Tile {
-            x: origin.x + dice.rng(west - origin.x, east - origin.x),
-            y: origin.y + dice.rng(north - origin.y, south - origin.y),
-            z: dice.rng(centre.z, centre.z),
+            x,
+            y,
+            z: level_of_a_flat_box,
         };
         if free(tile) {
             return Some(tile);
@@ -168,16 +181,7 @@ fn load_taken_back(
         {
             continue;
         }
-        loading::load(
-            &mut monster,
-            turn,
-            neighbours.scripting,
-            &mut Nursery {
-                spawn_points: bubble.spawn_points,
-                items: neighbours.items,
-            },
-            dice,
-        );
+        load_into(bubble, &mut monster, turn, neighbours, dice);
         bubble.in_bubble.push(monster);
     }
 }
@@ -215,16 +219,7 @@ fn spawn_group(
                 head_near_target(&mut member, group, tile, dice);
             }
             member.tile = tile;
-            loading::load(
-                &mut member,
-                turn,
-                neighbours.scripting,
-                &mut Nursery {
-                    spawn_points: bubble.spawn_points,
-                    items: neighbours.items,
-                },
-                dice,
-            );
+            load_into(bubble, &mut member, turn, neighbours, dice);
             bubble.in_bubble.push(member);
             break;
         }

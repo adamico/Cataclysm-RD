@@ -55,6 +55,10 @@ impl RealityBubble for StubRealityBubble {
         true
     }
 
+    fn north_west(&self) -> Tile {
+        Tile::default()
+    }
+
     fn has_flag(&self, _tile: Tile, _flag: MapFlag) -> bool {
         false
     }

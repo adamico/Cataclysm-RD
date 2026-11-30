@@ -115,11 +115,8 @@ pub trait RealityBubble {
     /// The Reality bubble's north-west tile, where BN's map counts its own
     /// coordinates from: a spawn point's newborn that can't have its own
     /// tile draws a tile near it in those coordinates. Only `x` and `y`
-    /// count. The default is the origin, for a bubble whose own coordinates
-    /// are the absolute ones.
-    fn north_west(&self) -> Tile {
-        Tile::default()
-    }
+    /// count.
+    fn north_west(&self) -> Tile;
     /// Whether the terrain or furniture on the tile has `flag`.
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
     /// What it costs to step onto `tile`, in moves, as BN's map counts it:
@@ -231,18 +228,16 @@ pub trait Items {
     /// clutch, dated `laid_on`, the turn they were due, and marked to hatch
     /// friendly when `friendly`, for a pet's. Making the stack and placing
     /// it, spilling over to nearby tiles when the tile can't hold it, are
-    /// Items rules, so the call takes the dice. Unless an Adapter says
-    /// otherwise, no egg is laid.
+    /// Items rules, so the call takes the dice.
     fn lay_eggs(
         &mut self,
-        _tile: Tile,
-        _egg: &ItemTypeId,
-        _count: i32,
-        _laid_on: Turns,
-        _friendly: bool,
-        _dice: &mut dyn Dice,
-    ) {
-    }
+        tile: Tile,
+        egg: &ItemTypeId,
+        count: i32,
+        laid_on: Turns,
+        friendly: bool,
+        dice: &mut dyn Dice,
+    );
 }
 
 /// The scent on a tile: how strong it is, and what kind.

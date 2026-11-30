@@ -162,12 +162,12 @@ pub trait Items {
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
     fn lay_eggs(
         &mut self,
-        _tile: Tile,
-        _egg: &ItemTypeId,
-        _count: i32,
-        _laid_on: Turns,
-        _friendly: bool,
-        _dice: &mut dyn Dice,
+        tile: Tile,
+        egg: &ItemTypeId,
+        count: i32,
+        laid_on: Turns,
+        friendly: bool,
+        dice: &mut dyn Dice,
     );
 }
 
