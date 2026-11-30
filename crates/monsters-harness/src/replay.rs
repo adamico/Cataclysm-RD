@@ -11,13 +11,14 @@ const RECENT_DRAWS_KEPT: usize = 4;
 const SPECIES: &str = "species";
 const NO_TRAP: &str = "tr_null";
 
-const ANSWERED_WITH_THE_DICE: [&str; 11] = [
+const ANSWERED_WITH_THE_DICE: [&str; 12] = [
     "map::creature_in_field",
     "map::emit_field",
     "map::bash",
     "map::creature_on_trap",
     "item::make_corpse",
     "item_group::items_from",
+    "map::add_item_or_charges",
     "Creature::deal_melee_attack",
     "Creature::deal_damage",
     "projectile_attack",
@@ -29,8 +30,8 @@ const SPECIALS_ANSWERED_WITH_THE_DICE: [&str; 3] = ["mattack::", "mdeath::", "md
 /// Whether Monsters' Ports answer BN's recorded `call` through
 /// [`Dice::foreign`]: the calls of the Port methods that take the dice
 /// (the fields acting on a monster and emitting, bashing and springing a
-/// trap, a corpse and item groups, Combat's attacks and Harm, routes, and
-/// the hand-written specials). Calls it doesn't (reads such as the scent
+/// trap, a corpse, item groups and a clutch of eggs, Combat's attacks and
+/// Harm, routes, and the hand-written specials). Calls it doesn't (reads such as the scent
 /// on a tile, the scripting hooks, the attitude between factions) are
 /// answered without the dice, and a replay steps over them. So is a
 /// sprung trap on a tile with no trap: BN calls it on every step and it

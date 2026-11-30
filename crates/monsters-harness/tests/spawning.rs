@@ -1,7 +1,8 @@
 //! Replay tests of monsters entering and leaving the Reality bubble (ADR
 //! 0004, ADR 0007, #44): each replays every seed of a recorded layout in
 //! `cases/recorded` through Monsters' public interface, step by step as BN
-//! made them in each turn (`Case::steps`): the Hordes moving, and with
+//! made them in each recorded turn (`Case::steps`): on a day start the
+//! groups' daily step (#45); the Hordes moving, and with
 //! `WANDER_SPAWNS` monsters taken back joining them; a loud sound
 //! signalling them; a submap loading (`Monsters::spawn_into_submap`, for
 //! each recorded spawn unit); a monster leaving the bubble
@@ -55,6 +56,10 @@ mod replay {
         /// they stand where they were placed until taken back. The Hordes'
         /// Observables are compared.
         Left,
+        /// Every unit, as `Monsters`, and every Observable but the
+        /// attitudes: the layout's monsters aren't hostile, and Monsters'
+        /// attitude is a constant `Attitude::Hostile` until #39 ports it.
+        MonstersButAttitudes,
     }
 
     fn without_monster_turns(case: &Case) -> Case {
@@ -166,6 +171,16 @@ mod replay {
                     rust, snapshots[number],
                     "Observables differ after turn {number} (left: Rust, right: BN)"
                 );
+            } else if turns == Turns::MonstersButAttitudes {
+                let mut rust = rust;
+                let mut bn = snapshots[number].clone();
+                for monster in rust.monsters.iter_mut().chain(bn.monsters.iter_mut()) {
+                    monster.attitude.clear();
+                }
+                assert_eq!(
+                    rust, bn,
+                    "Observables differ after turn {number} (left: Rust, right: BN)"
+                );
             } else {
                 assert_eq!(
                     hordes_of(&rust),
@@ -177,7 +192,7 @@ mod replay {
         neighbours.begin_turn(case.start_turn);
         check(&monsters, &mut neighbours, 0);
         for number in 1..=usize::try_from(case.turns).unwrap() {
-            let turn = case.start_turn + i32::try_from(number).unwrap() - 1;
+            let turn = case.recorded_turns[number - 1].turn;
             neighbours.begin_turn(turn);
             let player = case
                 .player_at(turn)
@@ -186,6 +201,7 @@ mod replay {
             let mut loads = std::collections::HashMap::<String, usize>::new();
             for step in &case.steps {
                 match *step {
+                    TurnStep::DailyStep(at) if at == turn => monsters.daily_step(player),
                     TurnStep::HordesMove(at) if at == turn => monsters.move_hordes(
                         turn,
                         player,
@@ -278,7 +294,7 @@ mod replay {
             .replace(".case.jsonl", ".dump.jsonl");
         let snapshots = Snapshot::load_all(Path::new(&dump)).unwrap();
         let case = match turns {
-            Turns::Monsters => case,
+            Turns::Monsters | Turns::MonstersButAttitudes => case,
             Turns::Left => without_monster_turns(&case),
         };
         (case, snapshots)
@@ -430,6 +446,63 @@ mod replay {
     #[test]
     fn a_group_entry_is_drawn_once_it_starts() {
         replay_seeds("cows_after_two_weeks", &EVERY_SEED, Turns::Left);
+    }
+
+    /// Cows, hens and a duck, walled in, breeding on a day start. On the
+    /// first they only set their baby timers and draw whether they are
+    /// female (`one_in(2)`, monster.cpp:701). 1470 days on, on the next day
+    /// start, a female breeds for every interval due since (an animal's
+    /// interval scaled by the season length), at a falling chance
+    /// (`one_in(1)`, `one_in(3)`, ...), and only in her mating seasons: a
+    /// cow's second due day is in winter, a duck breeds in spring. A well
+    /// fed one may have one more young (`x_in_y(30, 100)`), and the
+    /// litter's size is drawn (`rng(1, n)`). A hen or a duck lays each
+    /// clutch on her tile through Items, dated the day it was due.
+    #[test]
+    fn monsters_breed_on_a_day_start() {
+        replay_seeds(
+            "breeding_on_a_day_start",
+            &EVERY_SEED,
+            Turns::MonstersButAttitudes,
+        );
+    }
+
+    /// The cows of `breeding_on_a_day_start`: a cow's calves wait as spawn
+    /// points on her submap until the next spawn into it, 150 turns later.
+    /// Each draws its cooldowns, then goes on her tile if free, else on a
+    /// tile drawn near it (BN's `random_point`, map.cpp:8005), catches up,
+    /// and is spawned.
+    #[test]
+    #[ignore = "Rust's random_point draws absolute tiles (rng(2133,2139)); BN's draws the map's own (rng(33,39), map_selector.cpp:42): every seed, turn 132624150"]
+    fn newborns_come_in_at_the_next_spawn() {
+        replay_seeds("newborns_come_in", &EVERY_SEED, Turns::MonstersButAttitudes);
+    }
+
+    /// Hens and a duck taken back once their baby timers are set come back
+    /// 1470 days later and catch up on their breeding while away, in their
+    /// spawn unit: each clutch through Items, on her tile, dated the day it
+    /// was due.
+    #[test]
+    fn eggs_are_laid_while_away() {
+        replay_seeds(
+            "eggs_laid_while_away",
+            &EVERY_SEED,
+            Turns::MonstersButAttitudes,
+        );
+    }
+
+    /// Cows taken back once their baby timers are set come back 1470 days
+    /// later and catch up on their breeding while away: each cow's calves
+    /// come in in the same spawn unit right after her, on tiles drawn near
+    /// hers, which she stands on.
+    #[test]
+    #[ignore = "Rust's random_point draws absolute tiles; BN's draws the map's own (map_selector.cpp:42): turn 132624150"]
+    fn calves_are_born_while_away() {
+        replay_seeds(
+            "calves_born_while_away",
+            &EVERY_SEED,
+            Turns::MonstersButAttitudes,
+        );
     }
 
     #[test]

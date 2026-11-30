@@ -12,6 +12,7 @@ struct HordeDirective {
     interest: Option<i32>,
     target: Option<(i32, i32)>,
     standing: bool,
+    dying: bool,
 }
 
 fn number<T: std::str::FromStr>(token: Option<&str>, line: &str) -> Result<T, CaseError> {
@@ -38,8 +39,13 @@ fn directive(line: &str) -> Result<HordeDirective, CaseError> {
         interest: None,
         target: None,
         standing: line.split_whitespace().next() == Some("group"),
+        dying: false,
     };
     for option in tokens {
+        if option == "dying" {
+            horde.dying = true;
+            continue;
+        }
         let (name, value) = option
             .split_once('=')
             .ok_or_else(|| CaseError(format!("expected name=value, got {option}: {line}")))?;
@@ -66,10 +72,11 @@ fn directive(line: &str) -> Result<HordeDirective, CaseError> {
 /// The Hordes `case`'s layout (`cases/layouts/<layout>`) puts on the
 /// overmap before the first turn, and the groups that are not Hordes
 /// (`group` directives, `Horde::standing`), in its order, which is BN's
-/// insertion order. They stand as the recorder makes them: at the layout's submap
-/// from the player's, with the layout's behaviour (none when it gives
-/// none), heading for the layout's target from the player's submap (their
-/// own submap when it gives none), with the layout's interest (0 when it
+/// insertion order, dying out where it says `dying` (`Horde::dying`).
+/// They stand as the recorder makes them: at the layout's submap from the
+/// player's, with the layout's behaviour (none when it gives none), heading
+/// for the layout's target from the player's submap (their own submap when
+/// it gives none), with the layout's interest (0 when it
 /// gives none, as a new `mongroup` has). The case itself records no
 /// Horde's interest or target.
 ///
@@ -110,6 +117,9 @@ pub fn layout_hordes(case: &Case) -> Result<Vec<Horde>, CaseError> {
         }
         if read.standing {
             horde = horde.standing();
+        }
+        if read.dying {
+            horde = horde.dying();
         }
         hordes.push(horde);
     }

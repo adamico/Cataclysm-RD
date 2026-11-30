@@ -41,6 +41,7 @@
 #include "dispersion.h"
 #include "effect.h"
 #include "filesystem.h"
+#include "flag.h"
 #include "game.h"
 #include "init.h"
 #include "item.h"
@@ -382,6 +383,8 @@ struct layout {
         std::vector<std::string> members;
         // A `group` directive: a group that is not a Horde (it never moves).
         bool standing = false;
+        // `dying`: the group dies out (BN sets it on a queen's death).
+        bool dying = false;
     };
     std::vector<horde> hordes;
     // `player <turn> <x> <y>`: the player stands on layout tile (x, y) from
@@ -392,6 +395,9 @@ struct layout {
         int y;
     };
     std::vector<move> moves;
+    // `clock_jump <turn> <to>`: after that turn, the clock jumps to turn
+    // <to>, which is the next turn recorded.
+    std::map<int, int> clock_jumps;
     // `uniform <dx> <dy> <ter_id>`: the submap (from the player's) is all
     // that terrain, and uniform.
     std::vector<cell> uniforms;
@@ -503,6 +509,10 @@ layout read_layout( const std::string &path )
             ss >> h.dx >> h.dy >> h.group >> h.population;
             std::string token;
             while( ss >> token ) {
+                if( token == "dying" ) {
+                    h.dying = true;
+                    continue;
+                }
                 const auto [k, v] = key_value( token );
                 if( k == "behaviour" ) {
                     h.behaviour = v;
@@ -533,6 +543,14 @@ layout read_layout( const std::string &path )
             layout::move mv;
             ss >> mv.turn >> mv.x >> mv.y;
             L.moves.push_back( mv );
+        } else if( kw == "clock_jump" ) {
+            int turn = 0;
+            int to = 0;
+            ss >> turn >> to;
+            if( to <= turn + 1 ) {
+                throw std::runtime_error( "a clock_jump must go forward" );
+            }
+            L.clock_jumps[turn] = to;
         } else if( kw == "uniform" ) {
             layout::cell c;
             ss >> c.x >> c.y >> c.id;
@@ -575,10 +593,8 @@ enum class turn_phase { outside, before, lifecycle, plan, act };
 
 struct turn_state {
     turn_phase phase = turn_phase::outside;
-    // Identities for the turn: a monster's tile when the snapshot is taken,
-    // and a monster born in lifecycle's spawn tile.
+    // Identities for the turn: a monster's tile when the snapshot is taken.
     std::unordered_map<const monster *, tripoint_abs_ms> snapshot;
-    std::unordered_map<const monster *, tripoint_abs_ms> born;
     const monster *lifecycle_current = nullptr;
     std::unordered_map<const monster *, int> iterations;
     std::map<std::string, int> deaths_at;
@@ -602,10 +618,6 @@ std::string identity( const monster &m )
     const auto snap = T.snapshot.find( &m );
     if( snap != T.snapshot.end() ) {
         return "\"monster\":" + xyz( snap->second );
-    }
-    const auto newborn = T.born.find( &m );
-    if( newborn != T.born.end() ) {
-        return "\"born\":" + xyz( newborn->second );
     }
     return "\"monster\":" + xyz( m.abs_pos() );
 }
@@ -1123,6 +1135,7 @@ void lay_out( const layout &L )
         const tripoint_abs_sm at = origin_sm + tripoint( h.dx, h.dy, 0 );
         mongroup mg( mongroup_id( h.group ), at, 1, h.population );
         mg.horde = !h.standing;
+        mg.dying = h.dying;
         mg.horde_behaviour = h.behaviour;
         if( h.interest ) {
             mg.interest = *h.interest;
@@ -1348,7 +1361,6 @@ void one_turn( const layout &L, bool record )
 
     T.phase = turn_phase::before;
     T.snapshot.clear();
-    T.born.clear();
     T.lifecycle_current = nullptr;
     T.iterations.clear();
     T.deaths_at.clear();
@@ -1407,7 +1419,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/5" );
+                                  "bn-monsters/6" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
@@ -1421,11 +1433,17 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                 write_characters();
                 note_species_of_live_monsters();
             }
+            const int now = turn_now();
             one_turn( L, record );
             if( record ) {
                 draw_recorder::mark( "end_turn", "\"n\":" + std::to_string( t ) );
             }
             write_observables( t );
+            // A clock jump: the next turn recorded is the jump's.
+            const auto jump = L.clock_jumps.find( now );
+            if( jump != L.clock_jumps.end() ) {
+                calendar::turn = calendar::turn_zero + time_duration::from_turns( jump->second );
+            }
         }
         if( record ) {
             draw_recorder::end();
@@ -1701,7 +1719,6 @@ extern "C" bool __wrap__ZN16Creature_tracker3addERKSt12__shared_ptrI7monsterLN9_
         ++T.added;
         if( T.phase == turn_phase::lifecycle ) {
             ++T.added_in_lifecycle;
-            T.born[critter.get()] = critter->abs_pos();
         }
         event( "spawned", "\"at\":" + xyz( critter->abs_pos() ) + ",\"type\":" + quote( critter->type->id.str() ) );
     }
@@ -1843,8 +1860,9 @@ extern "C" bool __wrap__ZN7monster15will_join_hordeEi( monster *self, int size )
 // map::spawn_monsters_submap starts by loading the monsters taken back out
 // of the submap (overmapbuffer::spawn_monster, called across object files,
 // unlike the submap's own function): one spawn unit per submap, opened here
-// when anything comes in, monsters taken back or a group holding monsters,
-// as Rust's `Monsters::spawn_into_submap` begins it. In it: the submap's
+// when anything comes in: monsters taken back, a group holding monsters, or
+// the submap's spawn points (a litter, #45), as Rust's `Monsters::spawn_into_submap`
+// begins it. In it: the submap's
 // `submap` mark (whether it is uniform), the `loading` order of the
 // monsters taken back, and, where BN checks the player's sight (not on the
 // bubble's edge, on the player's level), the `spawn_sight` mark: the range
@@ -1865,8 +1883,10 @@ extern "C" void __wrap__ZN13overmapbuffer13spawn_monsterERKN6coords11coord_point
         for( auto it = bucket.first; it != bucket.second; ++it ) {
             loading += std::string( loading.empty() ? "" : "," ) + xyz( it->second.abs_pos() );
         }
-        if( !loading.empty() || !self->groups_at( p ).empty() ) {
-            map &m = get_map();
+        map &m = get_map();
+        const submap *spawning = m.get_mapbuffer().lookup_submap_in_memory( p );
+        const bool spawn_points = spawning != nullptr && !spawning->spawns.empty();
+        if( !loading.empty() || !self->groups_at( p ).empty() || spawn_points ) {
             draw_recorder::enter_unit( turn_key() + ",\"spawn\":\"submap\",\"submap\":" + xyz( p ) );
             const submap *current = m.get_mapbuffer().lookup_submap_in_memory( p );
             const point_abs_sm sub = m.get_abs_sub();
@@ -2068,6 +2088,43 @@ extern "C" void __wrap__ZN3map10emit_fieldERKN6coords11coord_pointI8tripointLNS0
 }
 
 // -- Ports: Items -------------------------------------------------------------------
+
+// Whether any frame of the call (inlined ones included) is in `function`.
+bool called_within( void *ret_addr, const char *function_prefix )
+{
+    for( const frame &f : where->frames( rel( ret_addr ) ) ) {
+        if( f.function.rfind( function_prefix, 0 ) == 0 ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A clutch of eggs (monster::reproduce): Items' call. Only that caller's:
+// drops and mapgen add items through it too, and are not this Port's call.
+extern "C" detached_ptr<item>
+__real__ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEO12detached_ptrI4itemEb(
+    map *, const tripoint_bub_ms &, detached_ptr<item> &&, bool );
+extern "C" detached_ptr<item>
+__wrap__ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEO12detached_ptrI4itemEb(
+    map *self, const tripoint_bub_ms &pos, detached_ptr<item> &&obj, bool overflow )
+{
+    const bool clutch = recording() && obj && called_within( RA, "monster::reproduce" );
+    if( clutch ) {
+        foreign_call( "Items", "map::add_item_or_charges", "\"at\":" + xyz( pos ) + ",\"item\":" +
+                      quote( obj->typeId().str() ) + ",\"charges\":" + std::to_string( obj->charges ) +
+                      ",\"birthday\":" + std::to_string( to_turns<int>( obj->birthday() - calendar::turn_zero ) ) +
+                      ",\"friendly\":" + b( obj->has_flag( flag_SPAWN_FRIENDLY ) ) + ",\"overflow\":" + b( overflow ),
+                      RA );
+    }
+    detached_ptr<item> r =
+        __real__ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEO12detached_ptrI4itemEb(
+            self, pos, std::move( obj ), overflow );
+    if( clutch ) {
+        foreign_ret( "Items", "map::add_item_or_charges", "\"left\":" + b( static_cast<bool>( r ) ) );
+    }
+    return r;
+}
 
 extern "C" detached_ptr<item> __real__ZN4item11make_corpseERK9string_idI5mtypeE10time_pointRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi(
     const mtype_id &, time_point, const std::string &, int );
