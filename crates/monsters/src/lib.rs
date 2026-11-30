@@ -18,9 +18,10 @@
 //! it and fights it in melee through Combat, and one that hears the turn's
 //! sounds and wanders toward the loudest, or away from it; its judgement of
 //! the ground it steps on (doors, bashing with its group, climbing,
-//! swimming and flying, sharp and rough tiles, traps it avoids or springs,
-//! drowning) and its struggle free of grabs, snares, webs and traps; its effects
-//! taking hold and wearing off, and its regeneration; its death at a turn's
+//! swimming and flying, sharp and rough tiles, fire, lava, pits, dangerous
+//! fields and sunlight, traps it avoids or springs, drowning) and its
+//! struggle free of grabs, snares, webs and traps; its effects taking hold
+//! and wearing off, its regeneration, and its burning in sunlight; its death at a turn's
 //! cleanup, or in a fight; Hordes moving and answering loud sounds;
 //! monsters spawning into the Reality bubble and taken back out of it; and
 //! the daily step: monsters breeding, their newborns coming in at the next
@@ -65,9 +66,9 @@ mod store;
 mod traps;
 
 pub use content::{
-    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
-    ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId, ScentTypeId, SpecialAttackId,
-    TerrainId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, FieldTypeId,
+    HordeBehaviourId, ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId, ScentTypeId,
+    SpecialAttackId, TerrainId,
 };
 pub use creature::{CharacterId, Creature};
 pub use horde::Horde;

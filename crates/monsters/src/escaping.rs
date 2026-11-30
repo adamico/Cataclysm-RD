@@ -38,7 +38,7 @@ const GRAB_SLIPS_ONE_IN: i32 = 4;
 
 enum Grabber {
     Monster(usize),
-    Character,
+    Character(CharacterId),
 }
 
 fn strength(monster: &Monster) -> i32 {
@@ -134,7 +134,7 @@ fn grabber_at(
         neighbours
             .characters
             .has_effect(id, &grabbing)
-            .then_some(Grabber::Character)
+            .then_some(Grabber::Character(id))
     };
     match scene.occupant_at(monsters, tile)? {
         Occupant::Monster(other) => monsters
@@ -168,7 +168,7 @@ fn breaks_the_grab(
     monsters: &mut [Monster],
     index: usize,
     scene: &Scene<'_>,
-    neighbours: &Neighbours<'_>,
+    neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) -> bool {
     let grabber = adjacent_grabber(monsters, index, scene, neighbours);
@@ -185,10 +185,16 @@ fn breaks_the_grab(
         return false;
     }
     me.remove_effect(GRABBED);
-    if let Grabber::Monster(other) = grabber
-        && let Some(other) = monsters.get_mut(other)
-    {
-        other.remove_effect(GRABBING);
+    match grabber {
+        Grabber::Monster(other) => {
+            if let Some(other) = monsters.get_mut(other) {
+                other.remove_effect(GRABBING);
+            }
+        }
+        Grabber::Character(character) => {
+            let grabbing = EffectId(GRABBING.to_owned());
+            neighbours.combat.remove_effect(character, &grabbing, dice);
+        }
     }
     true
 }

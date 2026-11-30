@@ -1,13 +1,14 @@
 //! Combat stub: an **Adapter** for Monsters' Combat **Port**, where **Harm**
 //! crosses between Monsters and Combat.
 //!
-//! [`StubCombat`] **records every attack, every hit and every Harm, doing
+//! [`StubCombat`] **records every attack, every hit, every Harm and every
+//! effect taken off a character, doing
 //! nothing else**, and makes no draws. Every hit roll is 0, so every melee
 //! attack misses, and Harm takes no hit points off.
 
 use dice::Dice;
 use monsters::ports::{Armour, Combat, Harm, HarmOutcome};
-use monsters::{CharacterId, Creature, ItemTypeId, Tile};
+use monsters::{CharacterId, Creature, EffectId, ItemTypeId, Tile};
 
 const MISSED: i32 = -1;
 
@@ -77,6 +78,13 @@ pub enum CombatCall {
         /// The Harm.
         harm: Harm,
     },
+    /// An effect taken off a character.
+    RemoveEffect {
+        /// The character.
+        target: CharacterId,
+        /// The effect.
+        effect: EffectId,
+    },
 }
 
 /// Combat, faked: attacks miss, Harm takes nothing off, every call is recorded.
@@ -141,6 +149,13 @@ impl Combat for StubCombat {
             harm: harm.clone(),
         });
         0
+    }
+
+    fn remove_effect(&mut self, target: CharacterId, effect: &EffectId, _dice: &mut dyn Dice) {
+        self.calls.push(CombatCall::RemoveEffect {
+            target,
+            effect: effect.clone(),
+        });
     }
 
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, _dice: &mut dyn Dice) {

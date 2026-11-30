@@ -232,7 +232,7 @@ impl Monster {
         }
     }
 
-    fn process_trigger(&mut self, trigger: &str, amount: i32) {
+    pub(crate) fn process_trigger(&mut self, trigger: &str, amount: i32) {
         let triggers = &self.facts.triggers;
         if triggers.anger.contains(trigger) {
             self.anger += amount;

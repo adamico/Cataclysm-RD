@@ -71,6 +71,7 @@ fn suffer(
     let Some(me) = monsters.get_mut(index) else {
         return;
     };
+    me.moves -= outcome.moves_lost;
     for effect in &outcome.effects {
         me.add_effect(&effect.effect, effect.duration, effect.intensity, dice);
     }

@@ -1,15 +1,18 @@
 //! A monster held where it stands struggling free as it acts: breaking out
 //! of a bear trap, which leaves the trap on its tile through Items, only
-//! when it is strong enough, and a grabbed monster let go when nothing
-//! grabbing stands next to it. Through Monsters' public interface, every
+//! when it is strong enough, a grabbed monster let go when nothing
+//! grabbing stands next to it, and a monster breaking a character's grab,
+//! which Combat takes off the character. Through Monsters' public interface, every
 //! Port stubbed.
 
 use dice::Dice;
-use monsters::ports::Neighbours;
-use monsters::{Effect, EffectId, ItemTypeId, Monster, MonsterTypeId, MonsterTypes, Monsters};
+use monsters::ports::{Characters, Neighbours};
+use monsters::{
+    CharacterId, Effect, EffectId, ItemTypeId, Monster, MonsterTypeId, MonsterTypes, Monsters,
+};
 use monsters::{Tile, Turns};
 use monsters_characters_stub::StubCharacters;
-use monsters_combat_stub::StubCombat;
+use monsters_combat_stub::{CombatCall, StubCombat};
 use monsters_fields_stub::StubFields;
 use monsters_items_stub::{ItemsCall, StubItems};
 use monsters_light_stub::StubLight;
@@ -38,10 +41,10 @@ const CONTENT: &str = r#"[
 #[cfg(test)]
 mod helpers {
     use super::{
-        CONTENT, Dice, Effect, EffectId, ItemsCall, LONG, Monster, MonsterTypeId, MonsterTypes,
-        Monsters, Neighbours, SingleThread, StubCharacters, StubCombat, StubFields, StubItems,
-        StubLight, StubNpcSociety, StubPathfinding, StubPerception, StubRealityBubble,
-        StubScripting, StubSpecials, TILE, TURN, TURNS,
+        CONTENT, Characters, CombatCall, Dice, Effect, EffectId, ItemsCall, LONG, Monster,
+        MonsterTypeId, MonsterTypes, Monsters, Neighbours, SingleThread, StubCharacters,
+        StubCombat, StubFields, StubItems, StubLight, StubNpcSociety, StubPathfinding,
+        StubPerception, StubRealityBubble, StubScripting, StubSpecials, TILE, TURN, TURNS,
     };
 
     /// Dice under which every chance to break free comes up, and nothing
@@ -74,6 +77,16 @@ mod helpers {
     /// Items. An effect removed in a turn shows until the next turn's
     /// lifecycle, so the second turn shows what the first did.
     pub(super) fn one_turn(name: &str, effect: &str) -> (Vec<String>, Vec<ItemsCall>) {
+        let (shown, items, _) = turns_beside(name, effect, &StubCharacters::default());
+        (shown, items)
+    }
+
+    /// As [`one_turn`], beside `characters`: also every call into Combat.
+    pub(super) fn turns_beside(
+        name: &str,
+        effect: &str,
+        characters: &dyn Characters,
+    ) -> (Vec<String>, Vec<ItemsCall>, Vec<CombatCall>) {
         let types = MonsterTypes::load_json(&[CONTENT]).unwrap();
         let monster_type = types.get(&MonsterTypeId(name.to_owned())).unwrap();
         let held = Effect {
@@ -96,7 +109,7 @@ mod helpers {
         let mut pathfinding = StubPathfinding::default();
         let mut neighbours = Neighbours {
             reality_bubble: &mut reality_bubble,
-            characters: &StubCharacters::default(),
+            characters,
             items: &mut items,
             perception: &StubPerception,
             light: &StubLight,
@@ -116,11 +129,36 @@ mod helpers {
             .iter()
             .flat_map(|monster| monster.effects.iter().map(|shown| shown.effect.0.clone()))
             .collect();
-        (shown, items.calls)
+        (shown, items.calls, combat.calls)
+    }
+
+    /// The player, grabbing, on `tile`.
+    pub(super) struct GrabbingPlayer {
+        pub(super) tile: super::Tile,
+    }
+
+    impl Characters for GrabbingPlayer {
+        fn player(&self) -> super::CharacterId {
+            super::PLAYER
+        }
+        fn characters(&self) -> Vec<(super::CharacterId, super::Tile)> {
+            vec![(super::PLAYER, self.tile)]
+        }
+        fn power_rating(&self, _character: super::CharacterId) -> f32 {
+            0.0
+        }
+        fn player_sees_for_spawning(&self, _tile: super::Tile) -> bool {
+            false
+        }
+        fn has_effect(&self, character: super::CharacterId, effect: &EffectId) -> bool {
+            character == super::PLAYER && effect.0 == "grabbing"
+        }
     }
 }
 
-use helpers::one_turn;
+use helpers::{GrabbingPlayer, one_turn, turns_beside};
+
+const PLAYER: CharacterId = CharacterId(7);
 
 #[test]
 fn a_strong_monster_breaks_free_of_a_bear_trap_and_leaves_the_trap_on_its_tile() {
@@ -149,4 +187,22 @@ fn a_grabbed_monster_with_nothing_grabbing_it_next_to_it_is_let_go() {
     let (shown, _) = one_turn("weak", "grabbed");
 
     assert!(shown.is_empty(), "still shows {shown:?}");
+}
+
+#[test]
+fn a_monster_breaking_a_characters_grab_has_combat_take_the_grab_off_the_character() {
+    let beside = Tile {
+        x: TILE.x + 1,
+        ..TILE
+    };
+    let (shown, _, combat) = turns_beside("weak", "grabbed", &GrabbingPlayer { tile: beside });
+
+    assert!(shown.is_empty(), "still shows {shown:?}");
+    assert!(
+        combat.contains(&CombatCall::RemoveEffect {
+            target: PLAYER,
+            effect: EffectId("grabbing".to_owned()),
+        }),
+        "Combat got {combat:?}"
+    );
 }

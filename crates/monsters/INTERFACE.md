@@ -13,6 +13,7 @@ crate monsters
     struct EffectId
     struct EmitId
     struct FactionId
+    struct FieldTypeId
     struct HordeBehaviourId
     struct ItemGroupId
     struct ItemTypeId
@@ -66,6 +67,8 @@ crate monsters
     trait Combat
     struct Corpse
     enum CorpseMark
+    struct DangerousField
+    enum FieldDanger
     struct FieldOutcome
     trait Fields
     trait HandWrittenSpecials
@@ -83,6 +86,7 @@ crate monsters
     trait RealityBubble
     struct Scent
     trait Scripting
+    struct TileDangers
     struct TrapFacts
     struct TrapOutcome
     trait WorldGeneration
@@ -150,6 +154,8 @@ pub trait RealityBubble {
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32);
+    fn dangers(&self, _tile: Tile) -> TileDangers;
+    fn is_in_sunlight(&self, _tile: Tile) -> bool;
 }
 
 pub trait Characters {
@@ -208,6 +214,12 @@ pub trait Combat {
         _effect: &EffectId,
         _duration: Turns,
         _body_part: Option<&str>,
+        _dice: &mut dyn Dice,
+    );
+    fn remove_effect(
+        &mut self,
+        _target: CharacterId,
+        _effect: &EffectId,
         _dice: &mut dyn Dice,
     );
     fn harm(

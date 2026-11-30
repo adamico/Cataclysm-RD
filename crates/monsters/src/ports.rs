@@ -37,8 +37,9 @@
 use dice::Dice;
 
 use crate::content::{
-    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
-    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId, TerrainId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, FieldTypeId,
+    HordeBehaviourId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId,
+    TerrainId,
 };
 use crate::creature::{CharacterId, Creature};
 use crate::monster::{Attitude, Effect};
@@ -106,6 +107,52 @@ pub struct TrapOutcome {
     pub held: bool,
     /// The tile it moves the monster to, if it moves it.
     pub moved_to: Option<Tile>,
+    /// The moves it costs the monster, such as stumbling over a cot or
+    /// stepping on a spiked board: 0 when it costs none.
+    pub moves_lost: i32,
+}
+
+/// A way a field harms what stands in it, which some monsters are immune to.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum FieldDanger {
+    /// A fume, harmless to what does not breathe.
+    Fume,
+    /// Acid.
+    Acid,
+    /// Fire.
+    Fire,
+    /// Electricity.
+    Electricity,
+}
+
+/// A field on a tile that harms some of what stands in it, as BN's field
+/// type describes it. Whether it harms a given monster is Monsters' rule,
+/// from these facts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DangerousField {
+    /// The kind of field.
+    pub field_type: FieldTypeId,
+    /// How it harms, as many ways as its type has.
+    pub dangers: Vec<FieldDanger>,
+    /// The monster types it never harms.
+    pub harmless_to: Vec<MonsterTypeId>,
+}
+
+/// What on a tile may harm a monster that steps there, as the map answers
+/// for it. Whether a monster steps there, or is frightened by it, is
+/// Monsters' rule.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TileDangers {
+    /// Whether its terrain is lava.
+    pub lava: bool,
+    /// Whether its terrain is an open pit, spiked, glass-lined or plain.
+    pub open_pit: bool,
+    /// The intensity of the fire burning on it: 0 when none is.
+    pub fire_intensity: i32,
+    /// Whether electricity is on it.
+    pub electricity: bool,
+    /// The fields on it that harm some of what stands in them.
+    pub dangerous_fields: Vec<DangerousField>,
 }
 
 /// The loaded local world around the player, as BN's map answers for its
@@ -179,6 +226,18 @@ pub trait RealityBubble {
     /// no sound reaches anyone: `(0, 0)`.
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32) {
         (0, 0)
+    }
+    /// What on `tile` may harm a monster that steps there: lava, an open
+    /// pit, fire and its intensity, electricity, and dangerous fields.
+    /// Unless an Adapter says otherwise, nothing: [`TileDangers::default`].
+    fn dangers(&self, _tile: Tile) -> TileDangers {
+        TileDangers::default()
+    }
+    /// Whether the sun shines on `tile` now, from the weather and the time
+    /// of day, outdoors. Unless an Adapter says otherwise, it does not:
+    /// `false`.
+    fn is_in_sunlight(&self, _tile: Tile) -> bool {
+        false
     }
 }
 
@@ -386,6 +445,12 @@ pub trait Combat {
         _dice: &mut dyn Dice,
     ) {
     }
+    /// The character `target` loses `effect` on every body part
+    /// (`Creature::remove_effect`), such as the grab a monster breaks free
+    /// of. When to take one off is Monsters' rule; writes to a character's
+    /// effects go through Combat, reads through [`Characters::has_effect`].
+    /// Unless an Adapter says otherwise, it does nothing.
+    fn remove_effect(&mut self, _target: CharacterId, _effect: &EffectId, _dice: &mut dyn Dice) {}
     /// `harm` from a special attack of the monster on `attacker` lands on
     /// `target` (`Creature::deal_damage`): on the body part `body_parts`
     /// names first, which Monsters picked by weight from the attack's parts,

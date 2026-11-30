@@ -7,7 +7,7 @@ use crate::content::EffectId;
 use crate::monster::{Attitude, Monster};
 use crate::monster_type::{MonsterType, Size};
 use crate::observables::{Death, Sound};
-use crate::ports::{MapFlag, Neighbours, RealityBubble};
+use crate::ports::{DangerousField, FieldDanger, MapFlag, Neighbours, RealityBubble};
 use crate::position::Tile;
 use crate::scene::Scene;
 use crate::traps::creature_on_trap;
@@ -44,9 +44,20 @@ const DIGS: &str = "DIGS";
 const SEES: &str = "SEES";
 const LOUD_MOVES: &str = "LOUDMOVES";
 const STATIONARY: &str = "STATIONARY";
+const AVOIDS_FIRE: &str = "PATH_AVOID_FIRE";
 const AVOIDS_FALLING: &str = "PATH_AVOID_FALL";
+const DIES_IN_SUNLIGHT: &str = "SUNDEATH";
 const AVOIDS_SIMPLE_DANGER: &str = "PATH_AVOID_DANGER_1";
 const AVOIDS_COMPLEX_DANGER: &str = "PATH_AVOID_DANGER_2";
+const ACID_PROOF: &str = "ACIDPROOF";
+const FIRE_PROOF: &str = "FIREPROOF";
+const ELECTRIC: &str = "ELECTRIC";
+const FUNGUS: &str = "FUNGUS";
+const INSECT: &str = "INSECT";
+const SPIDER: &str = "SPIDER";
+const FUNGAL_HAZE: &str = "fd_fungal_haze";
+const FUNGICIDAL_GAS: &str = "fd_fungicidal_gas";
+const INSECTICIDAL_GAS: &str = "fd_insecticidal_gas";
 const GRABBED: &str = "grabbed";
 const NO_SIGHT: &str = "no_sight";
 const BOULDERING: &str = "bouldering";
@@ -124,20 +135,33 @@ fn can_reach(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) ->
     }
 }
 
+#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum DangerSense {
+    None,
+    Simple,
+    Complex,
+}
+
 struct Avoidance {
+    fire: bool,
     falling: bool,
-    simple_danger: bool,
-    complex_danger: bool,
+    danger: DangerSense,
 }
 
 impl Avoidance {
     fn of(monster: &Monster) -> Self {
-        let complex_danger = monster.has_flag(AVOIDS_COMPLEX_DANGER);
-        let simple_danger = complex_danger || monster.has_flag(AVOIDS_SIMPLE_DANGER);
+        let danger = if monster.has_flag(AVOIDS_COMPLEX_DANGER) {
+            DangerSense::Complex
+        } else if monster.has_flag(AVOIDS_SIMPLE_DANGER) {
+            DangerSense::Simple
+        } else {
+            DangerSense::None
+        };
+        let simple = danger >= DangerSense::Simple;
         Self {
-            falling: simple_danger || monster.has_flag(AVOIDS_FALLING),
-            simple_danger,
-            complex_danger,
+            fire: simple || monster.has_flag(AVOIDS_FIRE),
+            falling: simple || monster.has_flag(AVOIDS_FALLING),
+            danger,
         }
     }
 }
@@ -171,25 +195,75 @@ fn can_stand_on(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble)
     {
         return false;
     }
+    if monster.has_flag(DIES_IN_SUNLIGHT) && reality_bubble.is_in_sunlight(to) {
+        return false;
+    }
     !(monster.facts.size > Size::Medium && reality_bubble.has_flag(to, MapFlag::SmallPassage))
 }
 
 fn avoids_danger_on(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) -> bool {
     let avoidance = Avoidance::of(monster);
-    if avoidance.falling && !reality_bubble.has_floor(to) && !flies(monster) {
+    if !(avoidance.fire || avoidance.falling) {
+        return false;
+    }
+    let dangers = reality_bubble.dangers(to);
+    if avoidance.fire && dangers.lava {
         return true;
     }
-    if avoidance.simple_danger
+    if avoidance.falling {
+        if !reality_bubble.has_floor(to) && !flies(monster) {
+            return true;
+        }
+        if !(monster.facts.size == Size::Tiny || can_climb(monster)) && dangers.open_pit {
+            return true;
+        }
+    }
+    if avoidance.danger >= DangerSense::Simple
         && attitude(monster, Toward::Player) != Attitude::Hostile
         && reality_bubble.has_flag(to, MapFlag::Sharp)
         && !(monster.facts.size == Size::Tiny || flies(monster))
     {
         return true;
     }
-    avoidance.complex_danger
-        && monster.has_flag(SEES)
-        && reality_bubble.trap(to).is_some_and(|trap| !trap.benign)
-        && reality_bubble.has_floor(to)
+    if avoidance.danger == DangerSense::Complex {
+        if dangers
+            .dangerous_fields
+            .iter()
+            .any(|field| !is_immune_to(monster, field))
+        {
+            return true;
+        }
+        if monster.has_flag(SEES)
+            && reality_bubble.trap(to).is_some_and(|trap| !trap.benign)
+            && reality_bubble.has_floor(to)
+        {
+            return true;
+        }
+    }
+    (avoidance.fire && dangers.fire_intensity > 0)
+        || (avoidance.danger >= DangerSense::Simple && dangers.electricity)
+}
+
+fn is_immune_to(monster: &Monster, field: &DangerousField) -> bool {
+    let species = |name: &str| monster.facts.in_species(name);
+    match field.field_type.0.as_str() {
+        FUNGAL_HAZE => return monster.has_flag(NO_BREATHE) || species(FUNGUS),
+        FUNGICIDAL_GAS => return !species(FUNGUS),
+        INSECTICIDAL_GAS => return !species(INSECT) && !species(SPIDER),
+        _ => {}
+    }
+    let has = |hazard: FieldDanger| field.dangers.contains(&hazard);
+    if has(FieldDanger::Fume) {
+        monster.has_flag(NO_BREATHE)
+    } else if has(FieldDanger::Acid) {
+        monster.has_flag(ACID_PROOF) || flies(monster)
+    } else if has(FieldDanger::Fire) {
+        monster.has_flag(FIRE_PROOF)
+    } else if has(FieldDanger::Electricity) {
+        monster.has_flag(ELECTRIC)
+    } else {
+        field.harmless_to.contains(&monster.kind)
+    }
 }
 
 pub(crate) fn chooses_to_step(

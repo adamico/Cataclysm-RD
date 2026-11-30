@@ -208,7 +208,7 @@ fn act_once(
             .resize(output.sounds.len(), monster.facts.faction.clone());
     }
     if let Some(monster) = monsters.get_mut(index) {
-        process_triggers(monster, dice);
+        process_triggers(monster, &*neighbours.reality_bubble, dice);
         fields_act_on(monster, neighbours, dice);
     }
 }

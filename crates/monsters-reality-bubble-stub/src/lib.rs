@@ -8,10 +8,12 @@
 //! - every tile is inside the Reality bubble, outdoors, with a floor, no
 //!   flags, no vehicle and no trap, and every submap is uniform;
 //! - every step costs 100 moves and is a valid move, and nothing can be climbed;
-//! - no door can be opened and nothing can be bashed.
+//! - no door can be opened and nothing can be bashed;
+//! - only the tiles in [`StubRealityBubble::sunlit`] are in sunlight, and
+//!   only those in [`StubRealityBubble::dangers`] hold any danger.
 
 use dice::Dice;
-use monsters::ports::{MapFlag, RealityBubble, TrapFacts, TrapOutcome};
+use monsters::ports::{MapFlag, RealityBubble, TileDangers, TrapFacts, TrapOutcome};
 use monsters::{MonsterTypeId, SubmapPosition, Tile};
 
 /// What it costs to step onto any tile, in moves.
@@ -48,6 +50,10 @@ pub enum RealityBubbleCall {
 pub struct StubRealityBubble {
     /// Every call that would have changed the world, in order.
     pub calls: Vec<RealityBubbleCall>,
+    /// The tiles in sunlight.
+    pub sunlit: Vec<Tile>,
+    /// The tiles holding a danger, and what it is.
+    pub dangers: Vec<(Tile, TileDangers)>,
 }
 
 impl RealityBubble for StubRealityBubble {
@@ -152,5 +158,16 @@ impl RealityBubble for StubRealityBubble {
             monster_type: monster_type.clone(),
         });
         TrapOutcome::default()
+    }
+
+    fn dangers(&self, tile: Tile) -> TileDangers {
+        self.dangers
+            .iter()
+            .find_map(|(at, dangers)| (*at == tile).then(|| dangers.clone()))
+            .unwrap_or_default()
+    }
+
+    fn is_in_sunlight(&self, tile: Tile) -> bool {
+        self.sunlit.contains(&tile)
     }
 }
