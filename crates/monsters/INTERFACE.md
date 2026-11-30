@@ -178,14 +178,6 @@ pub trait Combat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> HarmOutcome;
-    fn melee_hit(
-        &mut self,
-        attacker: Tile,
-        target: Creature,
-        hit_spread: i32,
-        harm: &Harm,
-        dice: &mut dyn Dice,
-    ) -> i32;
     fn add_effect(
         &mut self,
         _target: CharacterId,
@@ -271,12 +263,6 @@ pub trait HandWrittenSpecials {
         monster: Tile,
         moves: &mut i32,
         effects: &mut Vec<Effect>,
-        dice: &mut dyn Dice,
-    ) -> bool;
-    fn special_attack(
-        &mut self,
-        attack: &SpecialAttackId,
-        monster: Tile,
         dice: &mut dyn Dice,
     ) -> bool;
     fn death_effect(

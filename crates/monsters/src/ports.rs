@@ -342,19 +342,6 @@ pub trait Combat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> HarmOutcome;
-    /// The hit points alone of [`Combat::melee_hit_outcome`]. Monsters never
-    /// asks this: it goes once no Adapter implements it.
-    fn melee_hit(
-        &mut self,
-        attacker: Tile,
-        target: Creature,
-        hit_spread: i32,
-        harm: &Harm,
-        dice: &mut dyn Dice,
-    ) -> i32 {
-        self.melee_hit_outcome(attacker, target, hit_spread, harm, dice)
-            .total
-    }
     /// The character `target` gets `effect` for `duration`, on `body_part`
     /// or on the whole of it when that is none (`Creature::add_effect`): a
     /// monster's hit poisons it or makes it bleed. Which effects a hit gives
@@ -524,17 +511,6 @@ pub trait HandWrittenSpecials {
         effects: &mut Vec<Effect>,
         dice: &mut dyn Dice,
     ) -> bool;
-    /// [`HandWrittenSpecials::special_attack_spending`] for a monster with
-    /// no moves, its effects dropped. Monsters never asks this: it goes once
-    /// no Adapter implements it.
-    fn special_attack(
-        &mut self,
-        attack: &SpecialAttackId,
-        monster: Tile,
-        dice: &mut dyn Dice,
-    ) -> bool {
-        self.special_attack_spending(attack, monster, &mut 0, &mut Vec::new(), dice)
-    }
     /// The monster that died on `monster` sets off `effect`.
     fn death_effect(&mut self, effect: &DeathEffectId, monster: Tile, dice: &mut dyn Dice);
     /// The monster on `monster`, just hit by `attacker`, defends itself with `defence`.
