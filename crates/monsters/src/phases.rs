@@ -58,29 +58,24 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
     pool: &Pool,
-    output: TurnOutput<'_>,
+    mut output: TurnOutput<'_>,
     dice: &mut dyn Dice,
 ) {
-    let TurnOutput {
-        sounds,
-        makers,
-        deaths,
-    } = output;
     cleanup(
         monsters,
         turn,
         Cleanup::BeforeActing,
         neighbours,
-        deaths,
+        output.deaths,
         dice,
     );
-    act_out(monsters, turn, neighbours, pool, (sounds, makers), dice);
+    act_out(monsters, turn, neighbours, pool, &mut output, dice);
     cleanup(
         monsters,
         turn,
         Cleanup::AfterActing,
         neighbours,
-        deaths,
+        output.deaths,
         dice,
     );
 }
@@ -90,7 +85,7 @@ fn act_out<Pool: ThreadPool>(
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
     pool: &Pool,
-    (sounds, makers): (&mut Vec<Sound>, &mut Vec<FactionId>),
+    output: &mut TurnOutput<'_>,
     dice: &mut dyn Dice,
 ) {
     let start_tiles: Vec<Tile> = monsters.iter().map(|monster| monster.tile).collect();
@@ -153,7 +148,11 @@ fn act_out<Pool: ThreadPool>(
             continue;
         };
         let mut snapshot_plan = plans.next();
-        let Some(tile) = monsters.get(index).map(|monster| monster.tile) else {
+        let Some(tile) = monsters
+            .get(index)
+            .filter(|monster| !monster.is_dead())
+            .map(|monster| monster.tile)
+        else {
             continue;
         };
         neighbours.scripting.monster_does_turn(tile);
@@ -177,17 +176,37 @@ fn act_out<Pool: ThreadPool>(
             if let Some(monster) = monsters.get_mut(index) {
                 apply_plan(monster, &plan, neighbours);
             }
-            let made_before = sounds.len();
-            execute(monsters, index, &fight, sounds, neighbours, dice);
-            if let Some(monster) = monsters.get(index) {
-                makers.resize(made_before, FactionId::default());
-                makers.resize(sounds.len(), monster.facts.faction.clone());
-            }
-            if let Some(monster) = monsters.get_mut(index) {
-                process_triggers(monster, dice);
-                fields_act_on(monster, neighbours, dice);
-            }
+            act_once(monsters, index, &fight, output, neighbours, dice);
             iteration += 1;
         }
+    }
+}
+
+fn act_once(
+    monsters: &mut [Monster],
+    index: usize,
+    fight: &Fight<'_, '_>,
+    output: &mut TurnOutput<'_>,
+    neighbours: &mut Neighbours<'_>,
+    dice: &mut dyn Dice,
+) {
+    let made_before = output.sounds.len();
+    execute(
+        monsters,
+        index,
+        fight,
+        (output.sounds, output.deaths),
+        neighbours,
+        dice,
+    );
+    if let Some(monster) = monsters.get(index) {
+        output.makers.resize(made_before, FactionId::default());
+        output
+            .makers
+            .resize(output.sounds.len(), monster.facts.faction.clone());
+    }
+    if let Some(monster) = monsters.get_mut(index) {
+        process_triggers(monster, dice);
+        fields_act_on(monster, neighbours, dice);
     }
 }

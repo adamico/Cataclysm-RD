@@ -5,7 +5,7 @@ use crate::distance::{circular_distance, distance};
 use crate::melee::{Fight, disposition_to};
 use crate::monster::{Attitude, Facing, Monster};
 use crate::movement::{Step, can_move_to, move_to, stumble};
-use crate::observables::Sound;
+use crate::observables::{Death, Sound};
 use crate::planning::{GoalKind, Plan};
 use crate::ports::{MapFlag, Neighbours};
 use crate::position::Tile;
@@ -467,6 +467,7 @@ fn repath(
 struct Turn<'act, 'scene, 'turn, 'world> {
     fight: &'act Fight<'scene, 'turn>,
     sounds: &'act mut Vec<Sound>,
+    deaths: &'act mut Vec<Death>,
     neighbours: &'act mut Neighbours<'world>,
 }
 
@@ -547,9 +548,14 @@ fn carry_out(
             monsters
                 .get(index)
                 .is_some_and(|me| !me.has_effect(PACIFIED))
-                && turn
-                    .fight
-                    .attack_at(monsters, index, action.destination, turn.neighbours, dice)
+                && turn.fight.attack_at(
+                    monsters,
+                    index,
+                    action.destination,
+                    turn.neighbours,
+                    turn.deaths,
+                    dice,
+                )
         }
         Kind::Move => move_to(
             monsters,
@@ -572,7 +578,7 @@ pub(crate) fn execute(
     monsters: &mut [Monster],
     index: usize,
     fight: &Fight<'_, '_>,
-    sounds: &mut Vec<Sound>,
+    (sounds, deaths): (&mut Vec<Sound>, &mut Vec<Death>),
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) {
@@ -595,6 +601,7 @@ pub(crate) fn execute(
     let mut turn = Turn {
         fight,
         sounds,
+        deaths,
         neighbours,
     };
     if action.kind == Kind::Idle && stays_idle(monsters, index, &mut action, &mut turn, dice) {

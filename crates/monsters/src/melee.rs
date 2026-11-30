@@ -3,9 +3,11 @@ use dice::{Dice, random_index};
 use crate::attitude::{Disposition, Toward, disposition_to_character, disposition_to_monster};
 use crate::content::EffectId;
 use crate::creature::Creature;
+use crate::death::check_dead_state;
 use crate::distance::distance;
 use crate::monster::Monster;
 use crate::monster_type::{DamageUnit, MeleeAttack, SpecialAttack, add_damage};
+use crate::observables::Death;
 use crate::ports::{Harm, HarmOutcome, HarmUnit, Neighbours};
 use crate::position::Tile;
 use crate::scene::{Occupant, Scene};
@@ -380,6 +382,7 @@ impl Fight<'_, '_> {
         index: usize,
         tile: Tile,
         neighbours: &mut Neighbours<'_>,
+        deaths: &mut Vec<Death>,
         dice: &mut dyn Dice,
     ) -> bool {
         let Some(me) = monsters.get(index) else {
@@ -390,7 +393,7 @@ impl Fight<'_, '_> {
         }
         match self.scene.occupant_at(monsters, tile) {
             Some(Occupant::Player) => {
-                self.melee_attack(monsters, index, Occupant::Player, neighbours, dice);
+                self.melee_attack(monsters, index, Occupant::Player, neighbours, deaths, dice);
                 true
             }
             Some(Occupant::Monster(other)) => {
@@ -400,7 +403,14 @@ impl Fight<'_, '_> {
                 let hostile = disposition_to(monsters, self.scene, index, Occupant::Monster(other))
                     == Disposition::Hostile;
                 if hostile || me.has_flag(ATTACKMON) {
-                    self.melee_attack(monsters, index, Occupant::Monster(other), neighbours, dice);
+                    self.melee_attack(
+                        monsters,
+                        index,
+                        Occupant::Monster(other),
+                        neighbours,
+                        deaths,
+                        dice,
+                    );
                     return true;
                 }
                 false
@@ -411,7 +421,14 @@ impl Fight<'_, '_> {
                         .npc_society
                         .attacked_by_monster(npc.id, self.scene.identity(index));
                 }
-                self.melee_attack(monsters, index, Occupant::Npc(npc), neighbours, dice);
+                self.melee_attack(
+                    monsters,
+                    index,
+                    Occupant::Npc(npc),
+                    neighbours,
+                    deaths,
+                    dice,
+                );
                 true
             }
             Some(Occupant::Npc(_)) | None => false,
@@ -424,6 +441,7 @@ impl Fight<'_, '_> {
         index: usize,
         target: Occupant,
         neighbours: &mut Neighbours<'_>,
+        deaths: &mut Vec<Death>,
         dice: &mut dyn Dice,
     ) {
         let Some(me) = monsters.get_mut(index) else {
@@ -482,6 +500,9 @@ impl Fight<'_, '_> {
                 apply_damage(monsters, victim, outcome.total, false);
                 self.on_hit(monsters, victim, Some(index), neighbours, dice);
             }
+        }
+        if let Occupant::Monster(victim) = target {
+            check_dead_state(monsters, victim, neighbours, deaths, dice);
         }
         neighbours.scripting.melee_attacked(identity, creature, hit);
         if outcome.total > 0 {
