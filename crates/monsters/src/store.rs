@@ -10,7 +10,7 @@ use crate::monster_group::MonsterGroups;
 use crate::observables::{
     Death, EffectIntensity, HordeObservable, MonsterMessage, MonsterObservable, Observables, Sound,
 };
-use crate::phases;
+use crate::phases::{self, TurnOutput};
 use crate::ports::{Neighbours, RealityBubble, Scripting, WorldGeneration};
 use crate::position::{SubmapPosition, Tile, Turns};
 use crate::rules;
@@ -41,10 +41,14 @@ impl Monsters {
         self.hordes.entry(horde.position).or_default().push(horde);
     }
 
-    /// One turn over the Reality bubble (ADR 0007): the lifecycle of every
-    /// monster, then the **Plan** of every monster from one snapshot, run on
-    /// `pool`, then each monster in Arrival order applies its plan, decides
-    /// and acts.
+    /// One turn over the Reality bubble (ADR 0007): the monsters left dead
+    /// from before die for good, then the lifecycle of every monster (its
+    /// effects, regenerating, the fields on its tile), then the **Plan** of
+    /// every living monster from one snapshot, run on `pool`, then each
+    /// living monster in Arrival order applies its plan, decides and acts
+    /// until it has no moves left or is dead; then the monsters that died
+    /// in the turn die for good. Dying drops a monster's death drops, sets
+    /// off its death effects and runs Scripting's death hook.
     pub fn take_turn<Pool: ThreadPool>(
         &mut self,
         turn: Turns,
@@ -60,7 +64,10 @@ impl Monsters {
             turn,
             neighbours,
             pool,
-            &mut self.sounds,
+            TurnOutput {
+                sounds: &mut self.sounds,
+                deaths: &mut self.deaths,
+            },
             dice,
         );
     }
@@ -174,6 +181,7 @@ impl Monsters {
             monsters: self
                 .in_bubble
                 .iter()
+                .filter(|monster| !monster.is_dead())
                 .map(|monster| observable_of(monster, neighbours))
                 .collect(),
             hordes: self
@@ -201,6 +209,7 @@ fn observable_of(monster: &Monster, neighbours: &Neighbours<'_>) -> MonsterObser
         effects: monster
             .effects
             .iter()
+            .filter(|effect| monster.shows(effect))
             .map(|effect| EffectIntensity {
                 effect: effect.effect.clone(),
                 intensity: effect.intensity,

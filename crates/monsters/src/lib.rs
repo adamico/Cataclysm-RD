@@ -13,11 +13,16 @@
 //! A monster's facts come from its [`MonsterType`], loaded from **Content**
 //! into [`MonsterTypes`], and a Horde's from its [`MonsterGroup`], in
 //! [`MonsterGroups`]. Ported so far: a lone monster with nothing to chase,
-//! wandering where it stands, and Hordes moving and answering loud sounds.
-//! Attitude reads as hostile until its rule is ported.
+//! wandering where it stands; its effects taking hold and wearing off, and
+//! its regeneration; its death, outside an attack, at a turn's cleanup; and
+//! Hordes moving and answering loud sounds. Attitude reads as hostile until
+//! its rule is ported.
 
 mod content;
 mod creature;
+mod death;
+mod effect_type;
+mod effects;
 mod horde;
 mod horde_rules;
 mod monster;

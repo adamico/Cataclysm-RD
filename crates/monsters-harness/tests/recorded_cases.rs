@@ -1,8 +1,10 @@
-//! The Monsters recorder's cases (`bn-monsters/3`, issues #36, #38 and #43):
+//! The Monsters recorder's cases (`bn-monsters/4`, issues #36, #38, #41 and #43):
 //! every draw is filed under ADR 0007's key (a layout's placing under
-//! `placed`), Hordes under the Horde key, each monster type's species order
-//! is recorded, and every call out of Monsters is a foreign call on one of
-//! its Ports. Read as JSON lines from `cases/recorded`, as the recorder
+//! `placed`, with the layout's own settings), Hordes under the Horde key,
+//! each monster type's species order is recorded, so are the orders a
+//! lifecycle walks over a monster's effects and its type's regeneration
+//! modifiers, and every call out of Monsters is a foreign call on one of its
+//! Ports. Read as JSON lines from `cases/recorded`, as the recorder
 //! wrote them from the Reference build.
 
 #[cfg(test)]
@@ -73,7 +75,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/3", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/4", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -159,13 +161,9 @@ mod recorded_cases {
     fn every_layout_monster_has_a_placed_unit_and_only_placing_draws_there() {
         for (path, lines) in every_case() {
             let before_play = &lines[..first_turn(&lines)];
-            let (placed, setup): (Vec<&Value>, Vec<&Value>) = units(before_play)
-                .into_iter()
-                .partition(|unit| unit.get("placed").is_some());
-            // The layout's own settings (hit points, effects...) are its
-            // setup, not BN's placing: a replay starts from the turn-0 dump.
-            for unit in setup {
-                assert_eq!(unit["outside"], "layout", "{}: {unit}", path.display());
+            let placed = units(before_play);
+            for unit in &placed {
+                assert!(unit.get("placed").is_some(), "{}: {unit}", path.display());
             }
             let spawned = before_play
                 .iter()
@@ -187,6 +185,77 @@ mod recorded_cases {
                 assert!(unit.get("placed").is_none(), "{}: {unit}", path.display());
             }
         }
+    }
+
+    #[test]
+    fn a_layouts_settings_are_set_in_the_monsters_placed_unit_after_placing() {
+        let lines = case("dying_zombie");
+        let before_play = &lines[..first_turn(&lines)];
+        let placed = units(before_play);
+        assert_eq!(placed.len(), 2, "two zombies, each placed in one unit");
+        let in_unit = |unit: &Value, wanted: &str| {
+            before_play
+                .iter()
+                .position(|line| line["u"] == unit["u"] && label(line) == wanted)
+        };
+        for (unit, settings) in placed.iter().zip([
+            serde_json::json!({"hp": 1, "effects": [["bleed", 200, 3]]}),
+            serde_json::json!({"hp": 3, "effects": [["onfire", 20, 3]]}),
+        ]) {
+            let layout = in_unit(unit, "layout").expect("the layout's settings are in the unit");
+            assert!(
+                in_unit(unit, "spawned").unwrap() < layout,
+                "after the placing"
+            );
+            assert_eq!(before_play[layout]["hp"], settings["hp"]);
+            assert_eq!(before_play[layout]["effects"], settings["effects"]);
+        }
+        // Adding the bleed processes it at once: BN's one_in(9 / 3).
+        let bleeding: Vec<String> = draws_in(&lines, placed[0])
+            .iter()
+            .skip(3)
+            .map(|draw| format!("{} {} {}", draw["fn"], draw["args"], draw["src"]))
+            .collect();
+        assert_eq!(
+            bleeding,
+            vec!["\"one_in\" [3] \"src/monster.cpp:3868 (monster::process_one_effect)\""]
+        );
+    }
+
+    #[test]
+    fn a_lifecycle_records_the_orders_of_a_monsters_effects_and_its_regeneration_modifiers() {
+        for layout in ["burning_bleeding_zombies", "regenerating_crawlers"] {
+            let lines = case(layout);
+            let lifecycles: std::collections::BTreeSet<String> = units(&lines)
+                .iter()
+                .filter(|unit| unit["phase"] == "lifecycle")
+                .map(|unit| unit["u"].to_string())
+                .collect();
+            let orders: Vec<&Value> = lines
+                .iter()
+                .filter(|line| {
+                    label(line) == "order"
+                        && (line["what"] == "effects" || line["what"] == "regeneration_modifiers")
+                })
+                .collect();
+            assert_ne!(orders.len(), 0, "{layout}");
+            for order in orders {
+                assert!(
+                    lifecycles.contains(&order["u"].to_string()),
+                    "{layout}: in a lifecycle unit: {order}"
+                );
+                assert!(
+                    order["effects"].as_array().unwrap().len() >= 2,
+                    "{layout}: an order of two or more: {order}"
+                );
+            }
+        }
+        let regenerating = case("regenerating_crawlers");
+        assert!(regenerating.iter().any(|line| {
+            line["what"] == "regeneration_modifiers"
+                && line["type"] == "mon_sludge_crawler"
+                && line["effects"] == serde_json::json!(["onfire", "corroding"])
+        }));
     }
 
     #[test]

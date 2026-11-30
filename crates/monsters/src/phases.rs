@@ -2,21 +2,36 @@ use dice::Dice;
 use thread_pool::ThreadPool;
 
 use crate::creature::CharacterId;
+use crate::death::cleanup;
 use crate::monster::Monster;
-use crate::observables::Sound;
+use crate::observables::{Death, Sound};
 use crate::ports::{Characters, Neighbours};
 use crate::position::{Tile, Turns};
-use crate::replay_unit::{Phase, ReplayUnit};
+use crate::replay_unit::{Cleanup, Phase, ReplayUnit};
 use crate::rules::{PlanTask, Surroundings, act, lifecycle, plan};
 
+pub(crate) struct TurnOutput<'turn> {
+    pub(crate) sounds: &'turn mut Vec<Sound>,
+    pub(crate) deaths: &'turn mut Vec<Death>,
+}
+
 pub(crate) fn take_turn<Pool: ThreadPool>(
-    monsters: &mut [Monster],
+    monsters: &mut Vec<Monster>,
     turn: Turns,
     neighbours: &mut Neighbours<'_>,
     pool: &Pool,
-    sounds: &mut Vec<Sound>,
+    output: TurnOutput<'_>,
     dice: &mut dyn Dice,
 ) {
+    let TurnOutput { sounds, deaths } = output;
+    cleanup(
+        monsters,
+        turn,
+        Cleanup::BeforeActing,
+        neighbours,
+        deaths,
+        dice,
+    );
     let start_tiles: Vec<Tile> = monsters.iter().map(|monster| monster.tile).collect();
     let unit = |tile: Tile, phase: Phase, iteration: u32| ReplayUnit {
         turn,
@@ -27,11 +42,14 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
 
     for (monster, &tile) in monsters.iter_mut().zip(&start_tiles) {
         dice.begin_unit(&unit(tile, Phase::Lifecycle, 0));
-        lifecycle(monster, neighbours, dice);
+        lifecycle(monster, turn, neighbours, dice);
     }
 
     let player = player_of(neighbours.characters);
-    let acting: Vec<bool> = monsters.iter().map(|monster| monster.moves > 0).collect();
+    let acting: Vec<bool> = monsters
+        .iter()
+        .map(|monster| !monster.is_dead() && monster.moves > 0)
+        .collect();
     let snapshot: Vec<PlanTask> = monsters
         .iter()
         .zip(&start_tiles)
@@ -72,7 +90,7 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
             sounds,
         };
         let mut iteration = 0;
-        while monster.moves > 0 {
+        while monster.moves > 0 && !monster.is_dead() {
             dice.begin_unit(&unit(start_tile, Phase::Act, iteration));
             let monster_plan = snapshot_plan.take().unwrap_or_else(|| {
                 plan(
@@ -86,6 +104,14 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
             iteration += 1;
         }
     }
+    cleanup(
+        monsters,
+        turn,
+        Cleanup::AfterActing,
+        neighbours,
+        deaths,
+        dice,
+    );
 }
 
 fn player_of(characters: &dyn Characters) -> Option<(CharacterId, Tile)> {
@@ -100,7 +126,7 @@ fn tiles_of_others(monsters: &[Monster], index: usize) -> Vec<Tile> {
     monsters
         .iter()
         .enumerate()
-        .filter(|(other, _)| *other != index)
+        .filter(|(other, monster)| *other != index && !monster.is_dead())
         .map(|(_, monster)| monster.tile)
         .collect()
 }

@@ -1,0 +1,10 @@
+# Zombies with more than one effect at once, far from the player: each
+# turn their effects take hold in BN's Arbitrary order over them (the hash
+# order of its effects map), so a bleed's draw and a burn's can come either
+# way round. The fire wears off; the bleeding lasts; they may burn and bleed
+# to death.
+ter all t_dirt
+monster 30 0 mon_zombie effect=bleed:300:3 effect=onfire:12:3
+monster -30 0 mon_zombie effect=onfire:8:2 effect=bleed:300:2
+monster 0 30 mon_zombie effect=bleed:300:1 effect=onfire:4:1
+turns 12

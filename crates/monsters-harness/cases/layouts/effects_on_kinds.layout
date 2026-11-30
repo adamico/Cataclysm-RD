@@ -1,0 +1,16 @@
+# Monsters of many kinds, far from the player and from each other, given
+# effects as they are placed: some they are immune to (a plant to bleeding,
+# poison and pollen, a skeleton to bleeding, a monster without eyes to
+# blindness, one without ears to deafness, a fireman to acid, plastic to
+# bleeding and poison, the zombies to smoke and tear gas), and some added twice
+# (lasting longer, or growing in intensity).
+ter all t_dirt
+monster 55 0 mon_zombie_thorny effect=bleed:100:2 effect=poison:100:1 effect=tpollen:100:1
+monster -55 0 mon_dog_skeleton effect=bleed:100:1
+monster 0 55 mon_zombie_brainless effect=blind:100:1 effect=deaf:100:1
+monster 0 -55 mon_zombie_screecher effect=deaf:100:1 effect=blind:100:1
+monster 55 55 mon_zombie_fireman effect=corroding:20:2
+monster -55 55 mon_zombie_swat effect=bleed:100:2 effect=poison:100:1
+monster 55 -55 mon_zombie effect=smoke:100:1 effect=teargas:50:1 effect=poison:100:1 effect=bleed:100:1 effect=bleed:50:2 effect=onfire:4:1 effect=onfire:6:1
+monster -55 -55 mon_zombie effect=corroding:10:1 effect=corroding:10:2 effect=bleed:100:0 effect=bleed:50:0
+turns 12
