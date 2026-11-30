@@ -7,7 +7,7 @@ use crate::monster_type::{MonsterType, Size, SpecialAttack};
 use crate::observables::Sound;
 use crate::ports::{HandWrittenSpecials, Light, MapFlag, Neighbours, Perception, RealityBubble};
 use crate::position::{Tile, Turns};
-use crate::reproduction::{SpawnPoints, TURNS_PER_DAY, try_reproduce};
+use crate::reproduction::{Nursery, SpawnPoints, TURNS_PER_DAY, try_reproduce};
 
 const TURNS_PER_TICK: i32 = 1;
 const IDLE_MOVE_COST: i32 = 100;
@@ -112,7 +112,11 @@ pub(crate) fn lifecycle(
         if monster.has_flag(MILKABLE) {
             refill_udders(monster);
         }
-        try_reproduce(monster, turn, spawn_points, dice);
+        let mut nursery = Nursery {
+            spawn_points,
+            items: neighbours.items,
+        };
+        try_reproduce(monster, turn, &mut nursery, dice);
     }
 }
 

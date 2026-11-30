@@ -11,7 +11,7 @@ use crate::monster_type::MonsterTypes;
 use crate::ports::{Characters, Neighbours, RealityBubble};
 use crate::position::{SUBMAP_WIDTH, SubmapPosition, Tile, Turns};
 use crate::replay_unit::SpawnUnit;
-use crate::reproduction::{SpawnPoint, SpawnPoints, make_pet};
+use crate::reproduction::{Nursery, SpawnPoint, SpawnPoints, make_pet};
 use crate::rules::{can_move_to, chooses_to_step};
 
 const LOADING_ORDER: &str = "loading";
@@ -94,7 +94,10 @@ fn place_spawn_point(
             &mut baby,
             turn,
             neighbours.scripting,
-            bubble.spawn_points,
+            &mut Nursery {
+                spawn_points: bubble.spawn_points,
+                items: neighbours.items,
+            },
             dice,
         );
         neighbours.scripting.monster_spawned(tile);
@@ -175,7 +178,10 @@ fn load_taken_back(
             &mut monster,
             turn,
             neighbours.scripting,
-            bubble.spawn_points,
+            &mut Nursery {
+                spawn_points: bubble.spawn_points,
+                items: neighbours.items,
+            },
             dice,
         );
         bubble.in_bubble.push(monster);
@@ -219,7 +225,10 @@ fn spawn_group(
                 &mut member,
                 turn,
                 neighbours.scripting,
-                bubble.spawn_points,
+                &mut Nursery {
+                    spawn_points: bubble.spawn_points,
+                    items: neighbours.items,
+                },
                 dice,
             );
             bubble.in_bubble.push(member);

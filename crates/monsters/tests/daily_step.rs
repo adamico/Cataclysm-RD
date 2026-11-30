@@ -6,13 +6,13 @@
 use dice::Dice;
 use monsters::ports::Neighbours;
 use monsters::{
-    Horde, Monster, MonsterGroupId, MonsterGroups, MonsterTypeId, MonsterTypes, Monsters,
-    SubmapPosition, Tile,
+    Horde, ItemTypeId, Monster, MonsterGroupId, MonsterGroups, MonsterTypeId, MonsterTypes,
+    Monsters, SubmapPosition, Tile,
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_combat_stub::StubCombat;
 use monsters_fields_stub::StubFields;
-use monsters_items_stub::StubItems;
+use monsters_items_stub::{ItemsCall, StubItems};
 use monsters_light_stub::StubLight;
 use monsters_npc_society_stub::StubNpcSociety;
 use monsters_pathfinding_stub::StubPathfinding;
@@ -29,6 +29,8 @@ const CONTENT: &str = r#"[
     { "type": "MONSTER", "id": "cow", "hp": 40, "speed": 0,
       "reproduction": { "baby_monster": "calf", "baby_count": 1, "baby_timer": 1 } },
     { "type": "MONSTER", "id": "calf", "hp": 20, "speed": 0 },
+    { "type": "MONSTER", "id": "hen", "hp": 10, "speed": 0,
+      "reproduction": { "baby_egg": "egg_chicken", "baby_count": 1, "baby_timer": 1 } },
     { "type": "monstergroup", "name": "COWS", "default": "cow", "monsters": [] }
 ]"#;
 
@@ -113,12 +115,19 @@ mod helpers {
     }
 
     pub(super) fn cow_after_two_days() -> (Monsters, MonsterTypes) {
+        let (monsters, types, _) = after_two_days("cow");
+        (monsters, types)
+    }
+
+    /// A monster of `monster_type` on [`COW_TILE`], after the turns two days
+    /// begin, with the stubs it met.
+    pub(super) fn after_two_days(monster_type: &str) -> (Monsters, MonsterTypes, Stubs) {
         let types = types();
         let mut dice = Lucky::default();
         let mut monsters = Monsters::default();
         monsters.arrive(
             Monster::of_type(
-                types.get(&MonsterTypeId("cow".to_owned())).unwrap(),
+                types.get(&MonsterTypeId(monster_type.to_owned())).unwrap(),
                 COW_TILE,
                 &mut dice,
             ),
@@ -128,7 +137,7 @@ mod helpers {
         for turn in [DAY, DAY + 1, 2 * DAY] {
             monsters.take_turn(turn, &mut stubs.neighbours(), &SingleThread, &mut dice);
         }
-        (monsters, types)
+        (monsters, types, stubs)
     }
 
     pub(super) fn types() -> MonsterTypes {
@@ -140,7 +149,7 @@ mod helpers {
     }
 }
 
-use helpers::{Lucky, Stubs, cow_after_two_days, groups, types};
+use helpers::{Lucky, Stubs, after_two_days, cow_after_two_days, groups, types};
 
 fn at(x: i32, y: i32) -> SubmapPosition {
     SubmapPosition { x, y, z: 0 }
@@ -254,4 +263,21 @@ fn a_newborn_comes_in_near_its_mother_when_she_stands_on_its_tile() {
             ("calf".to_owned(), Tile { x: 24, y: 25, z: 0 }),
         ]
     );
+}
+
+#[test]
+fn an_egg_layer_lays_her_eggs_on_her_tile_dated_the_day_they_were_due() {
+    let (monsters, _, stubs) = after_two_days("hen");
+
+    assert_eq!(
+        stubs.items.calls,
+        vec![ItemsCall::LayEggs {
+            tile: COW_TILE,
+            egg: ItemTypeId("egg_chicken".to_owned()),
+            count: 1,
+            laid_on: 2 * DAY,
+            friendly: false,
+        }]
+    );
+    assert_eq!(monsters_on(&monsters), vec![("hen".to_owned(), COW_TILE)]);
 }

@@ -219,6 +219,22 @@ pub trait Items {
     /// Leaves one item of `item_type` on `tile`, such as the bear trap a
     /// monster breaks free of.
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    /// Lays a stack of `count` eggs of `egg` on `tile`, a monster's
+    /// clutch, dated `laid_on`, the turn they were due, and marked to hatch
+    /// friendly when `friendly`, for a pet's. Making the stack and placing
+    /// it, spilling over to nearby tiles when the tile can't hold it, are
+    /// Items rules, so the call takes the dice. Unless an Adapter says
+    /// otherwise, no egg is laid.
+    fn lay_eggs(
+        &mut self,
+        _tile: Tile,
+        _egg: &ItemTypeId,
+        _count: i32,
+        _laid_on: Turns,
+        _friendly: bool,
+        _dice: &mut dyn Dice,
+    ) {
+    }
 }
 
 /// The scent on a tile: how strong it is, and what kind.

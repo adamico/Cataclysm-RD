@@ -63,7 +63,8 @@ impl Monsters {
     /// female, and each time it was due to breed since, in its mating
     /// season, a female has a litter, surely the first time, then one in
     /// three, one in five, and so on; a litter of newborns waits on her
-    /// tile for the next spawn into her submap), then the **Plan** of
+    /// tile for the next spawn into her submap, and an egg layer lays her
+    /// clutch on her tile through Items), then the **Plan** of
     /// every living monster from one snapshot, run on `pool`, then each
     /// living monster in Arrival order applies its plan, decides and acts
     /// until it has no moves left or is dead; then the monsters that died
@@ -178,7 +179,8 @@ impl Monsters {
     /// Every monster that comes in catches up on the time it was away (a
     /// new one, since the cataclysm): its upgrade time is drawn, its
     /// special attacks cool down, it tries to reproduce (its litters wait
-    /// on its tile, and those on this submap come in last), its anger
+    /// on its tile, and those on this submap come in last; an egg layer
+    /// lays her clutches through Items), its anger
     /// calms, it regenerates, and it starts with no moves. Then
     /// Scripting's loading hooks run for it.
     pub fn spawn_into_submap(

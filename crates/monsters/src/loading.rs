@@ -4,7 +4,7 @@ use crate::monster::{Monster, START_OF_CATACLYSM};
 use crate::monster_type::Upgrade;
 use crate::ports::Scripting;
 use crate::position::Turns;
-use crate::reproduction::{SpawnPoints, TURNS_PER_DAY, life_cycle_days, try_reproduce};
+use crate::reproduction::{Nursery, TURNS_PER_DAY, life_cycle_days, try_reproduce};
 
 pub(crate) const UPGRADE_FACTOR: f64 = 2.0;
 const EVOLVE_MOST_TRIES: i32 = 5;
@@ -30,16 +30,10 @@ pub(crate) fn load(
     monster: &mut Monster,
     turn: Turns,
     scripting: &mut dyn Scripting,
-    spawn_points: &mut SpawnPoints,
+    nursery: &mut Nursery<'_>,
     dice: &mut dyn Dice,
 ) {
-    catch_up(
-        monster,
-        turn,
-        turn - monster.last_updated,
-        spawn_points,
-        dice,
-    );
+    catch_up(monster, turn, turn - monster.last_updated, nursery, dice);
     monster.last_updated = turn;
     scripting.monster_loaded(monster.tile);
 }
@@ -48,7 +42,7 @@ fn catch_up(
     monster: &mut Monster,
     turn: Turns,
     turns_away: Turns,
-    spawn_points: &mut SpawnPoints,
+    nursery: &mut Nursery<'_>,
     dice: &mut dyn Dice,
 ) {
     if turns_away <= 0 || monster.is_dead_state() {
@@ -58,7 +52,7 @@ fn catch_up(
     for cooldown in &mut monster.cooldowns {
         cooldown.turns_left = (cooldown.turns_left - turns_away).max(0);
     }
-    try_reproduce(monster, turn, spawn_points, dice);
+    try_reproduce(monster, turn, nursery, dice);
     calm_down(monster, turns_away);
     regenerate(monster, turns_away, dice);
     monster.moves = 0;

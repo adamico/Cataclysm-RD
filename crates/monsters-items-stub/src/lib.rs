@@ -1,11 +1,11 @@
 //! Items stub: an **Adapter** for Monsters' Items **Port**.
 //!
 //! [`StubItems`] **records every call as a foreign call, doing nothing
-//! else**: no corpse is made and no bionic or death drop is rolled. It makes no draws.
+//! else**: no corpse is made and no bionic or death drop is rolled, and no egg is laid. It makes no draws.
 
 use dice::Dice;
 use monsters::ports::{Corpse, Items};
-use monsters::{ItemGroupId, ItemTypeId, Tile};
+use monsters::{ItemGroupId, ItemTypeId, Tile, Turns};
 
 /// A call into Items.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,6 +30,19 @@ pub enum ItemsCall {
         tile: Tile,
         /// Its type.
         item_type: ItemTypeId,
+    },
+    /// A clutch of eggs was to be laid.
+    LayEggs {
+        /// Where.
+        tile: Tile,
+        /// The egg's item type.
+        egg: ItemTypeId,
+        /// How many.
+        count: i32,
+        /// The turn they were due.
+        laid_on: Turns,
+        /// Whether they hatch friendly.
+        friendly: bool,
     },
 }
 
@@ -59,6 +72,24 @@ impl Items for StubItems {
         self.calls.push(ItemsCall::SpawnItem {
             tile,
             item_type: item_type.clone(),
+        });
+    }
+
+    fn lay_eggs(
+        &mut self,
+        tile: Tile,
+        egg: &ItemTypeId,
+        count: i32,
+        laid_on: Turns,
+        friendly: bool,
+        _dice: &mut dyn Dice,
+    ) {
+        self.calls.push(ItemsCall::LayEggs {
+            tile,
+            egg: egg.clone(),
+            count,
+            laid_on,
+            friendly,
         });
     }
 }

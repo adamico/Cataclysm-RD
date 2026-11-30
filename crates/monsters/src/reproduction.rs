@@ -2,9 +2,10 @@ use std::collections::BTreeMap;
 
 use dice::Dice;
 
-use crate::content::{EffectId, ItemTypeId, MonsterTypeId};
+use crate::content::{EffectId, MonsterTypeId};
 use crate::monster::Monster;
 use crate::monster_type::{Baby, Reproduction};
+use crate::ports::Items;
 use crate::position::{SubmapPosition, Tile, Turns};
 
 pub(crate) const TURNS_PER_DAY: Turns = 86_400;
@@ -34,10 +35,15 @@ pub(crate) struct SpawnPoint {
 
 pub(crate) type SpawnPoints = BTreeMap<SubmapPosition, Vec<SpawnPoint>>;
 
+pub(crate) struct Nursery<'world> {
+    pub(crate) spawn_points: &'world mut SpawnPoints,
+    pub(crate) items: &'world mut dyn Items,
+}
+
 pub(crate) fn try_reproduce(
     monster: &mut Monster,
     turn: Turns,
-    spawn_points: &mut SpawnPoints,
+    nursery: &mut Nursery<'_>,
     dice: &mut dyn Dice,
 ) {
     let Some(reproduction) = monster.facts.reproduction.clone() else {
@@ -50,7 +56,7 @@ pub(crate) fn try_reproduce(
     while due <= turn {
         chance += 2;
         if female && in_mating_season(monster, due) && dice.one_in(chance) {
-            reproduce(monster, &reproduction, due, spawn_points, dice);
+            reproduce(monster, &reproduction, due, nursery, dice);
         }
         due += interval;
     }
@@ -107,7 +113,7 @@ fn reproduce(
     monster: &Monster,
     reproduction: &Reproduction,
     born: Turns,
-    spawn_points: &mut SpawnPoints,
+    nursery: &mut Nursery<'_>,
     dice: &mut dyn Dice,
 ) {
     if !monster.reproduces {
@@ -125,7 +131,8 @@ fn reproduce(
     let count = dice.rng(1, most);
     match &reproduction.baby {
         Baby::Monster(monster_type) => {
-            spawn_points
+            nursery
+                .spawn_points
                 .entry(monster.tile.submap())
                 .or_default()
                 .push(SpawnPoint {
@@ -135,11 +142,13 @@ fn reproduce(
                     pet: is_pet(monster),
                 });
         }
-        Baby::Egg(egg) => lay_eggs(monster, egg, count, born),
+        Baby::Egg(egg) => {
+            nursery
+                .items
+                .lay_eggs(monster.tile, egg, count, born, is_pet(monster), dice);
+        }
     }
 }
-
-fn lay_eggs(_monster: &Monster, _egg: &ItemTypeId, _count: i32, _laid: Turns) {}
 
 fn is_pet(monster: &Monster) -> bool {
     monster.friendly == FRIENDLY && monster.has_effect(PET)
