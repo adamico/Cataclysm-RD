@@ -4,11 +4,12 @@ use crate::actors::{Actor, GunAttack};
 use crate::attitude::Disposition;
 use crate::content::{EffectId, ItemTypeId};
 use crate::creature::Creature;
+use crate::death::check_dead_state;
 use crate::distance::distance;
-use crate::melee::{Fight, add_effect, creature_of, disposition_to};
+use crate::melee::{Assailant, Fight, add_effect, apply_damage, creature_of, disposition_to};
 use crate::monster::Monster;
-use crate::observables::Sound;
-use crate::ports::{AttackFacts, AttackOutcome, Neighbours};
+use crate::observables::{Death, Sound};
+use crate::ports::{AttackFacts, AttackOutcome, MonsterHarm, Neighbours};
 use crate::position::Tile;
 use crate::scene::Occupant;
 
@@ -34,7 +35,7 @@ impl Fight<'_, '_> {
         index: usize,
         gun: &GunAttack,
         neighbours: &mut Neighbours<'_>,
-        sounds: &mut Vec<Sound>,
+        aftermath: (&mut Vec<Sound>, &mut Vec<Death>),
         dice: &mut dyn Dice,
     ) -> bool {
         let Some(me) = monsters.get(index) else {
@@ -57,7 +58,7 @@ impl Fight<'_, '_> {
                 aim,
                 target: self.scene.occupant_at(monsters, aim),
             };
-            return attempt_shot(self, monsters, index, &shot, neighbours, sounds, dice);
+            return attempt_shot(self, monsters, index, &shot, neighbours, aftermath, dice);
         }
         let aggro_character = me.aggro_character;
         if let Some(target) = self.attack_target(monsters, index)
@@ -70,7 +71,7 @@ impl Fight<'_, '_> {
                 aim,
                 target: Some(target),
             };
-            return attempt_shot(self, monsters, index, &shot, neighbours, sounds, dice);
+            return attempt_shot(self, monsters, index, &shot, neighbours, aftermath, dice);
         }
         if gun.targets_moving_vehicles
             && let Some(me) = monsters.get(index)
@@ -83,7 +84,7 @@ impl Fight<'_, '_> {
                 aim,
                 target: None,
             };
-            return attempt_shot(self, monsters, index, &shot, neighbours, sounds, dice);
+            return attempt_shot(self, monsters, index, &shot, neighbours, aftermath, dice);
         }
         false
     }
@@ -195,7 +196,7 @@ fn attempt_shot(
     index: usize,
     shot: &Shot<'_>,
     neighbours: &mut Neighbours<'_>,
-    sounds: &mut Vec<Sound>,
+    (sounds, deaths): (&mut Vec<Sound>, &mut Vec<Death>),
     dice: &mut dyn Dice,
 ) -> bool {
     if let Some(target) = shot.target
@@ -229,7 +230,7 @@ fn attempt_shot(
             shot,
             &range.mode,
             neighbours,
-            sounds,
+            (sounds, deaths),
             dice,
         );
     }
@@ -247,7 +248,7 @@ fn shoot(
     shot: &Shot<'_>,
     mode: &str,
     neighbours: &mut Neighbours<'_>,
-    sounds: &mut Vec<Sound>,
+    (sounds, deaths): (&mut Vec<Sound>, &mut Vec<Death>),
     dice: &mut dyn Dice,
 ) {
     let identity = fight.scene.identity(index);
@@ -272,7 +273,8 @@ fn shoot(
         no_critical_hits: gun.no_critical_hits,
         friendly: me.friendly != 0,
     };
-    match neighbours.combat.fire_gun(&attack, dice) {
+    let fired = neighbours.combat.fire_gun_attack(&attack, dice);
+    match fired.outcome {
         AttackOutcome::OutOfAmmunition => {
             if !gun.no_ammunition_sound.is_empty() {
                 sounds.push(Sound {
@@ -290,6 +292,30 @@ fn shoot(
             ammunition: None, ..
         } => {}
     }
+    for landed in &fired.monsters_harmed {
+        shot_landed(fight, monsters, landed, neighbours, deaths, dice);
+    }
+}
+
+fn shot_landed(
+    fight: &Fight<'_, '_>,
+    monsters: &mut [Monster],
+    landed: &MonsterHarm,
+    neighbours: &mut Neighbours<'_>,
+    deaths: &mut Vec<Death>,
+    dice: &mut dyn Dice,
+) {
+    let Some(victim) = fight.scene.index_of(landed.monster) else {
+        return;
+    };
+    if let Some(hit) = monsters.get_mut(victim) {
+        for effect in &landed.effects {
+            hit.add_effect(&effect.effect, effect.duration, effect.intensity, dice);
+        }
+    }
+    apply_damage(monsters, victim, landed.hit_points_lost, false);
+    check_dead_state(monsters, victim, neighbours, deaths, dice);
+    fight.on_hit(monsters, victim, Assailant::Projectile, neighbours, dice);
 }
 
 fn guns_of(monster: &Monster) -> Vec<(ItemTypeId, Vec<ItemTypeId>)> {

@@ -1,11 +1,13 @@
 //! A monster's special attacks that **Content** defines through BN's shared
 //! actors (leap, gun, melee), through Monsters' public interface, with every
 //! Port stubbed but Perception, which sees everything, and Combat, which
-//! lands every swing and records what it was asked.
+//! lands every swing, answers the shots it is told to, and records what it
+//! was asked.
 
 use dice::Dice;
 use monsters::ports::{
-    Armour, AttackFacts, AttackOutcome, Combat, Harm, HarmOutcome, Neighbours, Perception, Scent,
+    Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome, MonsterHarm,
+    Neighbours, Perception, Scent,
 };
 use monsters::{CharacterId, Creature, ItemTypeId, Monster, MonsterTypeId, MonsterTypes, Monsters};
 use monsters::{Tile, Turns};
@@ -28,6 +30,7 @@ const CONTENT: &str = r#"[
     { "type": "MONSTER_FACTION", "name": "prey" },
     { "type": "effect_type", "id": "venom", "show_in_info": true },
     { "type": "effect_type", "id": "targeted" },
+    { "type": "effect_type", "id": "bleed", "show_in_info": true },
     { "type": "monster_attack", "attack_type": "melee", "id": "slam", "cooldown": 5,
       "min_mul": 1, "max_mul": 1, "damage_max_instance": [ { "damage_type": "bash", "amount": 10 } ] },
     { "type": "MONSTER", "id": "leaper", "hp": 80, "speed": 100, "aggression": 100,
@@ -38,6 +41,11 @@ const CONTENT: &str = r#"[
       "starting_ammo": { "bullet": 10 },
       "special_attacks": [ { "type": "gun", "cooldown": 1, "gun_type": "rifle",
         "ranges": [ [ 0, 20, "DEFAULT" ] ], "require_targeting_monster": true } ] },
+    { "type": "MONSTER", "id": "gunner", "hp": 80, "speed": 200, "aggression": 100,
+      "morale": 100, "vision_night": 40, "default_faction": "hunter", "flags": [ "SEES", "IMMOBILE" ],
+      "starting_ammo": { "bullet": 10 },
+      "special_attacks": [ { "type": "gun", "cooldown": 1, "gun_type": "rifle",
+        "ranges": [ [ 0, 20, "DEFAULT" ] ] } ] },
     { "type": "MONSTER", "id": "biter", "hp": 80, "speed": 100, "aggression": 100,
       "morale": 100, "vision_night": 40, "default_faction": "hunter", "melee_skill": 4, "flags": [ "SEES" ],
       "special_attacks": [ { "type": "bite", "cooldown": 5,
@@ -46,7 +54,7 @@ const CONTENT: &str = r#"[
       "morale": 100, "vision_night": 40, "default_faction": "hunter", "melee_skill": 4, "flags": [ "SEES" ],
       "special_attacks": [ { "id": "slam" } ] },
     { "type": "MONSTER", "id": "prey", "hp": 300, "speed": 1, "default_faction": "prey",
-      "flags": [ "IMMOBILE" ] }
+      "material": [ "flesh" ], "flags": [ "IMMOBILE", "WARM" ] }
 ]"#;
 
 #[cfg(test)]
@@ -55,12 +63,12 @@ mod helpers {
         ATTACKER_TILE, CONTENT, Monster, MonsterTypeId, MonsterTypes, Monsters, SingleThread, TURN,
     };
     use super::{
-        Armour, AttackFacts, AttackOutcome, CharacterId, Combat, Creature, Dice, Harm, HarmOutcome,
-        ItemTypeId, Neighbours, Perception, Scent, StubCharacters, StubFields, StubItems,
-        StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting, StubSpecials,
-        Tile, Turns,
+        Armour, AttackFacts, AttackOutcome, CharacterId, Combat, Creature, Dice, FireOutcome, Harm,
+        HarmOutcome, MonsterHarm, Neighbours, Perception, Scent, StubCharacters, StubFields,
+        StubItems, StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting,
+        StubSpecials, Tile, Turns,
     };
-    use monsters::EffectId;
+    use monsters::{EffectId, ItemTypeId};
 
     pub(super) fn types() -> MonsterTypes {
         MonsterTypes::load_json(&[CONTENT]).unwrap()
@@ -107,12 +115,14 @@ mod helpers {
         }
     }
 
-    /// Combat where every swing lands and deals 5, and every gun is out
-    /// of ammunition; it records the special attacks' Harm and the guns fired.
+    /// Combat where every swing lands and deals 5, and a gun is out of
+    /// ammunition unless `shots` says what its shots did to the monsters
+    /// they hit; it records the special attacks' Harm and the guns fired.
     #[derive(Default)]
     pub(super) struct Records {
         pub(super) special_harm: Vec<Harm>,
         pub(super) guns_fired: Vec<AttackFacts>,
+        pub(super) shots: Option<Vec<MonsterHarm>>,
     }
 
     impl Combat for Records {
@@ -160,17 +170,21 @@ mod helpers {
             5
         }
         fn hit_landed(&mut self, _attacker: Tile, _target: CharacterId, _dice: &mut dyn Dice) {}
-        fn ranged_attack(
-            &mut self,
-            _attacker: Tile,
-            _aim: Tile,
-            _gun: &ItemTypeId,
-            _dice: &mut dyn Dice,
-        ) {
-        }
-        fn fire_gun(&mut self, attack: &AttackFacts, _dice: &mut dyn Dice) -> AttackOutcome {
+        fn fire_gun_attack(&mut self, attack: &AttackFacts, _dice: &mut dyn Dice) -> FireOutcome {
             self.guns_fired.push(attack.clone());
-            AttackOutcome::OutOfAmmunition
+            match self.shots.clone() {
+                Some(monsters_harmed) => FireOutcome {
+                    outcome: AttackOutcome::Fired {
+                        ammunition: Some(ItemTypeId("bullet".to_owned())),
+                        rounds: 1,
+                    },
+                    monsters_harmed,
+                },
+                None => FireOutcome {
+                    outcome: AttackOutcome::OutOfAmmunition,
+                    monsters_harmed: Vec::new(),
+                },
+            }
         }
         fn harm_received(
             &mut self,
@@ -217,6 +231,15 @@ mod helpers {
 
     /// The attacker and its prey placed, and one turn taken.
     pub(super) fn one_turn(attacker: &str, prey_tile: Tile) -> (Monsters, Stubs) {
+        one_turn_with(attacker, prey_tile, Stubs::default())
+    }
+
+    /// [`one_turn`], with these stubs.
+    pub(super) fn one_turn_with(
+        attacker: &str,
+        prey_tile: Tile,
+        mut stubs: Stubs,
+    ) -> (Monsters, Stubs) {
         let types = types();
         let mut dice = Lowest;
         let mut monsters = Monsters::default();
@@ -226,7 +249,6 @@ mod helpers {
                 &mut StubScripting::default(),
             );
         }
-        let mut stubs = Stubs::default();
         monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
         (monsters, stubs)
     }
@@ -251,7 +273,60 @@ mod helpers {
     }
 }
 
-use helpers::{Lowest, id, one_turn, sounds_made, tile_of};
+use helpers::{Lowest, Stubs, id, one_turn, one_turn_with, sounds_made, tile_of};
+
+const PREY_IN_RANGE: Tile = Tile { x: 5, y: 0, z: 0 };
+
+fn shot_at_prey(hit_points_lost: i32) -> Stubs {
+    let mut stubs = Stubs::default();
+    stubs.combat.shots = Some(vec![MonsterHarm {
+        monster: PREY_IN_RANGE,
+        effects: vec![monsters::Effect {
+            effect: monsters::EffectId("bleed".to_owned()),
+            intensity: 0,
+            duration: 20,
+        }],
+        hit_points_lost,
+    }]);
+    stubs
+}
+
+#[test]
+fn a_shot_that_hits_a_monster_makes_it_bleed_and_takes_its_hit_points_off() {
+    let (monsters, mut stubs) = one_turn_with("gunner", PREY_IN_RANGE, shot_at_prey(12));
+
+    let observables = monsters.observables(&stubs.neighbours());
+    let prey = observables
+        .monsters
+        .iter()
+        .find(|monster| monster.monster_type == id("prey"))
+        .unwrap();
+    assert_eq!(
+        (
+            prey.hit_points,
+            prey.effects
+                .iter()
+                .map(|shown| shown.effect.0.as_str())
+                .collect::<Vec<_>>()
+        ),
+        (288, vec!["bleed"])
+    );
+}
+
+#[test]
+fn a_monster_a_shot_kills_dies() {
+    let (monsters, mut stubs) = one_turn_with("gunner", PREY_IN_RANGE, shot_at_prey(300));
+
+    let observables = monsters.observables(&stubs.neighbours());
+    assert_eq!(
+        observables
+            .deaths
+            .iter()
+            .map(|death| (death.monster_type.clone(), death.tile))
+            .collect::<Vec<_>>(),
+        vec![(id("prey"), PREY_IN_RANGE)]
+    );
+}
 
 #[test]
 fn a_leaper_lands_on_the_nearest_tile_to_its_target_within_its_range() {

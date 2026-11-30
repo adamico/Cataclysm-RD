@@ -606,7 +606,13 @@ pub(crate) fn execute(
     {
         me.wander_force -= 1;
     }
-    fight.use_special_attacks(monsters, index, neighbours, sounds, dice);
+    fight.use_special_attacks(
+        monsters,
+        index,
+        neighbours,
+        (&mut *sounds, &mut *deaths),
+        dice,
+    );
     let Some(me) = monsters.get_mut(index) else {
         return;
     };

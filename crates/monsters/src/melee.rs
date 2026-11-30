@@ -58,6 +58,12 @@ const HURT_ANGER_DIVISOR: i32 = 3;
 const FRIEND_ATTACKED_MOOD: i32 = 15;
 const NO_INTENSITY_GIVEN: i32 = 0;
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Assailant {
+    Monster(usize),
+    Projectile,
+}
+
 pub(crate) struct Fight<'scene, 'turn> {
     pub(crate) scene: &'scene Scene<'turn>,
     pub(crate) senses: Senses<'turn>,
@@ -306,16 +312,22 @@ impl Fight<'_, '_> {
                 }
             }
             Occupant::Monster(victim) => {
-                self.on_hit(monsters, victim, Some(attacker), neighbours, dice);
+                self.on_hit(
+                    monsters,
+                    victim,
+                    Assailant::Monster(attacker),
+                    neighbours,
+                    dice,
+                );
             }
         }
     }
 
-    fn on_hit(
+    pub(crate) fn on_hit(
         &self,
         monsters: &mut [Monster],
         victim: usize,
-        attacker: Option<usize>,
+        assailant: Assailant,
         neighbours: &mut Neighbours<'_>,
         dice: &mut dyn Dice,
     ) {
@@ -325,9 +337,10 @@ impl Fight<'_, '_> {
         let defence = hit.facts.defence.clone();
         let chance = defence.as_ref().map_or(0, |(_, chance)| *chance);
         if dice.rng(0, DEFENCE_ROLL_MOST) <= chance
+            && let Assailant::Monster(attacker) = assailant
             && let Some((defence, _)) = defence
         {
-            let by = attacker.map(|attacker| Creature::Monster(self.scene.identity(attacker)));
+            let by = Some(Creature::Monster(self.scene.identity(attacker)));
             neighbours
                 .specials
                 .defence(&defence, self.scene.identity(victim), by, dice);
@@ -486,7 +499,13 @@ impl Fight<'_, '_> {
             );
             if let Occupant::Monster(victim) = target {
                 apply_damage(monsters, victim, outcome.total, false);
-                self.on_hit(monsters, victim, Some(index), neighbours, dice);
+                self.on_hit(
+                    monsters,
+                    victim,
+                    Assailant::Monster(index),
+                    neighbours,
+                    dice,
+                );
             }
         }
         if let Occupant::Monster(victim) = target {

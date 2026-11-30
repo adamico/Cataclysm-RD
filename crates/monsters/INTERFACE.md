@@ -70,6 +70,7 @@ crate monsters
     enum CorpseMark
     struct FieldOutcome
     trait Fields
+    struct FireOutcome
     trait HandWrittenSpecials
     struct Harm
     struct HarmOutcome
@@ -78,6 +79,7 @@ crate monsters
     trait Items
     trait Light
     enum MapFlag
+    struct MonsterHarm
     struct Neighbours
     trait NpcSociety
     trait Pathfinding
@@ -239,12 +241,17 @@ pub trait Combat {
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
     fn ranged_attack(
         &mut self,
-        attacker: Tile,
-        aim: Tile,
-        gun: &ItemTypeId,
-        dice: &mut dyn Dice,
+        _attacker: Tile,
+        _aim: Tile,
+        _gun: &ItemTypeId,
+        _dice: &mut dyn Dice,
     );
-    fn fire_gun(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> AttackOutcome;
+    fn fire_gun(&mut self, _attack: &AttackFacts, _dice: &mut dyn Dice) -> AttackOutcome;
+    fn fire_gun_attack(
+        &mut self,
+        attack: &AttackFacts,
+        dice: &mut dyn Dice,
+    ) -> FireOutcome;
     fn hostile_target_for_ally(
         &mut self,
         _attacker: Tile,

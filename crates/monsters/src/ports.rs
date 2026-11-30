@@ -426,6 +426,31 @@ pub enum AttackOutcome {
     },
 }
 
+/// The **Harm** one shot of a monster's gun landed on a monster, as Combat
+/// dealt it: Monsters puts the effects on, takes the hit points off, and
+/// the monster dies of it or reacts to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MonsterHarm {
+    /// The monster the shot hit, by its identity.
+    pub monster: Tile,
+    /// The effects the shot's Harm put on it, in the order Combat gave
+    /// them, before it took the hit points off: a bullet or a cut deep
+    /// enough makes it bleed.
+    pub effects: Vec<Effect>,
+    /// The hit points the shot took off.
+    pub hit_points_lost: i32,
+}
+
+/// What came of a monster firing its gun attack: the shots fired, and what
+/// each shot that hit a monster did to it, in the order the shots landed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FireOutcome {
+    /// The shots fired, and the ammunition they spent.
+    pub outcome: AttackOutcome,
+    /// What each shot that hit a monster did to it, in the order they landed.
+    pub monsters_harmed: Vec<MonsterHarm>,
+}
+
 /// A monster's armour against each damage type.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Armour {
@@ -518,19 +543,39 @@ pub trait Combat {
     /// The character `target` reacts to a hit from the monster on
     /// `attacker` (`Character::on_hit`).
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
-    /// The monster on `attacker` fires `gun` at `aim`. Replaced by
-    /// [`Combat::fire_gun`], which says what the shot spent.
-    fn ranged_attack(&mut self, attacker: Tile, aim: Tile, gun: &ItemTypeId, dice: &mut dyn Dice);
-    /// A monster fires its gun attack, as `attack` says
-    /// through the stand-in shooter: Combat loads the
-    /// ammunition, checks the gun has enough, and fires. What came of it.
-    /// Unless an Adapter says otherwise, it is [`Combat::ranged_attack`],
-    /// spending nothing.
-    fn fire_gun(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> AttackOutcome {
-        self.ranged_attack(attack.attacker, attack.aim, &attack.gun, dice);
+    /// The monster on `attacker` fires `gun` at `aim`. Monsters no longer
+    /// asks it: replaced by [`Combat::fire_gun_attack`]. Unless an Adapter says
+    /// otherwise, it does nothing.
+    fn ranged_attack(
+        &mut self,
+        _attacker: Tile,
+        _aim: Tile,
+        _gun: &ItemTypeId,
+        _dice: &mut dyn Dice,
+    ) {
+    }
+    /// A monster fires its gun attack, as `attack` says through the
+    /// stand-in shooter: Combat loads the ammunition, checks the gun has
+    /// enough, and fires. What came of it. Replaced by [`Combat::fire_gun_attack`],
+    /// which also says what the shots did to the monsters they hit. Unless
+    /// an Adapter says otherwise, it fires nothing and spends nothing.
+    fn fire_gun(&mut self, _attack: &AttackFacts, _dice: &mut dyn Dice) -> AttackOutcome {
         AttackOutcome::Fired {
             ammunition: None,
             rounds: 0,
+        }
+    }
+    /// A monster fires its gun attack, as `attack` says through the
+    /// stand-in shooter: Combat loads the ammunition, checks the gun has
+    /// enough, and fires. What came of it, and the Harm each shot landed
+    /// on a monster (`Creature::deal_projectile_attack`), in the order the
+    /// shots landed: Monsters applies each in that order. Unless an Adapter
+    /// says otherwise, it is [`Combat::fire_gun`]'s outcome, harming no
+    /// monster.
+    fn fire_gun_attack(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> FireOutcome {
+        FireOutcome {
+            outcome: self.fire_gun(attack, dice),
+            monsters_harmed: Vec::new(),
         }
     }
     /// The creature a monster friendly to the player, on `attacker`, aims

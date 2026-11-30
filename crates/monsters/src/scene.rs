@@ -20,6 +20,10 @@ impl Scene<'_> {
         self.identities.get(index).copied().unwrap_or_default()
     }
 
+    pub(crate) fn index_of(&self, identity: Tile) -> Option<usize> {
+        self.identities.iter().position(|tile| *tile == identity)
+    }
+
     pub(crate) fn occupant_at(&self, monsters: &[Monster], tile: Tile) -> Option<Occupant> {
         if let Some(index) = monsters
             .iter()

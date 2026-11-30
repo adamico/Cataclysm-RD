@@ -4,7 +4,7 @@ use crate::actors::Actor;
 use crate::melee::{Fight, add_effect};
 use crate::monster::Monster;
 use crate::monster_type::SpecialAttack;
-use crate::observables::Sound;
+use crate::observables::{Death, Sound};
 use crate::ports::Neighbours;
 
 const PACIFIED: &str = "pacified";
@@ -15,7 +15,7 @@ impl Fight<'_, '_> {
         monsters: &mut [Monster],
         index: usize,
         neighbours: &mut Neighbours<'_>,
-        sounds: &mut Vec<Sound>,
+        (sounds, deaths): (&mut Vec<Sound>, &mut Vec<Death>),
         dice: &mut dyn Dice,
     ) {
         let Some(me) = monsters.get(index) else {
@@ -42,7 +42,14 @@ impl Fight<'_, '_> {
                 random_index(dice, ready.len())
             };
             let attack = ready.remove(pick);
-            if self.special_attack_used(monsters, index, &attack, neighbours, sounds, dice) {
+            if self.special_attack_used(
+                monsters,
+                index,
+                &attack,
+                neighbours,
+                (&mut *sounds, &mut *deaths),
+                dice,
+            ) {
                 if let Some(me) = monsters.get_mut(index) {
                     reset_cooldown(me, &attack);
                 }
@@ -57,7 +64,7 @@ impl Fight<'_, '_> {
         index: usize,
         attack: &SpecialAttack,
         neighbours: &mut Neighbours<'_>,
-        sounds: &mut Vec<Sound>,
+        aftermath: (&mut Vec<Sound>, &mut Vec<Death>),
         dice: &mut dyn Dice,
     ) -> bool {
         match &attack.actor {
@@ -66,7 +73,7 @@ impl Fight<'_, '_> {
             }
             Some(Actor::Leap(leap)) => return self.leap(monsters, index, leap, neighbours, dice),
             Some(Actor::Gun(gun)) => {
-                return self.gun(monsters, index, gun, neighbours, sounds, dice);
+                return self.gun(monsters, index, gun, neighbours, aftermath, dice);
             }
             None => {}
         }
