@@ -140,9 +140,10 @@ The person made four decisions, all on [#41](https://github.com/adamico/Cataclys
 
 | kind of work         | human hours  | agent wall clock | tokens (harness) | what                                                                                                                               |
 | -------------------- | ------------ | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Monsters translation | four answers | about 54 min     |                  | translator, seven sessions: death, effects and regeneration, the Arbitrary orders, two bug fixes, FRIEND_DIED, the merge, coverage |
-| Monsters harness     | 0            | about 2 h        |                  | test-writer, three sessions: recorder formats 3 and 4, re-recording, the replay harness, nine layouts, the gate                    |
-| review               | 0            | about 15 min     |                  | reviewer, three sessions, each ending in an escalation                                                                             |
-| conducting           | 0            |                  |                  | ADR 0007 twice, briefs, the merges, notes and this entry                                                                           |
+| Monsters translation | four answers | about 54 min     | 958,493          | translator, seven sessions: death, effects and regeneration, the Arbitrary orders, two bug fixes, FRIEND_DIED, the merge, coverage |
+| Monsters harness     | 0            | about 2 h        | 686,924          | test-writer, three sessions: recorder formats 3 and 4, re-recording, the replay harness, nine layouts, the gate                    |
+| review               | 0            | about 15 min     | 158,044          | reviewer, three sessions, each ending in an escalation                                                                             |
+| conducting           | 0            |                  | 190,905          | ADR 0007 twice, briefs, the merges, notes and this entry                                                                           |
+| harness              |              |                  |                  | merging into the integration branch and re-running the checks                                                                      |
 
 The relay ran from 18:04 CET on 2026-11-29 to about 07:20 CET on 2026-11-30, with pauses while the person decided. The agent times are the harness's per-session durations. The person's time is the four decisions; their timestamps are on the issue's comments and aren't measured here.
