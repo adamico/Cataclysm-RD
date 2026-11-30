@@ -362,6 +362,14 @@ mod replay {
         replay_seeds("monster_comes_back", &[1, 3], Turns::Monsters);
     }
 
+    /// The player walks away from two zombies but not from a third, placed
+    /// before them: each monster is taken back by its own tile, and the one
+    /// the bubble keeps stays in it.
+    #[test]
+    fn a_monster_the_bubble_keeps_is_not_taken_back() {
+        replay_seeds("monster_stays_in_the_bubble", &EVERY_SEED, Turns::Monsters);
+    }
+
     /// Seed 2 of `monster_comes_back`: on turn 3760 the player has walked
     /// away again, and the feral human, off the map, stumbles (its
     /// `one_in(10)` at monmove.cpp:2790 comes up). A monster stumbles only
