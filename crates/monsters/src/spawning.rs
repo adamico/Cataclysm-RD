@@ -1,4 +1,4 @@
-use dice::{Dice, random_entry_removed};
+use dice::{Dice, random_entry_removed, random_index};
 
 use crate::content::{MonsterGroupId, MonsterTypeId};
 use crate::creature::CharacterId;
@@ -11,10 +11,12 @@ use crate::monster_type::MonsterTypes;
 use crate::ports::{Characters, Neighbours, RealityBubble};
 use crate::position::{SUBMAP_WIDTH, SubmapPosition, Tile, Turns};
 use crate::replay_unit::SpawnUnit;
+use crate::reproduction::{Nursery, SpawnPoint, SpawnPoints, make_pet};
 use crate::rules::{can_move_to, chooses_to_step};
 
 const LOADING_ORDER: &str = "loading";
 const PLACING_TRIES: usize = 10;
+const PLACING_RADIUS: i32 = 3;
 const EVOLVE_ROLL: i32 = 100;
 
 pub(crate) struct SpawnContent<'content> {
@@ -26,6 +28,7 @@ pub(crate) struct MonsterStore<'bubble> {
     pub(crate) in_bubble: &'bubble mut Vec<Monster>,
     pub(crate) taken_back: &'bubble mut TakenBack,
     pub(crate) hordes: &'bubble mut HordeStore,
+    pub(crate) spawn_points: &'bubble mut SpawnPoints,
 }
 
 pub(crate) fn spawn_into_submap(
@@ -41,29 +44,115 @@ pub(crate) fn spawn_into_submap(
         .hordes
         .get(&submap)
         .is_some_and(|groups| groups.iter().any(|group| !group.is_empty()));
-    if returning.is_empty() && !has_groups {
+    if returning.is_empty() && !has_groups && !bubble.spawn_points.contains_key(&submap) {
         return;
     }
     dice.begin_unit(&SpawnUnit { turn, submap });
-    load_taken_back(bubble.in_bubble, returning, submap, turn, neighbours, dice);
-    let Some(groups) = bubble.hordes.get_mut(&submap) else {
+    load_taken_back(bubble, returning, submap, turn, neighbours, dice);
+    let mut groups = bubble.hordes.remove(&submap).unwrap_or_default();
+    for group in groups.iter_mut().filter(|group| !group.is_empty()) {
+        spawn_group(bubble, group, submap, turn, content, neighbours, dice);
+    }
+    if !groups.is_empty() {
+        bubble.hordes.insert(submap, groups);
+    }
+    let points = bubble.spawn_points.remove(&submap).unwrap_or_default();
+    for point in points {
+        place_spawn_point(bubble, &point, turn, content, neighbours, dice);
+    }
+    bubble.spawn_points.remove(&submap);
+}
+
+fn load_into(
+    bubble: &mut MonsterStore<'_>,
+    monster: &mut Monster,
+    turn: Turns,
+    neighbours: &mut Neighbours<'_>,
+    dice: &mut dyn Dice,
+) {
+    loading::load(
+        monster,
+        turn,
+        neighbours.scripting,
+        &mut Nursery {
+            spawn_points: bubble.spawn_points,
+            items: neighbours.items,
+        },
+        dice,
+    );
+}
+
+fn place_spawn_point(
+    bubble: &mut MonsterStore<'_>,
+    point: &SpawnPoint,
+    turn: Turns,
+    content: &SpawnContent<'_>,
+    neighbours: &mut Neighbours<'_>,
+    dice: &mut dyn Dice,
+) {
+    let Some(facts) = content.types.get(&point.monster_type) else {
         return;
     };
-    for group in groups.iter_mut().filter(|group| !group.is_empty()) {
-        spawn_group(
-            bubble.in_bubble,
-            group,
-            submap,
-            turn,
-            content,
-            neighbours,
-            dice,
-        );
+    for _ in 0..point.count {
+        let mut baby = Monster::placed(facts, Tile::default(), dice);
+        let in_bubble: &[Monster] = bubble.in_bubble;
+        let view: &Neighbours<'_> = neighbours;
+        let free = |tile: Tile| {
+            !is_occupied(tile, in_bubble, view.characters) && can_move_to(&baby, tile, view)
+        };
+        let tile = if free(point.tile) {
+            Some(point.tile)
+        } else {
+            random_point_near(point.tile, view.reality_bubble, &free, dice)
+        };
+        let Some(tile) = tile else {
+            continue;
+        };
+        baby.spawn_at(tile);
+        load_into(bubble, &mut baby, turn, neighbours, dice);
+        neighbours.scripting.monster_spawned(tile);
+        if point.pet {
+            make_pet(&mut baby, dice);
+        }
+        bubble.in_bubble.push(baby);
     }
 }
 
+fn random_point_near(
+    centre: Tile,
+    reality_bubble: &dyn RealityBubble,
+    free: &dyn Fn(Tile) -> bool,
+    dice: &mut dyn Dice,
+) -> Option<Tile> {
+    let origin = reality_bubble.north_west();
+    let reach = PLACING_RADIUS;
+    let (west, east) = (centre.x - reach, centre.x + reach);
+    let (north, south) = (centre.y - reach, centre.y + reach);
+    for _ in 0..PLACING_TRIES {
+        let x = origin.x + dice.rng(west - origin.x, east - origin.x);
+        let y = origin.y + dice.rng(north - origin.y, south - origin.y);
+        let level_of_a_flat_box = dice.rng(centre.z, centre.z);
+        let tile = Tile {
+            x,
+            y,
+            z: level_of_a_flat_box,
+        };
+        if free(tile) {
+            return Some(tile);
+        }
+    }
+    let suitable: Vec<Tile> = (north..=south)
+        .flat_map(|y| (west..=east).map(move |x| Tile { x, y, z: centre.z }))
+        .filter(|tile| free(*tile))
+        .collect();
+    if suitable.is_empty() {
+        return None;
+    }
+    suitable.get(random_index(dice, suitable.len())).copied()
+}
+
 fn load_taken_back(
-    in_bubble: &mut Vec<Monster>,
+    bubble: &mut MonsterStore<'_>,
     mut returning: Vec<Monster>,
     submap: SubmapPosition,
     turn: Turns,
@@ -87,18 +176,18 @@ fn load_taken_back(
         };
         let mut monster = returning.remove(index);
         let tile = monster.tile;
-        if is_occupied(tile, in_bubble, neighbours.characters)
+        if is_occupied(tile, bubble.in_bubble, neighbours.characters)
             || !chooses_to_step(&monster, tile, tile, neighbours)
         {
             continue;
         }
-        loading::load(&mut monster, turn, neighbours.scripting, dice);
-        in_bubble.push(monster);
+        load_into(bubble, &mut monster, turn, neighbours, dice);
+        bubble.in_bubble.push(monster);
     }
 }
 
 fn spawn_group(
-    in_bubble: &mut Vec<Monster>,
+    bubble: &mut MonsterStore<'_>,
     group: &mut Horde,
     submap: SubmapPosition,
     turn: Turns,
@@ -106,7 +195,7 @@ fn spawn_group(
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) {
-    let Some(mut locations) = spawn_locations(in_bubble, group, submap, neighbours) else {
+    let Some(mut locations) = spawn_locations(bubble.in_bubble, group, submap, neighbours) else {
         return;
     };
     if locations.is_empty() {
@@ -130,8 +219,8 @@ fn spawn_group(
                 head_near_target(&mut member, group, tile, dice);
             }
             member.tile = tile;
-            loading::load(&mut member, turn, neighbours.scripting, dice);
-            in_bubble.push(member);
+            load_into(bubble, &mut member, turn, neighbours, dice);
+            bubble.in_bubble.push(member);
             break;
         }
     }

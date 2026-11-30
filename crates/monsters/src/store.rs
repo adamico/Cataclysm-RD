@@ -13,6 +13,7 @@ use crate::phases::{self, TurnOutput};
 use crate::ports::{Neighbours, RealityBubble, Scripting, WorldGeneration};
 use crate::position::{SubmapPosition, Tile, Turns};
 use crate::quirks;
+use crate::reproduction::SpawnPoints;
 use crate::rules;
 use crate::spawning::{self, MonsterStore, SpawnContent};
 
@@ -26,6 +27,7 @@ pub struct Monsters {
     in_bubble: Vec<Monster>,
     taken_back: TakenBack,
     hordes: HordeStore,
+    spawn_points: SpawnPoints,
     rejoining: bool,
     deaths: Vec<Death>,
     messages: Vec<MonsterMessage>,
@@ -56,7 +58,13 @@ impl Monsters {
 
     /// One turn over the Reality bubble (ADR 0007): the monsters left dead
     /// from before die for good, then the lifecycle of every monster (its
-    /// effects, regenerating, the fields on its tile), then the **Plan** of
+    /// effects, regenerating, the fields on its tile and, on the turn a day
+    /// begins, the daily step: a monster that breeds draws whether it is a
+    /// female, and each time it was due to breed since, in its mating
+    /// season, a female has a litter, surely the first time, then one in
+    /// three, one in five, and so on; a litter of newborns waits on her
+    /// tile for the next spawn into her submap, and an egg layer lays her
+    /// clutch on her tile through Items), then the **Plan** of
     /// every living monster from one snapshot, run on `pool`, then each
     /// living monster in Arrival order applies its plan, decides and acts
     /// until it has no moves left or is dead; then the monsters that died
@@ -80,6 +88,7 @@ impl Monsters {
             TurnOutput {
                 sounds: &mut self.sounds,
                 deaths: &mut self.deaths,
+                spawn_points: &mut self.spawn_points,
             },
             dice,
         );
@@ -159,12 +168,21 @@ impl Monsters {
     /// Horde's target, as long as it is far and the Horde keen. Then the
     /// group is empty, and lingers until the Hordes next move.
     ///
+    /// Last, each litter of newborns waiting on the submap comes in, in the
+    /// order they were born, one newborn at a time: onto its mother's tile
+    /// if it is free (no creature on it, and the newborn would step
+    /// there), or else onto a free tile within 3 of it on the Reality
+    /// bubble, up to ten drawn, then one drawn from all the free ones; a
+    /// newborn with nowhere to go is lost. Scripting's spawn hooks run for
+    /// each, after its loading hooks, and a pet's newborns are pets.
+    ///
     /// Every monster that comes in catches up on the time it was away (a
     /// new one, since the cataclysm): its upgrade time is drawn, its
-    /// special attacks cool down, it tries to reproduce (drawing the
-    /// litter, though the newborns are not placed yet), its anger calms,
-    /// it regenerates, and it starts with no moves. Then Scripting's
-    /// loading hooks run for it.
+    /// special attacks cool down, it tries to reproduce (its litters wait
+    /// on its tile, and those on this submap come in last; an egg layer
+    /// lays her clutches through Items), its anger
+    /// calms, it regenerates, and it starts with no moves. Then
+    /// Scripting's loading hooks run for it.
     pub fn spawn_into_submap(
         &mut self,
         turn: Turns,
@@ -178,6 +196,7 @@ impl Monsters {
             in_bubble: &mut self.in_bubble,
             taken_back: &mut self.taken_back,
             hordes: &mut self.hordes,
+            spawn_points: &mut self.spawn_points,
         };
         let content = SpawnContent { types, groups };
         spawning::spawn_into_submap(&mut bubble, turn, submap, &content, neighbours, dice);
@@ -228,20 +247,15 @@ impl Monsters {
         horde_rules::signal_hordes(&mut self.hordes, turn, sound, at, power, dice);
     }
 
-    /// The step taken once a day: refilling, reproduction, and dying Hordes shrinking.
-    pub fn daily_step(
-        &mut self,
-        turn: Turns,
-        reality_bubble: &mut dyn RealityBubble,
-        dice: &mut dyn Dice,
-    ) {
-        rules::daily_step(
-            &mut self.in_bubble,
-            &mut self.hordes,
-            turn,
-            reality_bubble,
-            dice,
-        );
+    /// The Hordes' part of the step taken once a day, before the Hordes
+    /// move: on every overmap near the `player`, each dying group keeps four
+    /// fifths of its population, rounded down, and every group left holding
+    /// no monsters is gone. It draws nothing.
+    ///
+    /// The monsters' part is in their lifecycle, on the turn a day begins
+    /// ([`Monsters::take_turn`]).
+    pub fn daily_step(&mut self, player: SubmapPosition) {
+        horde_rules::shrink_dying_groups(&mut self.hordes, player);
     }
 
     /// Monsters' Observables, now. Each monster's attitude to the player is

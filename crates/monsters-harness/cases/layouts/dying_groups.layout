@@ -1,0 +1,20 @@
+# Groups on the day start (turn 5616000), when BN's daily step shrinks dying
+# groups to four fifths and erases empty ones, before the Hordes move:
+# a group that is not a Horde emptied by spawning 150 turns before
+# (the clock then jumps to the turn before the day start), so the Horde
+# after it on its submap takes index 0, not 1, when the Hordes move; a
+# dying Horde and a dying group shrinking, a dying group of one emptied
+# and erased; an empty group and an empty Horde erased; a Horde that
+# isn't dying unchanged. All but the first two are outside the bubble.
+clock 5615850
+clock_jump 5615850 5615999
+ter all t_dirt
+group 1 0 GROUP_ZOMBIE 3
+horde 1 0 GROUP_ZOMBIE 2 behaviour=roam interest=0 target=1,0
+horde 9 0 GROUP_ZOMBIE 50 behaviour=roam dying
+group -9 2 GROUP_ZOMBIE 7 dying
+group 0 9 GROUP_ZOMBIE 1 dying
+group 0 -9 GROUP_ZOMBIE 0
+horde 9 9 GROUP_ZOMBIE 0 behaviour=roam
+horde -9 -9 GROUP_ZOMBIE 20 behaviour=roam
+turns 4

@@ -116,6 +116,7 @@ WRAPS+=(
     _ZN4item11make_corpseERK9string_idI5mtypeE10time_pointRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi
     _ZN10item_group10items_fromERK9string_idI10Item_groupERK10time_point
     _ZN10item_group10items_fromERK9string_idI10Item_groupE
+    _ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEO12detached_ptrI4itemEb
     # Combat (the virtual calls are patched in the vtables instead)
     _ZN8Creature10add_effectERK6effectbb
     _ZN8Creature10add_effectERK9string_idI11effect_typeERK13time_durationRKS0_I14body_part_typeEibb

@@ -26,6 +26,7 @@ crate monsters
     enum Creature
   mod horde (private)
     struct Horde
+      fn dying
       fn heading_for
       fn joined_by
       fn new
@@ -115,6 +116,7 @@ The traits this context needs its neighbours to implement (ADR 0006), without th
 ```rust
 pub trait RealityBubble {
     fn is_inside(&self, tile: Tile) -> bool;
+    fn north_west(&self) -> Tile;
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
     fn move_cost(&self, tile: Tile) -> i32;
     fn valid_move(
@@ -158,6 +160,15 @@ pub trait Items {
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    fn lay_eggs(
+        &mut self,
+        tile: Tile,
+        egg: &ItemTypeId,
+        count: i32,
+        laid_on: Turns,
+        friendly: bool,
+        dice: &mut dyn Dice,
+    );
 }
 
 pub trait Perception: Sync {

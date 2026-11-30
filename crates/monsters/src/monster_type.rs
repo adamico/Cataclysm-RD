@@ -5,7 +5,8 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 
 use crate::content::{
-    DeathEffectId, EffectId, FactionId, ItemGroupId, MonsterGroupId, MonsterTypeId, SpecialAttackId,
+    DeathEffectId, EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId, MonsterTypeId,
+    SpecialAttackId,
 };
 use crate::effect_type::{EffectTypeJson, EffectTypes};
 
@@ -94,6 +95,19 @@ pub(crate) struct Triggers {
 pub(crate) struct Reproduction {
     pub(crate) baby_days: i32,
     pub(crate) baby_count: i32,
+    pub(crate) baby: Baby,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Baby {
+    Monster(MonsterTypeId),
+    Egg(ItemTypeId),
+}
+
+impl Default for Baby {
+    fn default() -> Self {
+        Self::Egg(ItemTypeId(String::new()))
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -305,9 +319,15 @@ struct UpgradeObjectJson {
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the fields are BN's JSON keys, which all start with baby"
+)]
 struct ReproductionJson {
     baby_timer: Option<i32>,
     baby_count: Option<i32>,
+    baby_monster: Option<String>,
+    baby_egg: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -460,6 +480,8 @@ struct Resolved {
     upgrade: Option<Upgrade>,
     baby_days: Option<i32>,
     baby_count: i32,
+    baby_monster: String,
+    baby_egg: String,
     baby_flags: Vec<String>,
 }
 
@@ -491,7 +513,19 @@ impl Default for Resolved {
             upgrade: None,
             baby_days: None,
             baby_count: NO_BABY_COUNT,
+            baby_monster: String::new(),
+            baby_egg: String::new(),
             baby_flags: Vec::new(),
+        }
+    }
+}
+
+impl Resolved {
+    fn baby(&self) -> Baby {
+        if self.baby_monster.is_empty() {
+            Baby::Egg(ItemTypeId(self.baby_egg.clone()))
+        } else {
+            Baby::Monster(MonsterTypeId(self.baby_monster.clone()))
         }
     }
 }
@@ -585,12 +619,7 @@ impl<'json> Catalogue<'json> {
         }
         apply_upgrades(object.upgrades.as_ref(), &mut resolved.upgrade);
         if let Some(reproduction) = &object.reproduction {
-            if let Some(days) = reproduction.baby_timer {
-                resolved.baby_days = Some(days);
-            }
-            if let Some(count) = reproduction.baby_count {
-                resolved.baby_count = count;
-            }
+            apply_reproduction(reproduction, resolved);
         }
         if let Some(baby_flags) = &object.baby_flags {
             resolved.baby_flags.clone_from(baby_flags);
@@ -839,9 +868,25 @@ impl<'json> Catalogue<'json> {
                 .map(|baby_days| Reproduction {
                     baby_days,
                     baby_count: resolved.baby_count,
+                    baby: resolved.baby(),
                 }),
             mating_seasons: resolved.baby_flags.clone(),
         }
+    }
+}
+
+fn apply_reproduction(reproduction: &ReproductionJson, resolved: &mut Resolved) {
+    if let Some(days) = reproduction.baby_timer {
+        resolved.baby_days = Some(days);
+    }
+    if let Some(count) = reproduction.baby_count {
+        resolved.baby_count = count;
+    }
+    if let Some(baby) = &reproduction.baby_monster {
+        resolved.baby_monster.clone_from(baby);
+    }
+    if let Some(egg) = &reproduction.baby_egg {
+        resolved.baby_egg.clone_from(egg);
     }
 }
 

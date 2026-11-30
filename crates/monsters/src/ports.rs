@@ -112,6 +112,11 @@ pub struct TrapOutcome {
 pub trait RealityBubble {
     /// Whether the tile is inside the Reality bubble.
     fn is_inside(&self, tile: Tile) -> bool;
+    /// The Reality bubble's north-west tile, where BN's map counts its own
+    /// coordinates from: a spawn point's newborn that can't have its own
+    /// tile draws a tile near it in those coordinates. Only `x` and `y`
+    /// count.
+    fn north_west(&self) -> Tile;
     /// Whether the terrain or furniture on the tile has `flag`.
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool;
     /// What it costs to step onto `tile`, in moves, as BN's map counts it:
@@ -219,6 +224,20 @@ pub trait Items {
     /// Leaves one item of `item_type` on `tile`, such as the bear trap a
     /// monster breaks free of.
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    /// Lays a stack of `count` eggs of `egg` on `tile`, a monster's
+    /// clutch, dated `laid_on`, the turn they were due, and marked to hatch
+    /// friendly when `friendly`, for a pet's. Making the stack and placing
+    /// it, spilling over to nearby tiles when the tile can't hold it, are
+    /// Items rules, so the call takes the dice.
+    fn lay_eggs(
+        &mut self,
+        tile: Tile,
+        egg: &ItemTypeId,
+        count: i32,
+        laid_on: Turns,
+        friendly: bool,
+        dice: &mut dyn Dice,
+    );
 }
 
 /// The scent on a tile: how strong it is, and what kind.

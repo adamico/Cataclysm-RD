@@ -16,6 +16,7 @@ pub(crate) type HordeStore = BTreeMap<SubmapPosition, Vec<Horde>>;
 pub(crate) type TakenBack = BTreeMap<SubmapPosition, Vec<Monster>>;
 
 const MOVING_RADIUS: i32 = 22;
+const DYING_KEEPS: (u32, u32) = (4, 5);
 const CITY: &str = "city";
 const ROAM: &str = "roam";
 const LEAST_INTEREST: i32 = 15;
@@ -407,6 +408,28 @@ fn tile_text(tile: Tile) -> String {
 
 fn overmap_text(overmap: OvermapPosition) -> String {
     format!("({},{})", overmap.x, overmap.y)
+}
+
+pub(crate) fn shrink_dying_groups(hordes: &mut HordeStore, player: SubmapPosition) {
+    for overmap in overmaps_near(player, MOVING_RADIUS) {
+        for position in positions_on(hordes, overmap) {
+            let Some(groups_there) = hordes.get_mut(&position) else {
+                continue;
+            };
+            for group in groups_there.iter_mut().filter(|group| group.dying) {
+                group.population = four_fifths(group.population);
+            }
+            groups_there.retain(|group| !group.is_empty());
+            if groups_there.is_empty() {
+                hordes.remove(&position);
+            }
+        }
+    }
+}
+
+fn four_fifths(population: u32) -> u32 {
+    let kept = u64::from(population) * u64::from(DYING_KEEPS.0) / u64::from(DYING_KEEPS.1);
+    u32::try_from(kept).unwrap_or(population)
 }
 
 fn place(hordes: &mut HordeStore, arriving: Vec<Horde>) {
