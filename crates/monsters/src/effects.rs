@@ -137,6 +137,18 @@ impl Monster {
         self.process_one_effect(&mut added, None, dice);
     }
 
+    pub(crate) fn keep_effect(&mut self, effect: &Effect) {
+        self.removed_effects.retain(|on| on.effect != effect.effect);
+        match self
+            .effects
+            .iter_mut()
+            .find(|on| on.effect == effect.effect)
+        {
+            Some(on) => on.clone_from(effect),
+            None => self.effects.push(effect.clone()),
+        }
+    }
+
     pub(crate) fn remove_effect(&mut self, effect: &str) {
         let (removed, kept) = std::mem::take(&mut self.effects)
             .into_iter()

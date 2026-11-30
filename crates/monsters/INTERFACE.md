@@ -79,6 +79,7 @@ crate monsters
     trait Items
     trait Light
     enum MapFlag
+    struct MonsterHarmOutcome
     struct Neighbours
     trait NpcSociety
     trait Pathfinding
@@ -105,6 +106,7 @@ crate monsters
       fn arrive
       fn daily_step
       fn hear_sound
+      fn hear_sound_from
       fn move_hordes
       fn observables
       fn rejoining_hordes
@@ -154,8 +156,8 @@ pub trait RealityBubble {
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32);
-    fn dangers(&self, _tile: Tile) -> TileDangers;
-    fn is_in_sunlight(&self, _tile: Tile) -> bool;
+    fn dangers(&self, tile: Tile) -> TileDangers;
+    fn is_in_sunlight(&self, tile: Tile) -> bool;
 }
 
 pub trait Characters {
@@ -169,7 +171,7 @@ pub trait Characters {
 pub trait Items {
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice);
     fn lay_eggs(
         &mut self,
         tile: Tile,
@@ -245,7 +247,7 @@ pub trait Combat {
         armour: &Armour,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> i32;
+    ) -> MonsterHarmOutcome;
 }
 
 pub trait NpcSociety {

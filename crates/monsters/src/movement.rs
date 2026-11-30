@@ -428,7 +428,15 @@ pub(crate) fn move_to(
     } else if me.has_effect(NO_SIGHT) {
         me.remove_effect(NO_SIGHT);
     }
-    creature_on_trap(monsters, index, true, neighbours, traces.deaths, dice);
+    creature_on_trap(
+        monsters,
+        index,
+        true,
+        scene,
+        neighbours,
+        traces.deaths,
+        dice,
+    );
     true
 }
 

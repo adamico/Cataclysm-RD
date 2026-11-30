@@ -4,10 +4,11 @@
 //! [`StubCombat`] **records every attack, every hit, every Harm and every
 //! effect taken off a character, doing
 //! nothing else**, and makes no draws. Every hit roll is 0, so every melee
-//! attack misses, and Harm takes no hit points off.
+//! attack misses, and Harm landing on a monster does what
+//! [`StubCombat::harm_landing`] says: by default, nothing.
 
 use dice::Dice;
-use monsters::ports::{Armour, Combat, Harm, HarmOutcome};
+use monsters::ports::{Armour, Combat, Harm, HarmOutcome, MonsterHarmOutcome};
 use monsters::{CharacterId, Creature, EffectId, ItemTypeId, Tile};
 
 const MISSED: i32 = -1;
@@ -87,11 +88,14 @@ pub enum CombatCall {
     },
 }
 
-/// Combat, faked: attacks miss, Harm takes nothing off, every call is recorded.
+/// Combat, faked: attacks miss, Harm on a monster does what it is told, every
+/// call is recorded.
 #[derive(Clone, Debug, Default)]
 pub struct StubCombat {
     /// Every call, in order.
     pub calls: Vec<CombatCall>,
+    /// What every Harm landing on a monster does to it: by default, nothing.
+    pub harm_landing: MonsterHarmOutcome,
 }
 
 impl Combat for StubCombat {
@@ -176,12 +180,12 @@ impl Combat for StubCombat {
         armour: &Armour,
         harm: &Harm,
         _dice: &mut dyn Dice,
-    ) -> i32 {
+    ) -> MonsterHarmOutcome {
         self.calls.push(CombatCall::HarmReceived {
             victim,
             armour: armour.clone(),
             harm: harm.clone(),
         });
-        0
+        self.harm_landing.clone()
     }
 }

@@ -5,8 +5,8 @@ use dice::{Dice, ForeignCall};
 use monsters::ports::{
     Armour, Characters, City, Combat, Corpse, DangerousField, FieldDanger, FieldOutcome, Fields,
     HandWrittenSpecials, Harm, HarmOutcome, HarmUnit, HordeTarget, Items, Light, MapFlag,
-    Neighbours, Pathfinding, Perception, RealityBubble, Scent, Scripting, TileDangers, TrapFacts,
-    TrapOutcome, WorldGeneration,
+    MonsterHarmOutcome, Neighbours, Pathfinding, Perception, RealityBubble, Scent, Scripting,
+    TileDangers, TrapFacts, TrapOutcome, WorldGeneration,
 };
 use monsters::{
     Attitude, CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId,
@@ -653,7 +653,7 @@ impl RealityBubble for CaseRealityBubble {
                 intensity: number(2),
             });
         }
-        let harm = Harm {
+        let harms = vec![Harm {
             units: recorded_harm(&call, "harms.0")
                 .into_iter()
                 .map(|(damage_type, amount, penetration, scale)| HarmUnit {
@@ -663,10 +663,10 @@ impl RealityBubble for CaseRealityBubble {
                     scale: narrow(scale),
                 })
                 .collect(),
-        };
+        }];
         let moved_to = tile_argument(&call, "moved_to");
         TrapOutcome {
-            harm,
+            harms,
             effects,
             held: false,
             moved_to: (moved_to != tile).then_some(moved_to),
@@ -1046,8 +1046,8 @@ impl Items for CaseItems {
         }
     }
 
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
-        self.calls.spawn_item(tile, item_type);
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice) {
+        self.calls.spawn_item(tile, item_type, dice);
         self.left_by_rust.push((tile, item_type.0.clone()));
     }
 
@@ -1517,13 +1517,16 @@ impl Combat for CaseCombat {
         _armour: &Armour,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> i32 {
+    ) -> MonsterHarmOutcome {
         let Some(call) = dice.foreign("Creature::deal_damage") else {
-            return 0;
+            return MonsterHarmOutcome::default();
         };
         check_creature(&call, "victim", Creature::Monster(victim));
         check_harm(&call, "harm", harm);
-        integer_result(&call, "total")
+        MonsterHarmOutcome {
+            hit_points_lost: integer_result(&call, "total"),
+            effects: Vec::new(),
+        }
     }
 
     fn remove_effect(&mut self, target: CharacterId, effect: &EffectId, dice: &mut dyn Dice) {

@@ -2,7 +2,9 @@
 //! Port stubbed but Combat, which lands every swing.
 
 use dice::Dice;
-use monsters::ports::{Armour, Combat, Harm, HarmOutcome, Neighbours, Perception, Scent};
+use monsters::ports::{
+    Armour, Combat, Harm, HarmOutcome, MonsterHarmOutcome, Neighbours, Perception, Scent,
+};
 use monsters::{CharacterId, Creature, ItemTypeId, Monster, MonsterTypeId, MonsterTypes, Monsters};
 use monsters::{Tile, Turns};
 use monsters_characters_stub::StubCharacters;
@@ -32,9 +34,10 @@ const CONTENT: &str = r#"[
 #[cfg(test)]
 mod helpers {
     use super::{
-        Armour, CharacterId, Combat, Creature, Dice, Harm, HarmOutcome, ItemTypeId, Neighbours,
-        Perception, Scent, StubCharacters, StubFields, StubItems, StubLight, StubNpcSociety,
-        StubPathfinding, StubRealityBubble, StubScripting, StubSpecials, Tile, Turns,
+        Armour, CharacterId, Combat, Creature, Dice, Harm, HarmOutcome, ItemTypeId,
+        MonsterHarmOutcome, Neighbours, Perception, Scent, StubCharacters, StubFields, StubItems,
+        StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting, StubSpecials,
+        Tile, Turns,
     };
     use super::{CONTENT, MonsterTypeId, MonsterTypes};
     use monsters::EffectId;
@@ -149,8 +152,8 @@ mod helpers {
             _armour: &Armour,
             _harm: &Harm,
             _dice: &mut dyn Dice,
-        ) -> i32 {
-            0
+        ) -> MonsterHarmOutcome {
+            MonsterHarmOutcome::default()
         }
     }
 

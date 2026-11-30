@@ -68,7 +68,7 @@ impl Items for StubItems {
         });
     }
 
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, _dice: &mut dyn Dice) {
         self.calls.push(ItemsCall::SpawnItem {
             tile,
             item_type: item_type.clone(),

@@ -14,7 +14,7 @@ use crate::ports::{MapFlag, Neighbours};
 use crate::position::Tile;
 use crate::pushing::{Push, push_to};
 use crate::quirks::LatePlanOverwrite;
-use crate::scene::Occupant;
+use crate::scene::{Occupant, Scene};
 use crate::traps::creature_on_trap;
 
 const IDLE_MOVE_COST: i32 = 100;
@@ -650,6 +650,7 @@ fn drowns(monster: &Monster, neighbours: &Neighbours<'_>, dice: &mut dyn Dice) -
 fn survives_the_ground(
     monsters: &mut [Monster],
     index: usize,
+    scene: &Scene<'_>,
     neighbours: &mut Neighbours<'_>,
     deaths: &mut Vec<Death>,
     dice: &mut dyn Dice,
@@ -661,7 +662,7 @@ fn survives_the_ground(
                 .has_flag(me.tile, MapFlag::NoFloor)
     });
     if falls {
-        creature_on_trap(monsters, index, false, neighbours, deaths, dice);
+        creature_on_trap(monsters, index, false, scene, neighbours, deaths, dice);
         if monsters.get(index).is_none_or(Monster::is_dead) {
             return false;
         }
@@ -691,7 +692,7 @@ pub(crate) fn execute(
         me.wander_force -= 1;
     }
     fight.use_special_attacks(monsters, index, neighbours, dice);
-    if !survives_the_ground(monsters, index, neighbours, deaths, dice) {
+    if !survives_the_ground(monsters, index, fight.scene, neighbours, deaths, dice) {
         return;
     }
     if monsters.get(index).is_none_or(|me| me.moves < 0) {

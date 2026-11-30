@@ -99,8 +99,10 @@ pub struct TrapFacts {
 /// What a trap did to the monster that sprang it, for Monsters to apply.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TrapOutcome {
-    /// The **Harm** it deals the monster, which lands through [`Combat`].
-    pub harm: Harm,
+    /// The **Harm** it deals the monster, one for each foot or leg it hurts,
+    /// in the order the trap deals them: each lands through [`Combat`] in
+    /// turn. Empty when it deals none.
+    pub harms: Vec<Harm>,
     /// The effects it gives the monster.
     pub effects: Vec<Effect>,
     /// Whether it holds the monster where it is.
@@ -229,16 +231,10 @@ pub trait RealityBubble {
     }
     /// What on `tile` may harm a monster that steps there: lava, an open
     /// pit, fire and its intensity, electricity, and dangerous fields.
-    /// Unless an Adapter says otherwise, nothing: [`TileDangers::default`].
-    fn dangers(&self, _tile: Tile) -> TileDangers {
-        TileDangers::default()
-    }
+    fn dangers(&self, tile: Tile) -> TileDangers;
     /// Whether the sun shines on `tile` now, from the weather and the time
-    /// of day, outdoors. Unless an Adapter says otherwise, it does not:
-    /// `false`.
-    fn is_in_sunlight(&self, _tile: Tile) -> bool {
-        false
-    }
+    /// of day, outdoors.
+    fn is_in_sunlight(&self, tile: Tile) -> bool;
 }
 
 /// The characters, the player and NPCs, as far as monsters find them.
@@ -305,8 +301,9 @@ pub trait Items {
     /// options set it, so the call takes the dice.
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
     /// Leaves one item of `item_type` on `tile`, such as the bear trap a
-    /// monster breaks free of.
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    /// monster breaks free of. Making the item is an Items rule that may
+    /// draw (whether a variable-sized item fits), so the call takes the dice.
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice);
     /// Lays a stack of `count` eggs of `egg` on `tile`, a monster's
     /// clutch, dated `laid_on`, the turn they were due, and marked to hatch
     /// friendly when `friendly`, for a pet's. Making the stack and placing
@@ -390,6 +387,16 @@ pub struct HarmOutcome {
     pub body_part: Option<String>,
 }
 
+/// What **Harm** landing on a monster did to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MonsterHarmOutcome {
+    /// The hit points it took off, after armour.
+    pub hit_points_lost: i32,
+    /// The effects Combat put on the monster as the Harm landed, each as it
+    /// stands on the monster after: Monsters keeps them as they are.
+    pub effects: Vec<Effect>,
+}
+
 /// A monster's armour against each damage type.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Armour {
@@ -470,15 +477,17 @@ pub trait Combat {
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
     /// The monster on `attacker` fires `gun` at `aim`.
     fn ranged_attack(&mut self, attacker: Tile, aim: Tile, gun: &ItemTypeId, dice: &mut dyn Dice);
-    /// `harm` lands on the monster on `victim`, through `armour`. The hit
-    /// points it takes off.
+    /// `harm` lands on the monster on `victim`, through `armour`
+    /// (`Creature::deal_damage`): the hit points it takes off, and the
+    /// effects Combat puts on the monster as it lands, such as bleeding from
+    /// a deep cut, already processed as they were put on.
     fn harm_received(
         &mut self,
         victim: Tile,
         armour: &Armour,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> i32;
+    ) -> MonsterHarmOutcome;
 }
 
 /// What NPC society says about characters and the monsters they keep.
@@ -630,8 +639,9 @@ pub trait HandWrittenSpecials {
 /// context: it goes away once the pathfinder is ported.
 pub trait Pathfinding {
     /// The route the monster of `monster_type` walks from `from` to `to`,
-    /// with its type's pathfinding settings: the tiles after `from`, empty
-    /// when there is none. Choosing among equally good tiles draws.
+    /// with its type's pathfinding settings: its tiles in order, `from`
+    /// first and `to` last, as BN's monster keeps it, or empty when there
+    /// is none. Choosing among equally good tiles draws.
     fn route(
         &mut self,
         monster_type: &MonsterTypeId,

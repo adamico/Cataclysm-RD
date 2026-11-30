@@ -3,7 +3,7 @@ use thread_pool::ThreadPool;
 
 use crate::content::FactionId;
 use crate::creature::Creature;
-use crate::hearing::Hearing;
+use crate::hearing::{HeardSound, Hearing, SoundMaker};
 use crate::horde::Horde;
 use crate::horde_rules::{self, HordeStore, HordeWorld, TakenBack};
 use crate::monster::Monster;
@@ -36,7 +36,7 @@ pub struct Monsters {
     messages: Vec<MonsterMessage>,
     sounds: Vec<Sound>,
     sound_makers: Vec<FactionId>,
-    heard: Vec<Sound>,
+    heard: Vec<HeardSound>,
 }
 
 impl Monsters {
@@ -249,10 +249,39 @@ impl Monsters {
     /// order it was made. The monsters hear the sounds at the start of the
     /// next turn ([`Monsters::take_turn`]): each hears the loudest that
     /// reaches it, as the Reality bubble says how loud it is there. A sound
-    /// a monster made in the last turn is known as its: footsteps its own
-    /// faction ignores.
+    /// a monster made in the last turn is known as its, by its source and
+    /// volume: footsteps its own faction ignores. Where another sound has the
+    /// same source and volume, such as a door's swish on the tile a monster
+    /// then steps onto, this may take the one for the other; a caller that
+    /// knows who made each sound pushes it in with
+    /// [`Monsters::hear_sound_from`] instead.
     pub fn hear_sound(&mut self, sound: &Sound, _dice: &mut dyn Dice) {
-        self.heard.push(sound.clone());
+        self.heard.push(HeardSound {
+            sound: sound.clone(),
+            maker: None,
+        });
+    }
+
+    /// A sound made since the last turn, as [`Monsters::hear_sound`], with
+    /// what the sound itself says of who made it, as BN's does: the faction
+    /// of the monster that made it, none when no monster did, and whether it
+    /// is the noise of something moving (`movement`), such as footsteps or
+    /// a door swinging open. A monster ignores its own faction's movement
+    /// noise, and nothing else of it.
+    pub fn hear_sound_from(
+        &mut self,
+        sound: &Sound,
+        monster_faction: Option<&FactionId>,
+        movement: bool,
+        _dice: &mut dyn Dice,
+    ) {
+        self.heard.push(HeardSound {
+            sound: sound.clone(),
+            maker: Some(SoundMaker {
+                movement,
+                faction: monster_faction.cloned().unwrap_or_default(),
+            }),
+        });
     }
 
     /// A loud sound, the turn's `sound`-th, reaches the Hordes within `power`

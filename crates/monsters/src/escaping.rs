@@ -51,6 +51,7 @@ fn breaks_free(
     escaped: bool,
     items: &[&str],
     neighbours: &mut Neighbours<'_>,
+    dice: &mut dyn Dice,
 ) {
     if !escaped {
         return;
@@ -59,7 +60,7 @@ fn breaks_free(
     for item in items {
         neighbours
             .items
-            .spawn_item(monster.tile, &ItemTypeId((*item).to_owned()));
+            .spawn_item(monster.tile, &ItemTypeId((*item).to_owned()), dice);
     }
 }
 
@@ -89,7 +90,7 @@ fn held_fast(monster: &mut Monster, neighbours: &mut Neighbours<'_>, dice: &mut 
     } else if monster.has_effect(WEBBED) {
         let hold = WEB_STRENGTH_PER_INTENSITY * monster.effect_intensity(WEBBED);
         let escaped = dice.x_in_y(f64::from(strength), f64::from(hold));
-        breaks_free(monster, WEBBED, escaped, &[], neighbours);
+        breaks_free(monster, WEBBED, escaped, &[], neighbours, dice);
     } else if monster.has_effect(LIGHT_SNARE) {
         let escaped = dice.x_in_y(f64::from(strength), f64::from(LIGHT_SNARE_HOLD));
         breaks_free(
@@ -98,6 +99,7 @@ fn held_fast(monster: &mut Monster, neighbours: &mut Neighbours<'_>, dice: &mut 
             escaped,
             &LIGHT_SNARE_ITEMS,
             neighbours,
+            dice,
         );
     } else if monster.has_effect(HEAVY_SNARE) {
         let escaped = strength >= HEAVY_SNARE_STRENGTH_LEAST
@@ -108,14 +110,22 @@ fn held_fast(monster: &mut Monster, neighbours: &mut Neighbours<'_>, dice: &mut 
             escaped,
             &HEAVY_SNARE_ITEMS,
             neighbours,
+            dice,
         );
     } else if monster.has_effect(BEAR_TRAP) {
         let escaped = strength >= BEAR_TRAP_STRENGTH_LEAST
             && dice.x_in_y(f64::from(strength), f64::from(BEAR_TRAP_HOLD));
-        breaks_free(monster, BEAR_TRAP, escaped, &BEAR_TRAP_ITEMS, neighbours);
+        breaks_free(
+            monster,
+            BEAR_TRAP,
+            escaped,
+            &BEAR_TRAP_ITEMS,
+            neighbours,
+            dice,
+        );
     } else if monster.has_effect(CRUSHED) {
         let escaped = dice.x_in_y(f64::from(strength), f64::from(RUBBLE_HOLD));
-        breaks_free(monster, CRUSHED, escaped, &[], neighbours);
+        breaks_free(monster, CRUSHED, escaped, &[], neighbours, dice);
     } else {
         return false;
     }

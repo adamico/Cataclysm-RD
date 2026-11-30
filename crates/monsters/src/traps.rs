@@ -5,6 +5,8 @@ use crate::death::check_dead_state;
 use crate::monster::Monster;
 use crate::observables::Death;
 use crate::ports::{Armour, Neighbours, TrapFacts, TrapOutcome};
+use crate::position::Tile;
+use crate::scene::Scene;
 
 const FLIES: &str = "FLIES";
 const DIGS: &str = "DIGS";
@@ -42,6 +44,7 @@ pub(crate) fn creature_on_trap(
     monsters: &mut [Monster],
     index: usize,
     may_avoid: bool,
+    scene: &Scene<'_>,
     neighbours: &mut Neighbours<'_>,
     deaths: &mut Vec<Death>,
     dice: &mut dyn Dice,
@@ -57,13 +60,15 @@ pub(crate) fn creature_on_trap(
         return;
     }
     let outcome = neighbours.reality_bubble.spring_trap(tile, &me.kind, dice);
-    suffer(monsters, index, &outcome, neighbours, dice);
+    let victim = scene.identity(index);
+    suffer(monsters, index, victim, &outcome, neighbours, dice);
     check_dead_state(monsters, index, neighbours, deaths, dice);
 }
 
 fn suffer(
     monsters: &mut [Monster],
     index: usize,
+    victim: Tile,
     outcome: &TrapOutcome,
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
@@ -75,11 +80,14 @@ fn suffer(
     for effect in &outcome.effects {
         me.add_effect(&effect.effect, effect.duration, effect.intensity, dice);
     }
-    if !outcome.harm.units.is_empty() {
-        let lost = neighbours
+    for harm in outcome.harms.iter().filter(|harm| !harm.units.is_empty()) {
+        let landed = neighbours
             .combat
-            .harm_received(me.tile, &armour_of(me), &outcome.harm, dice);
-        me.apply_damage(lost);
+            .harm_received(victim, &armour_of(me), harm, dice);
+        me.apply_damage(landed.hit_points_lost);
+        for effect in &landed.effects {
+            me.keep_effect(effect);
+        }
     }
     if let Some(to) = outcome.moved_to {
         me.move_to(to);

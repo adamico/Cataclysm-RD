@@ -61,6 +61,18 @@ impl fmt::Display for HearUnit {
     }
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct SoundMaker {
+    pub(crate) movement: bool,
+    pub(crate) faction: FactionId,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct HeardSound {
+    pub(crate) sound: Sound,
+    pub(crate) maker: Option<SoundMaker>,
+}
+
 struct TurnSound<'turn> {
     sound: &'turn Sound,
     category: usize,
@@ -68,15 +80,30 @@ struct TurnSound<'turn> {
     faction: FactionId,
 }
 
+fn category_of(sound: &Sound) -> usize {
+    CATEGORIES
+        .iter()
+        .position(|name| *name == sound.kind)
+        .unwrap_or(0)
+}
+
 fn turn_sounds<'turn>(
-    heard: &'turn [Sound],
+    heard: &'turn [HeardSound],
     made: &[Sound],
     makers: &[FactionId],
 ) -> Vec<TurnSound<'turn>> {
     let mut unclaimed: Vec<(&Sound, &FactionId)> = made.iter().zip(makers).collect();
     heard
         .iter()
-        .map(|sound| {
+        .map(|HeardSound { sound, maker }| {
+            if let Some(maker) = maker {
+                return TurnSound {
+                    sound,
+                    category: category_of(sound),
+                    movement: maker.movement,
+                    faction: maker.faction.clone(),
+                };
+            }
             let maker = unclaimed
                 .iter()
                 .position(|(made, _)| made.source == sound.source && made.volume == sound.volume)
@@ -90,10 +117,7 @@ fn turn_sounds<'turn>(
                 },
                 None => TurnSound {
                     sound,
-                    category: CATEGORIES
-                        .iter()
-                        .position(|name| *name == sound.kind)
-                        .unwrap_or(0),
+                    category: category_of(sound),
                     movement: false,
                     faction: FactionId::default(),
                 },
@@ -218,7 +242,7 @@ fn answer_of(listener: &Listener, monster: &Monster, sound: &TurnSound<'_>) -> A
 
 pub(crate) struct Hearing<'turn> {
     pub(crate) turn: Turns,
-    pub(crate) heard: &'turn [Sound],
+    pub(crate) heard: &'turn [HeardSound],
     pub(crate) made: &'turn [Sound],
     pub(crate) makers: &'turn [FactionId],
 }
