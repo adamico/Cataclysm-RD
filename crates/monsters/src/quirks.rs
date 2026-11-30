@@ -23,6 +23,12 @@ impl PetsRegroupedOnReplan {
     }
 }
 
+pub(crate) struct DeadListedUntilCleanup;
+
+impl DeadListedUntilCleanup {
+    pub(crate) const LISTS_DEAD: bool = true;
+}
+
 pub(crate) fn wander_argument_order(dice: &mut dyn Dice, spread: i32) -> (i32, i32) {
     let east = dice.rng(-spread, spread);
     let south = dice.rng(-spread, spread);

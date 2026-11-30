@@ -12,7 +12,7 @@ use crate::distance::{distance, quick_distance};
 use crate::faction::{FactionAttitude, player_faction};
 use crate::monster::{Attitude, Monster};
 use crate::position::Tile;
-use crate::quirks::{DoubledCubThreat, PetsRegroupedOnReplan};
+use crate::quirks::{DeadListedUntilCleanup, DoubledCubThreat, PetsRegroupedOnReplan};
 use crate::sight::{Seen, Senses};
 
 const PRIORITIZE_TARGETS: &str = "PRIORITIZE_TARGETS";
@@ -213,7 +213,7 @@ impl Planning<'_> {
         let own: Vec<usize> = (0..self.monsters.len())
             .filter(|&index| {
                 self.monster(index).is_some_and(|monster| {
-                    !monster.is_dead() && self.faction_key(monster) == *faction
+                    self.lists(monster) && self.faction_key(monster) == *faction
                 })
             })
             .collect();
@@ -233,6 +233,13 @@ impl Planning<'_> {
             .collect()
     }
 
+    fn lists(&self, monster: &Monster) -> bool {
+        match self.table {
+            FactionTable::Snapshot => !monster.is_dead(),
+            FactionTable::Live => DeadListedUntilCleanup::LISTS_DEAD || !monster.is_dead(),
+        }
+    }
+
     fn faction_key(&self, monster: &Monster) -> FactionId {
         match self.table {
             FactionTable::Snapshot => monster.facts.faction.clone(),
@@ -250,7 +257,7 @@ impl Planning<'_> {
     fn factions_present(&self) -> BTreeSet<FactionId> {
         self.monsters
             .iter()
-            .filter(|monster| !monster.is_dead())
+            .filter(|monster| self.lists(monster))
             .map(|monster| self.faction_key(monster))
             .collect()
     }
