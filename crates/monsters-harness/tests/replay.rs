@@ -387,13 +387,24 @@ mod replay {
 
     /// At night a zombie with poor sight (`no_sight`) hears the player
     /// shout and walks toward it: stepping off its tile onto terrain that
-    /// doesn't limit sight takes `no_sight` away, so it then sees the
-    /// player and chases. Ignored: the port keeps `no_sight` on a monster
-    /// that moves (BN's `monster::move_to`, monmove.cpp:2567-2571).
+    /// doesn't limit sight takes `no_sight` away, so on its next turn it
+    /// sees the player and chases. Seeds 1 and 2 only: in seed 3 it
+    /// stumbles off its tile in the first turn, and on the next its sight
+    /// range is still 1, because BN's `Creature::sees` caches a creature's
+    /// sight range for the turn at its first asking, and the first asking
+    /// is the sound processing's line of sight (sounds.cpp:2267), before
+    /// the zombie's turn resets its effects.
     #[test]
-    #[ignore = "the port never takes no_sight away from a monster that moves (monmove.cpp:2567)"]
     fn zombie_walks_off_poor_sight() {
-        replay_layout("zombie_walks_off_poor_sight", Arrival::Recorded);
+        replay_seeds("zombie_walks_off_poor_sight", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// Seed 3 of `zombie_walks_off_poor_sight`: the sight range cached
+    /// while hearing.
+    #[test]
+    #[ignore = "seed 3, turn 3601: BN's sight range, cached while hearing (creature.cpp:463-479, sounds.cpp:2267), is still 1, so BN never reads the light; the port reads it"]
+    fn zombie_walks_off_poor_sight_and_hears() {
+        replay_seeds("zombie_walks_off_poor_sight", Arrival::Recorded, &[3]);
     }
 
     /// A rabbit and a cat, scared of sound, hear a loud bang (the cat with
