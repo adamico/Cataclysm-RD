@@ -388,22 +388,19 @@ mod replay {
     /// At night a zombie with poor sight (`no_sight`) hears the player
     /// shout and walks toward it: stepping off its tile onto terrain that
     /// doesn't limit sight takes `no_sight` away, so on its next turn it
-    /// sees the player and chases. Seeds 1 and 2 only: in seed 3 it
-    /// stumbles off its tile in the first turn, and on the next its sight
-    /// range is still 1, because BN's `Creature::sees` caches a creature's
-    /// sight range for the turn at its first asking, and the first asking
-    /// is the sound processing's line of sight (sounds.cpp:2267), before
-    /// the zombie's turn resets its effects.
+    /// sees the player and chases. Seeds 1 and 2 only: seed 3 shows
+    /// ADR 0007's divergence "The sight-range cache".
     #[test]
     fn zombie_walks_off_poor_sight() {
         replay_seeds("zombie_walks_off_poor_sight", Arrival::Recorded, &[1, 2]);
     }
 
-    /// Seed 3 of `zombie_walks_off_poor_sight`: the sight range cached
-    /// while hearing.
+    /// Seed 3 of `zombie_walks_off_poor_sight`: the zombie stumbles off
+    /// its tile in the first turn and hears the shout on the next, while
+    /// BN's sight range cached for that turn is still 1.
     #[test]
-    #[ignore = "seed 3, turn 3601: BN's sight range, cached while hearing (creature.cpp:463-479, sounds.cpp:2267), is still 1, so BN never reads the light; the port reads it"]
-    fn zombie_walks_off_poor_sight_and_hears() {
+    #[ignore = "ADR 0007 divergence \"The sight-range cache\": seed 3, turn 3601, BN's sight range cached while hearing (creature.cpp:463-479, sounds.cpp:2267) is still 1, so BN never reads the light; the port reads it"]
+    fn zombie_walks_off_poor_sight_cached_while_hearing() {
         replay_seeds("zombie_walks_off_poor_sight", Arrival::Recorded, &[3]);
     }
 

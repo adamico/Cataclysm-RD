@@ -476,7 +476,7 @@ mod replay {
     /// come in in the same spawn unit right after her, on tiles drawn near
     /// hers, which she stands on.
     #[test]
-    #[ignore = "every seed, turn 132624150: BN's cow that came back has aggro_character set and draws x_in_y(-50,100) to reset it (monster::process_triggers, monster.cpp:2150); Rust's has aggro_character false and draws nothing"]
+    #[ignore = "#53: every seed, turn 132624150: BN's cow that came back has aggro_character set and draws x_in_y(-50,100) to reset it (monster::process_triggers, monster.cpp:2150); Rust's has aggro_character false and draws nothing"]
     fn calves_are_born_while_away() {
         replay_seeds("calves_born_while_away", &EVERY_SEED, Turns::Monsters);
     }
