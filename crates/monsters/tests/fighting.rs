@@ -210,16 +210,14 @@ fn a_monster_killed_in_a_fight_dies_before_the_fight_is_over() {
     let types = types();
     let mut dice = Lowest;
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type(
-        types.get(&id("zombie")).unwrap(),
-        ZOMBIE_TILE,
-        &mut dice,
-    ));
-    monsters.arrive(Monster::of_type(
-        types.get(&id("dog")).unwrap(),
-        DOG_TILE,
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type(types.get(&id("zombie")).unwrap(), ZOMBIE_TILE, &mut dice),
+        &mut StubScripting::default(),
+    );
+    monsters.arrive(
+        Monster::of_type(types.get(&id("dog")).unwrap(), DOG_TILE, &mut dice),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::dealing(100);
 
     monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
@@ -257,16 +255,14 @@ fn a_monster_killed_before_its_turn_takes_no_turn() {
     let types = types();
     let mut dice = Lowest;
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type(
-        types.get(&id("zombie")).unwrap(),
-        ZOMBIE_TILE,
-        &mut dice,
-    ));
-    monsters.arrive(Monster::of_type(
-        types.get(&id("dog")).unwrap(),
-        DOG_TILE,
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type(types.get(&id("zombie")).unwrap(), ZOMBIE_TILE, &mut dice),
+        &mut StubScripting::default(),
+    );
+    monsters.arrive(
+        Monster::of_type(types.get(&id("dog")).unwrap(), DOG_TILE, &mut dice),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::dealing(100);
 
     monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);

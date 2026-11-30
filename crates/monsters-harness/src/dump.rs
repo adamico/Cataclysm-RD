@@ -65,7 +65,8 @@ pub struct SeenHorde {
 ///
 /// - monsters: the living ones (`dead` false; a death is in `deaths`);
 /// - sounds: those monsters made;
-/// - Hordes: the groups that are Hordes.
+/// - Hordes: every group on the overmaps near the player, Hordes or not
+///   (Monsters shows the groups that are not Hordes among its Hordes).
 ///
 /// Not compared yet: the turn-0 snapshot's `spawned` events (the placing,
 /// which the test does itself), `take_back` events and messages (the dump's
@@ -80,7 +81,7 @@ pub struct Snapshot {
     pub sounds: Vec<HeardSound>,
     /// The deaths, sorted.
     pub deaths: Vec<SeenDeath>,
-    /// The Hordes, sorted.
+    /// The groups, Hordes or not, sorted.
     pub hordes: Vec<SeenHorde>,
 }
 
@@ -192,7 +193,7 @@ impl Snapshot {
                 tile: tile_of(line.get("at")).unwrap_or_default(),
                 monster_type: text(line, "type"),
             }),
-            "horde" if line.get("horde").and_then(Value::as_bool) == Some(true) => {
+            "horde" => {
                 let at = tile_of(line.get("at")).unwrap_or_default();
                 self.hordes.push(SeenHorde {
                     submap: (at.x, at.y, at.z),

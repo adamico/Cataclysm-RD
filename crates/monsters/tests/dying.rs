@@ -150,16 +150,19 @@ mod helpers {
             ..Asked::default()
         };
         let mut monsters = Monsters::default();
-        monsters.arrive(Monster::of_type_with(
-            types.get(&id("zombie")).unwrap(),
-            TILE,
-            80,
-            &[
-                super::effect("bleed", 200, 3),
-                super::effect("onfire", 20, 3),
-            ],
-            &mut dice,
-        ));
+        monsters.arrive(
+            Monster::of_type_with(
+                types.get(&id("zombie")).unwrap(),
+                TILE,
+                80,
+                &[
+                    super::effect("bleed", 200, 3),
+                    super::effect("onfire", 20, 3),
+                ],
+                &mut dice,
+            ),
+            &mut StubScripting::default(),
+        );
         let mut stubs = Stubs::default();
         dice.draws.clear();
         dice.orders.clear();
@@ -177,16 +180,19 @@ mod helpers {
             ..Asked::default()
         };
         let mut monsters = Monsters::default();
-        monsters.arrive(Monster::of_type_with(
-            types.get(&id("slug")).unwrap(),
-            TILE,
-            50,
-            &[
-                super::effect("dazed", 60, 1),
-                super::effect("slowed", 60, 1),
-            ],
-            &mut dice,
-        ));
+        monsters.arrive(
+            Monster::of_type_with(
+                types.get(&id("slug")).unwrap(),
+                TILE,
+                50,
+                &[
+                    super::effect("dazed", 60, 1),
+                    super::effect("slowed", 60, 1),
+                ],
+                &mut dice,
+            ),
+            &mut StubScripting::default(),
+        );
         let mut stubs = Stubs::default();
 
         monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
@@ -203,20 +209,14 @@ mod helpers {
             x: TILE.x + 1,
             ..TILE
         };
-        monsters.arrive(Monster::of_type_with(
-            types.get(&id(dying)).unwrap(),
-            TILE,
-            0,
-            &[],
-            &mut dice,
-        ));
-        monsters.arrive(Monster::of_type_with(
-            types.get(&id("dog")).unwrap(),
-            beside,
-            30,
-            &[],
-            &mut dice,
-        ));
+        monsters.arrive(
+            Monster::of_type_with(types.get(&id(dying)).unwrap(), TILE, 0, &[], &mut dice),
+            &mut StubScripting::default(),
+        );
+        monsters.arrive(
+            Monster::of_type_with(types.get(&id("dog")).unwrap(), beside, 30, &[], &mut dice),
+            &mut StubScripting::default(),
+        );
         let mut stubs = Stubs::default();
         dice.one_in.clear();
 
@@ -253,13 +253,16 @@ fn a_monster_set_on_fire_at_few_hit_points_burns_to_death_and_dies_at_the_next_c
     let types = types();
     let mut dice = Asked::default();
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("zombie")).unwrap(),
-        TILE,
-        3,
-        &[effect("onfire", 20, 3)],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            3,
+            &[effect("onfire", 20, 3)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     assert_eq!(dice.rng, vec![(5, 10)], "flesh burns for 5 to 10");
@@ -310,13 +313,10 @@ fn a_dead_monster_dies_once() {
     let types = types();
     let mut dice = Asked::default();
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("zombie")).unwrap(),
-        TILE,
-        0,
-        &[],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(types.get(&id("zombie")).unwrap(), TILE, 0, &[], &mut dice),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
@@ -331,13 +331,16 @@ fn the_intensity_of_an_effect_that_follows_its_duration_is_a_step_per_five_secon
     let types = types();
     let mut dice = Asked::default();
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("zombie")).unwrap(),
-        TILE,
-        80,
-        &[effect("onfire", 7, 3)],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            80,
+            &[effect("onfire", 7, 3)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     assert_eq!(
@@ -354,13 +357,16 @@ fn a_monster_that_isnt_warm_flesh_never_bleeds() {
         ..Asked::default()
     };
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("golem")).unwrap(),
-        TILE,
-        80,
-        &[effect("bleed", 200, 3)],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(
+            types.get(&id("golem")).unwrap(),
+            TILE,
+            80,
+            &[effect("bleed", 200, 3)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     assert_eq!(dice.one_in.len(), 0);
@@ -375,13 +381,16 @@ fn a_bleeding_monster_loses_three_hit_points_at_a_chance_that_grows_with_intensi
         ..Asked::default()
     };
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("zombie")).unwrap(),
-        TILE,
-        80,
-        &[effect("bleed", 200, 3)],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            80,
+            &[effect("bleed", 200, 3)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
@@ -400,13 +409,16 @@ fn an_effect_wears_off_a_turn_after_its_duration_runs_out_and_only_shown_ones_ar
     let types = types();
     let mut dice = Asked::default();
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("zombie")).unwrap(),
-        TILE,
-        80,
-        &[effect("bleed", 2, 1), effect("slowed", 100, 1)],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            80,
+            &[effect("bleed", 2, 1), effect("slowed", 100, 1)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     for turn in TURN..TURN + 2 {
@@ -426,13 +438,16 @@ fn an_effect_the_monster_already_has_lasts_longer_but_no_longer_than_its_most() 
     let types = types();
     let mut dice = Asked::default();
     let mut placed_twice = Monsters::default();
-    placed_twice.arrive(Monster::of_type_with(
-        types.get(&id("zombie")).unwrap(),
-        TILE,
-        80,
-        &[effect("dazed", 60, 1), effect("dazed", 60, 1)],
-        &mut dice,
-    ));
+    placed_twice.arrive(
+        Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            80,
+            &[effect("dazed", 60, 1), effect("dazed", 60, 1)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
     let dazed = vec![("dazed".to_owned(), 1)];
 
@@ -450,13 +465,10 @@ fn a_regenerating_monster_heals_each_turn_up_to_its_type_hit_points() {
     let types = types();
     let mut dice = Asked::default();
     let mut monsters = Monsters::default();
-    monsters.arrive(Monster::of_type_with(
-        types.get(&id("troll")).unwrap(),
-        TILE,
-        72,
-        &[],
-        &mut dice,
-    ));
+    monsters.arrive(
+        Monster::of_type_with(types.get(&id("troll")).unwrap(), TILE, 72, &[], &mut dice),
+        &mut StubScripting::default(),
+    );
     let mut stubs = Stubs::default();
 
     monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);

@@ -4,10 +4,12 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 
 use dice::Dice;
-use monsters::ports::{City, HordeTarget, Scripting, WorldGeneration};
+use monsters::ports::{
+    City, HordeTarget, MapFlag, RealityBubble, Scripting, TrapFacts, TrapOutcome, WorldGeneration,
+};
 use monsters::{
-    Attitude, CharacterId, Creature, Effect, Horde, HordeBehaviourId, MonsterGroupId,
-    MonsterGroups, MonsterTypes, Monsters, SubmapPosition, TerrainId, Tile,
+    Attitude, CharacterId, Creature, Effect, Horde, HordeBehaviourId, Monster, MonsterGroupId,
+    MonsterGroups, MonsterTypeId, MonsterTypes, Monsters, SubmapPosition, TerrainId, Tile,
 };
 
 const WALKERS: &str = r#"[
@@ -20,8 +22,9 @@ const WALKERS: &str = r#"[
 mod helpers {
     use super::{
         Attitude, CharacterId, City, Creature, Dice, Effect, HordeBehaviourId, HordeTarget,
-        MonsterGroups, MonsterTypes, PathBuf, Scripting, SubmapPosition, TerrainId, Tile, VecDeque,
-        WALKERS, WorldGeneration,
+        MapFlag, MonsterGroups, MonsterTypeId, MonsterTypes, PathBuf, RealityBubble, Scripting,
+        SubmapPosition, TerrainId, Tile, TrapFacts, TrapOutcome, VecDeque, WALKERS,
+        WorldGeneration,
     };
 
     /// Dice that answer each `rng` and `one_in` from a script, in order, and
@@ -95,6 +98,78 @@ mod helpers {
         }
     }
 
+    /// Open ground everywhere: every tile inside the Reality bubble,
+    /// outdoors, passable, with a floor, and every submap uniform.
+    pub(super) struct Outdoors;
+
+    impl RealityBubble for Outdoors {
+        fn is_inside(&self, _tile: Tile) -> bool {
+            true
+        }
+        fn has_flag(&self, _tile: Tile, _flag: MapFlag) -> bool {
+            false
+        }
+        fn move_cost(&self, _tile: Tile) -> i32 {
+            2
+        }
+        fn valid_move(&self, _from: Tile, _to: Tile, _bash: bool, _fly: bool, _ramp: bool) -> bool {
+            true
+        }
+        fn is_outside(&self, _tile: Tile) -> bool {
+            true
+        }
+        fn has_floor(&self, _tile: Tile) -> bool {
+            true
+        }
+        fn has_floor_or_support(&self, _tile: Tile) -> bool {
+            true
+        }
+        fn climb_difficulty(&self, _tile: Tile) -> i32 {
+            0
+        }
+        fn has_boardable_part(&self, _tile: Tile) -> bool {
+            false
+        }
+        fn has_vehicle_obstacle(&self, _tile: Tile) -> bool {
+            false
+        }
+        fn has_player_owned_vehicle(&self, _tile: Tile) -> bool {
+            false
+        }
+        fn is_uniform(&self, _submap: SubmapPosition) -> bool {
+            true
+        }
+        fn can_open_door(&self, _tile: Tile, _from_inside: bool) -> bool {
+            false
+        }
+        fn open_door(&mut self, _tile: Tile, _from_inside: bool) -> bool {
+            false
+        }
+        fn is_bashable(&self, _tile: Tile) -> bool {
+            false
+        }
+        fn is_bashable_terrain(&self, _tile: Tile) -> bool {
+            false
+        }
+        fn bash_rating(&self, _tile: Tile, _strength: i32) -> i32 {
+            0
+        }
+        fn bash(&mut self, _tile: Tile, _strength: i32, _dice: &mut dyn Dice) -> bool {
+            false
+        }
+        fn trap(&self, _tile: Tile) -> Option<TrapFacts> {
+            None
+        }
+        fn spring_trap(
+            &mut self,
+            _tile: Tile,
+            _monster_type: &MonsterTypeId,
+            _dice: &mut dyn Dice,
+        ) -> TrapOutcome {
+            TrapOutcome::default()
+        }
+    }
+
     /// No script runs.
     pub(super) struct NoScripts;
 
@@ -144,7 +219,7 @@ mod helpers {
     }
 }
 
-use helpers::{NoScripts, Scripted, World, content_file, fields, walker_groups};
+use helpers::{NoScripts, Outdoors, Scripted, World, content_file, fields, walker_groups};
 
 fn at(x: i32, y: i32) -> SubmapPosition {
     SubmapPosition { x, y, z: 0 }
@@ -170,6 +245,7 @@ fn next_units(monsters: &Monsters, player: SubmapPosition) -> Vec<String> {
         player,
         &walker_groups(),
         &fields(),
+        &Outdoors,
         &mut NoScripts,
         &mut dice,
     );
@@ -182,7 +258,15 @@ fn move_hordes(
     world: &World,
     dice: &mut Scripted,
 ) {
-    monsters.move_hordes(3600, player, &walker_groups(), world, &mut NoScripts, dice);
+    monsters.move_hordes(
+        3600,
+        player,
+        &walker_groups(),
+        world,
+        &Outdoors,
+        &mut NoScripts,
+        dice,
+    );
 }
 
 #[test]
@@ -225,6 +309,7 @@ fn a_zombie_horde_steps_toward_its_target_when_its_speed_roll_is_under_its_group
             at(180, 180),
             &groups,
             &fields(),
+            &Outdoors,
             &mut NoScripts,
             &mut dice,
         );
@@ -481,6 +566,7 @@ fn a_monster_group_loaded_again_adds_its_monsters_unless_it_overrides() {
                 at(50, 50),
                 &groups,
                 &fields(),
+                &Outdoors,
                 &mut NoScripts,
                 &mut dice,
             );
@@ -524,4 +610,125 @@ fn a_horde_moving_onto_another_overmap_comes_after_that_overmaps_own_once_every_
             "one_in(1)",
         ]
     );
+}
+
+#[test]
+fn a_group_that_is_not_a_horde_keeps_its_index_but_never_moves() {
+    let mut monsters = Monsters::default();
+    monsters.add_horde(horde("WALKERS", at(50, 50), 5).standing());
+    monsters.add_horde(roaming(at(50, 50), 5, at(90, 90)));
+
+    assert_eq!(
+        next_units(&monsters, at(50, 50)),
+        vec!["turn 3750 horde move overmap (0,0) submap (50,50,0) index 1"]
+    );
+}
+
+const ZOMBIES: &str = r#"[
+  { "type": "SPECIES", "id": "ZOMBIE" },
+  { "type": "MONSTER", "id": "shambler", "hp": 80, "speed": 70, "species": [ "ZOMBIE" ] },
+  { "type": "MONSTER", "id": "crawler", "hp": 80, "speed": 30, "species": [ "ZOMBIE" ] }
+]"#;
+
+#[cfg(test)]
+mod zombies {
+    use super::{
+        Monster, MonsterTypeId, MonsterTypes, Monsters, NoScripts, Scripted, Tile, ZOMBIES,
+    };
+
+    /// Monsters holding a zombie of `kind` taken back out of the Reality
+    /// bubble from `tile`, with BN's `WANDER_SPAWNS` on when `rejoining`.
+    pub(super) fn taken_back(kind: &str, tile: Tile, rejoining: bool) -> Monsters {
+        let types = MonsterTypes::load_json(&[ZOMBIES]).unwrap();
+        let monster_type = types.get(&MonsterTypeId(kind.to_owned())).unwrap();
+        let mut monsters = if rejoining {
+            Monsters::default().rejoining_hordes()
+        } else {
+            Monsters::default()
+        };
+        let mut dice = Scripted::new(&[], &[]);
+        monsters.arrive(
+            Monster::of_type(monster_type, tile, &mut dice),
+            &mut NoScripts,
+        );
+        assert!(monsters.take_back(tile));
+        monsters
+    }
+}
+
+use zombies::taken_back;
+
+#[test]
+fn a_zombie_taken_back_starts_a_horde_where_it_stands_as_the_hordes_move() {
+    let tile = Tile {
+        x: 600,
+        y: 612,
+        z: 0,
+    };
+    let mut monsters = taken_back("shambler", tile, true);
+    let mut dice = Scripted::new(&[1], &[]);
+
+    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
+
+    assert_eq!(dice.units, vec!["turn 3600 horde join overmap (0,0)"]);
+    assert_eq!(
+        dice.calls,
+        vec!["turn 3600 horde join overmap (0,0)", "rng(1,5)"]
+    );
+    assert_eq!(
+        next_units(&monsters, at(50, 50)),
+        vec!["turn 3750 horde move overmap (0,0) submap (50,51,0) index 0"]
+    );
+}
+
+#[test]
+fn a_zombie_never_drawn_to_hordes_stays_taken_back() {
+    let tile = Tile {
+        x: 600,
+        y: 612,
+        z: 0,
+    };
+    let mut monsters = taken_back("shambler", tile, true);
+    let mut dice = Scripted::new(&[5], &[]);
+
+    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
+
+    assert_eq!(
+        next_units(&monsters, at(50, 50)),
+        vec!["turn 3750 horde join overmap (0,0)"]
+    );
+}
+
+#[test]
+fn a_slow_zombie_never_joins_and_draws_nothing() {
+    let tile = Tile {
+        x: 600,
+        y: 612,
+        z: 0,
+    };
+    let mut monsters = taken_back("crawler", tile, true);
+    let mut dice = Scripted::new(&[1], &[]);
+
+    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
+
+    assert_eq!(dice.calls, vec!["turn 3600 horde join overmap (0,0)"]);
+    assert_eq!(
+        next_units(&monsters, at(50, 50)),
+        vec!["turn 3750 horde join overmap (0,0)"]
+    );
+}
+
+#[test]
+fn without_wandering_spawns_no_zombie_joins_a_horde() {
+    let tile = Tile {
+        x: 600,
+        y: 612,
+        z: 0,
+    };
+    let mut monsters = taken_back("shambler", tile, false);
+    let mut dice = Scripted::new(&[1], &[]);
+
+    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
+
+    assert_eq!(dice.units, Vec::<String>::new());
 }

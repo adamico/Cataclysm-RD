@@ -17,9 +17,10 @@
 //! character or a hostile monster within the sight its light allows, chases
 //! it and fights it in melee through Combat, and one that hears the turn's
 //! sounds and wanders toward the loudest, or away from it; its effects
-//! taking hold and wearing off, and its regeneration; its death, outside an
-//! attack, at a turn's cleanup; and Hordes moving and answering loud
-//! sounds. Its attitude is worked out each time it is read.
+//! taking hold and wearing off, and its regeneration; its death at a turn's
+//! cleanup, or in a fight; Hordes moving and answering loud sounds; and
+//! monsters spawning into the Reality bubble and taken back out of it. Its
+//! attitude is worked out each time it is read.
 
 mod acting;
 mod attitude;
@@ -33,6 +34,7 @@ mod faction;
 mod hearing;
 mod horde;
 mod horde_rules;
+mod loading;
 mod melee;
 mod monster;
 mod monster_group;
@@ -48,6 +50,7 @@ mod replay_unit;
 mod rules;
 mod scene;
 mod sight;
+mod spawning;
 mod store;
 
 pub use content::{

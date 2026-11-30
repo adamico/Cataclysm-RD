@@ -3,7 +3,7 @@ use dice::Dice;
 use crate::content::FactionId;
 use crate::faction::player_faction;
 use crate::horde::Horde;
-use crate::monster::Monster;
+use crate::monster::{Monster, START_OF_CATACLYSM};
 
 pub(crate) struct DoubledCubThreat;
 
@@ -35,4 +35,8 @@ pub(crate) const fn reroll_reinserts(move_roll_passed: bool) -> bool {
 
 pub(crate) fn empty_horde_lingers_until_cleanup(hordes: &mut Vec<Horde>) {
     hordes.retain(|horde| !horde.is_empty());
+}
+
+pub(crate) fn copy_forgets_last_update(monster: &mut Monster) {
+    monster.last_updated = START_OF_CATACLYSM;
 }

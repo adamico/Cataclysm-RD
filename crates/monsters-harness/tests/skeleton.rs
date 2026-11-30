@@ -8,7 +8,7 @@ use monsters::{
     SubmapPosition, Tile,
 };
 use monsters_harness::{StubbedNeighbours, UnitLog};
-use monsters_scripting_stub::ScriptingCall;
+use monsters_scripting_stub::{ScriptingCall, StubScripting};
 use thread_pool::SingleThread;
 
 /// A monster type with the speed to act every turn and no special attack,
@@ -42,8 +42,8 @@ fn zombie_at(x: i32, y: i32) -> Monster {
 #[test]
 fn a_turn_runs_every_lifecycle_then_every_plan_then_each_act_in_arrival_order() {
     let mut monsters = Monsters::default();
-    monsters.arrive(walker_at(30, 4));
-    monsters.arrive(walker_at(2, 7));
+    monsters.arrive(walker_at(30, 4), &mut StubScripting::default());
+    monsters.arrive(walker_at(2, 7), &mut StubScripting::default());
     let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));
     let mut dice = UnitLog::new(&mut engine);
@@ -70,8 +70,8 @@ fn a_turn_runs_every_lifecycle_then_every_plan_then_each_act_in_arrival_order() 
 #[test]
 fn each_monster_starts_its_scripted_turn_in_arrival_order() {
     let mut monsters = Monsters::default();
-    monsters.arrive(walker_at(30, 4));
-    monsters.arrive(walker_at(2, 7));
+    monsters.arrive(walker_at(30, 4), &mut StubScripting::default());
+    monsters.arrive(walker_at(2, 7), &mut StubScripting::default());
     let mut stubs = StubbedNeighbours::default();
     let mut engine = BaselineDice::new(SplitMix64(1));
 
@@ -99,7 +99,7 @@ fn each_monster_starts_its_scripted_turn_in_arrival_order() {
 #[test]
 fn a_turn_with_no_rule_ported_changes_no_observable() {
     let mut monsters = Monsters::default();
-    monsters.arrive(zombie_at(30, 4));
+    monsters.arrive(zombie_at(30, 4), &mut StubScripting::default());
     let mut stubs = StubbedNeighbours::default();
     let before = monsters.observables(&stubs.neighbours());
     let mut engine = BaselineDice::new(SplitMix64(1));
@@ -130,6 +130,7 @@ fn moving_the_hordes_starts_one_unit_per_horde_keyed_by_position_and_index() {
         SubmapPosition { x: 0, y: 0, z: 0 },
         &MonsterGroups::default(),
         &stubs.world_generation,
+        &stubs.reality_bubble,
         &mut stubs.scripting,
         &mut dice,
     );

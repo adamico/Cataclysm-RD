@@ -1,5 +1,5 @@
-//! The Monsters recorder's cases (`bn-monsters/5`, issues #36, #38, #39,
-//! #41 and #43): every draw is filed under ADR 0007's key (a layout's
+//! The Monsters recorder's cases (`bn-monsters/6`, issues #36, #38, #39,
+//! #41, #43 and #44): every draw is filed under ADR 0007's key (a layout's
 //! placing under `placed`, with the layout's own settings), Hordes under the
 //! Horde key, each monster type's species order is recorded, so are the
 //! orders a lifecycle walks over a monster's effects and its type's
@@ -77,7 +77,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/5", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/6", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -525,6 +525,137 @@ mod recorded_cases {
                 assert!(line["bp"].is_string(), "{}: {line}", path.display());
             }
         }
+    }
+
+    fn case_of(layout: &str, seed: u64) -> Vec<Value> {
+        lines(
+            &recorded_dir()
+                .join(layout)
+                .join(format!("seed-{seed}.case.jsonl")),
+        )
+    }
+
+    fn marks_in<'a>(lines: &'a [Value], unit: &Value, wanted: &str) -> Vec<&'a Value> {
+        lines
+            .iter()
+            .filter(|line| kind(line) == "mark" && label(line) == wanted && line["u"] == unit["u"])
+            .collect()
+    }
+
+    #[test]
+    fn spawning_is_one_unit_per_submap_that_something_comes_into() {
+        for (path, lines) in every_case() {
+            for unit in units(&lines) {
+                assert_ne!(unit["spawn"], true, "{}: {unit}", path.display());
+                if unit["spawn"] != "submap" {
+                    continue;
+                }
+                assert!(unit["turn"].is_i64(), "{}: {unit}", path.display());
+                let submap = marks_in(&lines, unit, "submap");
+                assert_eq!(submap.len(), 1, "{}: {unit}", path.display());
+                assert_eq!(submap[0]["at"], unit["submap"], "{}", path.display());
+                assert!(submap[0]["uniform"].is_boolean(), "{}", path.display());
+                assert!(submap[0]["indoors"].is_array(), "{}", path.display());
+            }
+        }
+        // horde_signal: on the first turn, the nearer Horde spawns where it
+        // stands, or on the bubble's edge where it stepped.
+        for seed in 1..=3 {
+            let lines = case_of("horde_signal", seed);
+            let spawning: Vec<&Value> = units(&lines)
+                .into_iter()
+                .filter(|unit| unit["spawn"] == "submap")
+                .collect();
+            assert_eq!(spawning.len(), 1, "seed {seed}");
+            assert_eq!(spawning[0]["turn"], 3600, "seed {seed}");
+        }
+    }
+
+    #[test]
+    fn the_players_sight_is_recorded_where_bn_checks_it() {
+        let lines = case("spawn_in_sight");
+        let sights: Vec<&Value> = lines
+            .iter()
+            .filter(|line| label(line) == "spawn_sight")
+            .collect();
+        assert_ne!(sights.len(), 0, "BN checks the player's sight");
+        let seen: Vec<usize> = sights
+            .iter()
+            .map(|sight| sight["seen"].as_array().unwrap().len())
+            .collect();
+        assert!(seen.contains(&144), "a submap seen whole: {seen:?}");
+        assert!(
+            seen.iter().any(|&tiles| tiles > 0 && tiles < 144),
+            "a submap seen in part: {seen:?}"
+        );
+        // Not on the bubble's edge: spawn_filter's group at (185,178).
+        let lines = case("spawn_filter");
+        let edge = units(&lines)
+            .into_iter()
+            .find(|unit| unit["submap"] == serde_json::json!([185, 178, 0]))
+            .unwrap();
+        assert_eq!(
+            marks_in(&lines, edge, "spawn_sight").len(),
+            0,
+            "no sight on the edge"
+        );
+    }
+
+    #[test]
+    fn monsters_taken_back_come_back_in_the_recorded_loading_order() {
+        let lines = case("monster_comes_back");
+        let taken_back: std::collections::BTreeSet<String> = lines
+            .iter()
+            .filter(|line| label(line) == "take_back")
+            .map(|line| line["at"].to_string())
+            .collect();
+        assert!(taken_back.len() >= 5, "the player walks away from all five");
+        let mut loading = std::collections::BTreeSet::new();
+        for unit in units(&lines) {
+            if unit["spawn"] != "submap" {
+                continue;
+            }
+            let orders = marks_in(&lines, unit, "order");
+            assert_eq!(orders.len(), 1, "{unit}");
+            assert_eq!(orders[0]["what"], "loading");
+            assert_eq!(orders[0]["submap"], unit["submap"]);
+            for tile in orders[0]["monsters"].as_array().unwrap() {
+                loading.insert(tile.to_string());
+            }
+        }
+        assert_eq!(loading, taken_back, "each comes back on its own tile");
+        let bubbles = lines.iter().filter(|line| label(line) == "bubble").count();
+        assert_eq!(bubbles, 4, "two trips, a shift each way");
+    }
+
+    #[test]
+    fn monsters_taken_back_join_hordes_in_their_overmaps_join_unit() {
+        let lines = case("zombies_join_hordes");
+        let joins: Vec<&Value> = units(&lines)
+            .into_iter()
+            .filter(|unit| unit["horde"] == "join")
+            .collect();
+        assert_ne!(joins.len(), 0, "monsters taken back join Hordes");
+        for unit in &joins {
+            let orders = marks_in(&lines, unit, "order");
+            assert_eq!(orders.len(), 1, "{unit}");
+            assert_eq!(orders[0]["what"], "joining");
+            assert_eq!(orders[0]["overmap"], unit["overmap"]);
+            for monster in orders[0]["monsters"].as_array().unwrap() {
+                assert!(monster["outside"].is_boolean(), "{monster}");
+            }
+        }
+        // The attraction to Hordes of the layout's eleven zombies that may
+        // join (not the feral human, the crawler, the gasbag, the blood
+        // sacrifice or the vortex), drawn once each, in the first join.
+        let drawn: Vec<String> = draws_in(&lines, joins[0])
+            .iter()
+            .map(|draw| format!("{} {} {}", draw["fn"], draw["args"], draw["src"]))
+            .collect();
+        assert_eq!(
+            drawn,
+            vec!["\"rng\" [1,5] \"src/monster.cpp:4441 (monster::will_join_horde)\""; 11]
+        );
     }
 
     #[test]

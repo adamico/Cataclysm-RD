@@ -188,9 +188,10 @@ pub fn foreign_call(call: &RecordedCall, unit: &str) -> ForeignCall {
 ///   `live_factions`) by subject (see
 ///   [`RecordedUnit::faction_orders`](crate::RecordedUnit)); and the orders
 ///   a unit walks (a monster's `effects`, its type's
-///   `regeneration_modifiers`) from the open unit's, each once, whatever
-///   its place among the unit's draws. BN's order must be a permutation of
-///   Rust's own; an order the unit didn't walk is a mismatch.
+///   `regeneration_modifiers`, a submap's `loading`, an overmap's
+///   `joining`) from the open unit's, each once, whatever its place among
+///   the unit's draws. BN's order must be a permutation of Rust's own; an
+///   order the unit didn't walk is a mismatch.
 /// - [`ReplayDice::end_placing`], [`ReplayDice::end_turn`] and
 ///   [`ReplayDice::finish`] fail on a draw, a call or a unit's order left
 ///   unserved.

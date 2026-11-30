@@ -141,28 +141,6 @@ pub(crate) fn process_triggers(monster: &mut Monster, dice: &mut dyn Dice) {
     monster.anger = monster.anger.clamp(-MOOD_LIMIT, MOOD_LIMIT);
 }
 
-#[expect(
-    dead_code,
-    reason = "BN's spawn filter: a uniform submap checked by one tile, tiles free, passable, with a floor, outdoors, out of the player's spawning sight, and no player-owned vehicle for a Horde; ported in month 2"
-)]
-pub(crate) fn free_spawn_tiles(
-    _in_bubble: &[Monster],
-    _submap: SubmapPosition,
-    _neighbours: &Neighbours<'_>,
-) -> Vec<Tile> {
-    Vec::new()
-}
-
-pub(crate) fn spawn_into_submap(
-    _in_bubble: &mut Vec<Monster>,
-    _taken_back: &mut BTreeMap<SubmapPosition, Vec<Monster>>,
-    _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,
-    _submap: SubmapPosition,
-    _neighbours: &mut Neighbours<'_>,
-    _dice: &mut dyn Dice,
-) {
-}
-
 pub(crate) fn daily_step(
     _in_bubble: &mut Vec<Monster>,
     _hordes: &mut BTreeMap<SubmapPosition, Vec<Horde>>,

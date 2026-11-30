@@ -156,8 +156,14 @@ const NOBODY_NEAR: Player = Player {
 #[test]
 fn a_monster_keeps_grabbing_a_grabbed_monster_next_to_it() {
     let mut monsters = Monsters::default();
-    monsters.arrive(placed("zombie", ZOMBIE_TILE, &[effect("grabbing", 1)]));
-    monsters.arrive(placed("dog", NEXT_TO, &[effect("grabbed", LONG)]));
+    monsters.arrive(
+        placed("zombie", ZOMBIE_TILE, &[effect("grabbing", 1)]),
+        &mut StubScripting::default(),
+    );
+    monsters.arrive(
+        placed("dog", NEXT_TO, &[effect("grabbed", LONG)]),
+        &mut StubScripting::default(),
+    );
 
     assert!(still_grabbing(&mut monsters, &NOBODY_NEAR, ZOMBIE_TILE));
 }
@@ -165,7 +171,10 @@ fn a_monster_keeps_grabbing_a_grabbed_monster_next_to_it() {
 #[test]
 fn a_monster_keeps_grabbing_a_grabbed_character_next_to_it() {
     let mut monsters = Monsters::default();
-    monsters.arrive(placed("zombie", ZOMBIE_TILE, &[effect("grabbing", 1)]));
+    monsters.arrive(
+        placed("zombie", ZOMBIE_TILE, &[effect("grabbing", 1)]),
+        &mut StubScripting::default(),
+    );
     let player = Player {
         tile: NEXT_TO,
         grabbed: true,
@@ -177,9 +186,15 @@ fn a_monster_keeps_grabbing_a_grabbed_character_next_to_it() {
 #[test]
 fn a_monster_lets_go_when_nothing_grabbed_is_next_to_it() {
     let mut monsters = Monsters::default();
-    monsters.arrive(placed("zombie", ZOMBIE_TILE, &[effect("grabbing", LONG)]));
-    monsters.arrive(placed("dog", NEXT_TO, &[]));
-    monsters.arrive(placed("dog", TWO_AWAY, &[effect("grabbed", LONG)]));
+    monsters.arrive(
+        placed("zombie", ZOMBIE_TILE, &[effect("grabbing", LONG)]),
+        &mut StubScripting::default(),
+    );
+    monsters.arrive(placed("dog", NEXT_TO, &[]), &mut StubScripting::default());
+    monsters.arrive(
+        placed("dog", TWO_AWAY, &[effect("grabbed", LONG)]),
+        &mut StubScripting::default(),
+    );
     let player = Player {
         tile: ALSO_NEXT_TO,
         grabbed: false,

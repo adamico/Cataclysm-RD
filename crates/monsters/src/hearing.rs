@@ -368,20 +368,13 @@ fn hear_sound(
             y: target_y,
             z: sound.source.z,
         };
-        wander_to(monster, to, wander_turns);
+        monster.wander_to(to, wander_turns);
     } else if monster.morale < 0 || afraid {
         let away = Tile {
             x: 2 * here.x - target_x,
             y: 2 * here.y - target_y,
             z: 2 * here.z - sound.source.z,
         };
-        wander_to(monster, away, wander_turns);
-    }
-}
-
-fn wander_to(monster: &mut Monster, to: Tile, force: i32) {
-    if force > monster.wander_force {
-        monster.wander_to = to;
-        monster.wander_force = force;
+        monster.wander_to(away, wander_turns);
     }
 }
