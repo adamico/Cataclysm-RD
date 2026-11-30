@@ -362,6 +362,26 @@ mod replay {
         replay_seeds("monster_comes_back", &[1, 3], Turns::Monsters);
     }
 
+    /// Hurt monsters taken back and coming back, a feral human of them well
+    /// fed (a layout effect): a well fed monster heals twice as fast while
+    /// away, so its catch-up's `roll_remainder` is twice the other's.
+    #[test]
+    fn a_well_fed_monster_heals_twice_as_fast_while_away() {
+        replay_seeds("well_fed_come_back", &EVERY_SEED, Turns::Monsters);
+    }
+
+    /// A hurt, well fed zombie taken back and coming back. Well fed, it
+    /// matures faster, and in seeds 1 and 3 its upgrade comes due while it
+    /// catches up: BN draws its new type from its upgrade group
+    /// (`rng(1,1000)` at mongroup.cpp:485, `GetRandomMonsterFromGroup`, from
+    /// `monster::try_upgrade`), which is Monsters' named stub
+    /// `loading::upgraded`.
+    #[test]
+    #[ignore = "named stub: an upgrade coming due while away (loading::upgraded, BN's monster::try_upgrade, mongroup.cpp:485)"]
+    fn a_well_fed_zombie_upgrades_while_away() {
+        replay_seeds("well_fed_zombie_comes_back", &EVERY_SEED, Turns::Monsters);
+    }
+
     /// The player walks away from two zombies but not from a third, placed
     /// before them: each monster is taken back by its own tile, and the one
     /// the bubble keeps stays in it.
