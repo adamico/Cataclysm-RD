@@ -367,6 +367,24 @@ mod replay {
         replay_layout("spider_bites_player", Arrival::Recorded);
     }
 
+    /// A mink (`HIT_AND_RUN`) runs up to the player by day and bites it:
+    /// each attack gives it `run`, and while it runs it shows as fleeing
+    /// and plans away from the player, as on the turn `run` wears off;
+    /// then it comes back.
+    #[test]
+    fn mink_hits_and_runs() {
+        replay_layout("mink_hits_and_runs", Arrival::Recorded);
+    }
+
+    /// At night, zombies 3 or 4 tiles from the player: the blind one and
+    /// the one with poor sight (`no_sight`, fenced in so it never moves and
+    /// loses it) see nothing farther than one tile and never look at the
+    /// player, while a control without either walks up.
+    #[test]
+    fn blind_zombies() {
+        replay_layout("blind_zombies", Arrival::Recorded);
+    }
+
     /// A rabbit and a cat, scared of sound, hear a loud bang (the cat with
     /// its good hearing) and wander away from it.
     #[test]

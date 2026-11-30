@@ -1,0 +1,19 @@
+# At night (zombie sight 4) three zombies 3 or 4 tiles from the player: one
+# blind, one placed with poor sight (`no_sight`), and a control with
+# neither. The control sees the player and walks up; the other two see
+# nothing farther than one tile, so they never look at the player. The one
+# with poor sight is fenced in by a chain fence it sees through but can't
+# cross: a monster that moves loses `no_sight` (BN's move_to).
+ter all t_dirt
+ter -1 2 t_chainfence
+ter 0 2 t_chainfence
+ter 1 2 t_chainfence
+ter -1 3 t_chainfence
+ter 1 3 t_chainfence
+ter -1 4 t_chainfence
+ter 0 4 t_chainfence
+ter 1 4 t_chainfence
+monster -4 0 mon_zombie
+monster 3 0 mon_zombie effect=blind:200:1
+monster 0 3 mon_zombie effect=no_sight:200:1
+turns 6
