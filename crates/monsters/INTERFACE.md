@@ -26,6 +26,7 @@ crate monsters
     enum Creature
   mod horde (private)
     struct Horde
+      fn dying
       fn heading_for
       fn joined_by
       fn new

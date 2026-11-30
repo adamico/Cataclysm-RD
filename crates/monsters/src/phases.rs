@@ -8,11 +8,13 @@ use crate::observables::{Death, Sound};
 use crate::ports::{Characters, Neighbours};
 use crate::position::{Tile, Turns};
 use crate::replay_unit::{Cleanup, Phase, ReplayUnit};
+use crate::reproduction::SpawnPoints;
 use crate::rules::{PlanTask, Surroundings, act, lifecycle, plan};
 
 pub(crate) struct TurnOutput<'turn> {
     pub(crate) sounds: &'turn mut Vec<Sound>,
     pub(crate) deaths: &'turn mut Vec<Death>,
+    pub(crate) spawn_points: &'turn mut SpawnPoints,
 }
 
 pub(crate) fn take_turn<Pool: ThreadPool>(
@@ -23,7 +25,11 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
     output: TurnOutput<'_>,
     dice: &mut dyn Dice,
 ) {
-    let TurnOutput { sounds, deaths } = output;
+    let TurnOutput {
+        sounds,
+        deaths,
+        spawn_points,
+    } = output;
     cleanup(
         monsters,
         turn,
@@ -42,7 +48,7 @@ pub(crate) fn take_turn<Pool: ThreadPool>(
 
     for (monster, &tile) in monsters.iter_mut().zip(&start_tiles) {
         dice.begin_unit(&unit(tile, Phase::Lifecycle, 0));
-        lifecycle(monster, turn, neighbours, dice);
+        lifecycle(monster, turn, neighbours, spawn_points, dice);
     }
 
     let player = player_of(neighbours.characters);

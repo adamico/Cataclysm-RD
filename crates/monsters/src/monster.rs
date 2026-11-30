@@ -242,6 +242,11 @@ impl Monster {
         }
     }
 
+    pub(crate) fn spawn_at(&mut self, tile: Tile) {
+        self.tile = tile;
+        self.goal = tile;
+    }
+
     pub(crate) fn move_to(&mut self, tile: Tile) {
         let wandering = self.is_wandering();
         self.tile = tile;

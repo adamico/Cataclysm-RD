@@ -15,8 +15,10 @@
 //! [`MonsterGroups`]. Ported so far: a lone monster with nothing to chase,
 //! wandering where it stands; its effects taking hold and wearing off, and
 //! its regeneration; its death, outside an attack, at a turn's cleanup;
-//! Hordes moving and answering loud sounds; and monsters spawning into the
-//! Reality bubble and taken back out of it. Attitude reads as hostile until
+//! Hordes moving and answering loud sounds; monsters spawning into the
+//! Reality bubble and taken back out of it; and the daily step: monsters
+//! breeding, their newborns coming in at the next spawn, and dying groups
+//! shrinking. Attitude reads as hostile until
 //! its rule is ported.
 
 mod content;
@@ -36,6 +38,7 @@ pub mod ports;
 mod position;
 mod quirks;
 mod replay_unit;
+mod reproduction;
 mod rules;
 mod spawning;
 mod store;
