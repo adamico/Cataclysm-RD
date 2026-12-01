@@ -105,8 +105,6 @@ pub struct TrapOutcome {
     pub harms: Vec<Harm>,
     /// The effects it gives the monster.
     pub effects: Vec<Effect>,
-    /// Whether it holds the monster where it is.
-    pub held: bool,
     /// The tile it moves the monster to, if it moves it.
     pub moved_to: Option<Tile>,
     /// The moves it costs the monster, such as stumbling over a cot or
@@ -389,11 +387,8 @@ pub trait Light: Sync {
         false
     }
     /// Whether `tile` is in sunlight: outdoors, by day, under a sky the
-    /// weather lets the sun through. Unless an
-    /// Adapter says otherwise, no tile is.
-    fn in_sunlight(&self, _tile: Tile) -> bool {
-        false
-    }
+    /// weather lets the sun through.
+    fn in_sunlight(&self, tile: Tile) -> bool;
 }
 
 /// **Harm** of one damage type.

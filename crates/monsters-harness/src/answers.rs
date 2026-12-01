@@ -721,7 +721,6 @@ impl RealityBubble for CaseRealityBubble {
         TrapOutcome {
             harms,
             effects,
-            held: false,
             moved_to: (moved_to != tile).then_some(moved_to),
             moves_lost: whole(call.arg("moves") - call.ret("moves")),
         }

@@ -199,7 +199,7 @@ pub trait Perception: Sync {
 pub trait Light: Sync {
     fn level(&self, tile: Tile) -> f32;
     fn is_lit(&self, _tile: Tile) -> bool;
-    fn in_sunlight(&self, _tile: Tile) -> bool;
+    fn in_sunlight(&self, tile: Tile) -> bool;
 }
 
 pub trait Combat {
