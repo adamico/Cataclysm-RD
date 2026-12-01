@@ -71,9 +71,10 @@ pub(crate) struct Fight<'scene, 'turn> {
 
 pub(crate) fn creature_of(scene: &Scene<'_>, occupant: Occupant) -> Option<Creature> {
     match occupant {
-        Occupant::Player => scene.player.map(|player| Creature::Character(player.id)),
-        Occupant::Npc(index) => scene.npcs.get(index).map(|npc| Creature::Character(npc.id)),
         Occupant::Monster(index) => Some(Creature::Monster(scene.identity(index))),
+        Occupant::Player | Occupant::Npc(_) => scene
+            .character(occupant)
+            .map(|character| Creature::Character(character.id)),
     }
 }
 
@@ -88,9 +89,11 @@ pub(crate) fn disposition_to(
     };
     match occupant {
         Occupant::Player => disposition_to_character(me, Toward::Player),
-        Occupant::Npc(npc) => scene.npcs.get(npc).map_or(Disposition::Neutral, |npc| {
-            disposition_to_character(me, Toward::Npc(&npc.faction))
-        }),
+        Occupant::Npc(_) => scene
+            .character(occupant)
+            .map_or(Disposition::Neutral, |npc| {
+                disposition_to_character(me, Toward::Npc(&npc.faction))
+            }),
         Occupant::Monster(other) if other == index => Disposition::Friendly,
         Occupant::Monster(other) => monsters.get(other).map_or(Disposition::Neutral, |other| {
             disposition_to_monster(me, other)
@@ -137,12 +140,10 @@ impl Fight<'_, '_> {
                 Some(monster) => Seen::monster(monster),
                 None => return false,
             },
-            Occupant::Player => match self.scene.player {
-                Some(player) => Seen::character(Creature::Character(player.id), player.tile),
-                None => return false,
-            },
-            Occupant::Npc(npc) => match self.scene.npcs.get(npc) {
-                Some(npc) => Seen::character(Creature::Character(npc.id), npc.tile),
+            Occupant::Player | Occupant::Npc(_) => match self.scene.character(occupant) {
+                Some(character) => {
+                    Seen::character(Creature::Character(character.id), character.tile)
+                }
                 None => return false,
             },
         };
@@ -151,9 +152,11 @@ impl Fight<'_, '_> {
 
     pub(crate) fn occupant_tile(&self, monsters: &[Monster], occupant: Occupant) -> Option<Tile> {
         match occupant {
-            Occupant::Player => self.scene.player.map(|player| player.tile),
-            Occupant::Npc(npc) => self.scene.npcs.get(npc).map(|npc| npc.tile),
             Occupant::Monster(other) => monsters.get(other).map(|monster| monster.tile),
+            Occupant::Player | Occupant::Npc(_) => self
+                .scene
+                .character(occupant)
+                .map(|character| character.tile),
         }
     }
 

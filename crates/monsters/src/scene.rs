@@ -29,6 +29,14 @@ impl Scene<'_> {
         self.identities.get(index).copied().unwrap_or_default()
     }
 
+    pub(crate) fn character(&self, occupant: Occupant) -> Option<&CharacterFacts> {
+        match occupant {
+            Occupant::Player => self.player,
+            Occupant::Npc(index) => self.npcs.get(index),
+            Occupant::Monster(_) => None,
+        }
+    }
+
     pub(crate) fn index_of(&self, identity: Tile) -> Option<usize> {
         self.identities.iter().position(|tile| *tile == identity)
     }

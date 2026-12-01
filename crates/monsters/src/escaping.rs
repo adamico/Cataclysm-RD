@@ -148,13 +148,15 @@ fn grabber_at(
             .has_effect(id, &grabbing)
             .then_some(Grabber::Character(id))
     };
-    match scene.occupant_at(monsters, tile)? {
+    let occupant = scene.occupant_at(monsters, tile)?;
+    match occupant {
         Occupant::Monster(other) => monsters
             .get(other)
             .filter(|monster| other != index && monster.has_effect(GRABBING))
             .map(|_| Grabber::Monster(other)),
-        Occupant::Player => scene.player.and_then(|player| character_grabs(player.id)),
-        Occupant::Npc(npc) => scene.npcs.get(npc).and_then(|npc| character_grabs(npc.id)),
+        Occupant::Player | Occupant::Npc(_) => scene
+            .character(occupant)
+            .and_then(|character| character_grabs(character.id)),
     }
 }
 

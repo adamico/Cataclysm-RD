@@ -3,10 +3,9 @@ use dice::Dice;
 use crate::actors::{Actor, GunAttack};
 use crate::attitude::Disposition;
 use crate::content::{EffectId, ItemTypeId};
-use crate::creature::Creature;
 use crate::death::check_dead_state;
 use crate::distance::distance;
-use crate::melee::{Assailant, Fight, add_effect, apply_damage, creature_of, disposition_to};
+use crate::melee::{Assailant, Fight, add_effect, apply_damage, disposition_to};
 use crate::monster::Monster;
 use crate::observables::{Death, Sound};
 use crate::ports::{AttackFacts, AttackOutcome, MonsterHarm, Neighbours};
@@ -180,12 +179,13 @@ impl Fight<'_, '_> {
             Occupant::Monster(other) => monsters
                 .get(other)
                 .is_some_and(|monster| monster.has_effect(effect)),
-            Occupant::Player | Occupant::Npc(_) => match creature_of(self.scene, target) {
-                Some(Creature::Character(character)) => neighbours
-                    .characters
-                    .has_effect(character, &EffectId(effect.to_owned())),
-                _ => false,
-            },
+            Occupant::Player | Occupant::Npc(_) => {
+                self.scene.character(target).is_some_and(|character| {
+                    neighbours
+                        .characters
+                        .has_effect(character.id, &EffectId(effect.to_owned()))
+                })
+            }
         }
     }
 }
