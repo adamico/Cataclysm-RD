@@ -610,9 +610,9 @@ mod replay {
 
     /// Seed 3 of the feral human: on turn 1 its speech, a hand-written
     /// special, makes a sound (`mattack` through `parrot_common`), which the
-    /// special's seam doesn't answer, so Rust's Observables lack it.
+    /// special's seam doesn't answer, so Rust's Observables lack it (#54).
     #[test]
-    #[ignore = "a sound made inside a hand-written special (the feral human's speech, monattack.cpp:5119 parrot_common) isn't in Rust's Observables: the seam answers no sounds"]
+    #[ignore = "#54: a sound made inside a hand-written special (the feral human's speech, monattack.cpp:5119 parrot_common) isn't in Rust's Observables: the seam answers no sounds"]
     fn feral_human_speaks_inside_its_special() {
         replay_seeds("feral_human_throws_rocks", Arrival::Recorded, &[3]);
     }
@@ -632,12 +632,18 @@ mod replay {
     }
 
     /// Zombie dogs bite a downed, walled-in dog: the bite lands on a monster
-    /// that isn't grabbed, so it never infects. Seed 3's dog flees along a
-    /// route on turn 2, which Pathfinding's seam doesn't answer from the case
-    /// yet (#40).
+    /// that isn't grabbed, so it never infects.
     #[test]
     fn zombie_dogs_bite_dog() {
         replay_seeds("zombie_dogs_bite_dog", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// Seed 3 of the zombie dogs: the dog flees along a route on turn 2 (3601),
+    /// which Pathfinding's seam doesn't answer from the case yet (#40).
+    #[test]
+    #[ignore = "#40: seed 3, turn 3601, the dog flees and BN asks Pathfinding::route for its way (monmove.cpp:1659 monster::execute_action); Pathfinding's seam doesn't answer a route from the case yet"]
+    fn zombie_dog_flees_along_an_unanswered_route() {
+        replay_seeds("zombie_dogs_bite_dog", Arrival::Recorded, &[3]);
     }
 
     /// Zombie children next to the player, stunned, downed and webbed: their
