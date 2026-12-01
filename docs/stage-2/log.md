@@ -292,7 +292,7 @@ Result: a code review of `stage-2/monsters` (9f501ed...4ed6b72) along two axes, 
 The person decided:
 
 1. Only the code-side findings are fixed here; the spec findings below are left.
-2. The hand-built context tests that replay already covers are deleted: 2,334 lines, 78 tests in `crates/monsters/tests` down to 26. The kept ones test Content loading, the Hordes boundaries and what replay can't cover, and a copied type's body type gets its check back. `translator.md` now says a context test written red to green is deleted once a replay test covers its behaviour.
+2. The hand-built context tests that replay already covers are deleted: 2,334 lines, 78 tests in `crates/monsters/tests` down to 25, then 27 with the restored body-type check and the faction-loop test. The kept ones test Content loading, the Hordes boundaries and what replay can't cover, and a copied type's body type gets its check back. `translator.md` now says a context test written red to green is deleted once a replay test covers its behaviour.
 3. Context crates may log through `log` ([ADR 0006](../adr/0006-consumer-owned-ports.md)); the faction fallback where two factions share no relation logs BN's words.
 4. BN's load-time fix for a loop of base factions (monfaction.cpp:229-239) is ported: the loop is re-parented to the root, and its survivors are known gaps, since invalid Content can't be recorded. That the root is the first by id, not by load order, is a divergence recorded in [ADR 0007](../adr/0007-monsters-design.md).
 5. A doc says what its item means to its caller, not how the code decides it; rationale goes in an ADR (CODING_STANDARDS.md). The Attitude docs say so, and `attitude.rs` names each step that decides one: tamed, afraid, pacified, the faction's attitude, then the mood.
@@ -304,6 +304,6 @@ Spec findings left for [#47](https://github.com/adamico/Cataclysm-RD/issues/47) 
 | Monsters translation | 0           | about 91.5 min, incomplete | 780,529, incomplete | translator, eight sessions: the fixes, test deletions, `log`, doc fixes, the faction loop, the attitude steps, COVERAGE |
 | review               | 0           | about 6.5 min              | 108,164             | reviewer, two sessions: changes, then changes                                                                           |
 | conducting           | 0           |                            |                     | the code review, the tests review, briefs, notes and this entry                                                         |
-| merging              | 0           |                            |                     |                                                                                                                         |
+| merging              | 0           | about 3 min                | 99,746              |                                                                                                                         |
 
 The pass ran from about 13:10 to 16:40 CET on 2026-12-01. Translator round 7, the attitude refactor, was stopped mid-round and has no count, so the translation row is incomplete; the conductor's sessions have no count. The translator's first session includes a 37 min partial mutation run.
