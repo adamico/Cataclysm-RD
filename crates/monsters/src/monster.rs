@@ -61,6 +61,7 @@ pub struct Effect {
 pub(crate) struct EffectsThisTurn {
     pub(crate) fleeing: bool,
     pub(crate) vision_impaired: bool,
+    pub(crate) movement_impaired: bool,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

@@ -138,6 +138,9 @@ impl Monster {
     }
 
     pub(crate) fn keep_effect(&mut self, effect: &Effect) {
+        if IMPAIRING_MOVEMENT.contains(&effect.effect.0.as_str()) {
+            self.effects_this_turn.movement_impaired = true;
+        }
         self.removed_effects.retain(|on| on.effect != effect.effect);
         match self
             .effects
@@ -157,10 +160,8 @@ impl Monster {
         self.removed_effects.extend::<Vec<Effect>>(removed);
     }
 
-    pub(crate) fn impairs_movement(&self) -> bool {
-        IMPAIRING_MOVEMENT
-            .iter()
-            .any(|effect| self.has_effect(effect))
+    pub(crate) const fn movement_impaired(&self) -> bool {
+        self.effects_this_turn.movement_impaired
     }
 
     pub(crate) fn shows(&self, effect: &Effect) -> bool {
@@ -234,6 +235,7 @@ impl Monster {
         }
         let effect = on.effect.0.as_str();
         if IMPAIRING_MOVEMENT.contains(&effect) {
+            self.effects_this_turn.movement_impaired = true;
             return speed;
         }
         if effect == ON_FIRE {

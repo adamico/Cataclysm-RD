@@ -219,7 +219,7 @@ pub(crate) fn escapes(
     let Some(me) = monsters.get_mut(index) else {
         return false;
     };
-    if !me.impairs_movement() {
+    if !me.movement_impaired() {
         return true;
     }
     if held_fast(me, neighbours, dice) {

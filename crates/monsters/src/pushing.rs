@@ -161,7 +161,7 @@ fn pushed_by(
         return None;
     };
     let them = monsters.get(pushed)?;
-    if pushed == index || push.to == me.tile || them.impairs_movement() {
+    if pushed == index || push.to == me.tile || them.movement_impaired() {
         return None;
     }
     can_move_to(me, push.to, neighbours).then_some(pushed)
