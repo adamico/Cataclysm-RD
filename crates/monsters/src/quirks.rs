@@ -60,8 +60,12 @@ pub(crate) const fn reroll_reinserts(move_roll_passed: bool) -> bool {
     move_roll_passed
 }
 
-pub(crate) fn empty_horde_lingers_until_cleanup(hordes: &mut Vec<Horde>) {
-    hordes.retain(|horde| !horde.is_empty());
+pub(crate) struct EmptyHordeLingers;
+
+impl EmptyHordeLingers {
+    pub(crate) fn clean_up(hordes: &mut Vec<Horde>) {
+        hordes.retain(|horde| !horde.is_empty());
+    }
 }
 
 pub(crate) fn copy_forgets_last_update(monster: &mut Monster) {
