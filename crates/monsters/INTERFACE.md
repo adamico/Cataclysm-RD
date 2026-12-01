@@ -105,7 +105,6 @@ crate monsters
       fn add_horde
       fn arrive
       fn daily_step
-      fn hear_sound
       fn hear_sound_from
       fn move_hordes
       fn observables
