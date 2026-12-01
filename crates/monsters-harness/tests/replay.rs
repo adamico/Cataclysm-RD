@@ -544,9 +544,23 @@ mod replay {
     /// A mutant carp comes as near the player as its pond lets it and never
     /// leaves the water.
     #[test]
-    #[ignore = "#40 translator finding (test-writer r3): every seed, placing the carp: BN draws its fish population, dice(1,20), for every AQUATIC monster it makes (monster::monster, monster.cpp:397), which Rust doesn't draw"]
+    #[ignore = "#48 (ADR 0007, known gap): every seed, the carp's stumble in deep water (t_water_dp goes down) counts the tile below (monster::stumble, monmove.cpp:2810-2813, BN draws rng(0,8) where the harness's one level gives rng(0,7)): seeds 1 and 2 at unit `turn 43201 tile (2169,2166,0) act iteration 0`, seed 3 at unit `turn 43200 tile (2171,2166,0) act iteration 2`"]
     fn carp_stays_in_its_pond() {
         replay_layout("carp_stays_in_its_pond", Arrival::Recorded);
+    }
+
+    /// A mutant carp in a shallow pond comes as near the player as the water
+    /// lets it and never steps onto the dirt.
+    #[test]
+    fn carp_stays_in_its_shallows() {
+        replay_layout("carp_stays_in_its_shallows", Arrival::Recorded);
+    }
+
+    /// A mutant carp in deep salt water, which has no way down, never leaves
+    /// the water.
+    #[test]
+    fn carp_stays_in_salt_water() {
+        replay_layout("carp_stays_in_salt_water", Arrival::Recorded);
     }
 
     /// A zombie in shallow water bashes a window with its whole strength.
