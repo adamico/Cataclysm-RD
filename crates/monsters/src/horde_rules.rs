@@ -117,13 +117,13 @@ pub(crate) fn move_hordes(
     for (overmap, mut elsewhere) in handed_over {
         for position in positions_on(hordes, overmap) {
             if let Some(groups_there) = hordes.get_mut(&position) {
-                quirks::empty_horde_lingers_until_cleanup(groups_there);
+                quirks::EmptyHordeLingers::clean_up(groups_there);
                 if groups_there.is_empty() {
                     hordes.remove(&position);
                 }
             }
         }
-        quirks::empty_horde_lingers_until_cleanup(&mut elsewhere);
+        quirks::EmptyHordeLingers::clean_up(&mut elsewhere);
         place(hordes, elsewhere);
     }
 }

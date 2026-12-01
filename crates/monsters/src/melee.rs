@@ -4,6 +4,7 @@ use crate::actors::{DamageUnit, MeleeAttack, add_damage};
 use crate::attitude::{Disposition, Toward, disposition_to_character, disposition_to_monster};
 use crate::content::EffectId;
 use crate::creature::Creature;
+use crate::damage_types::{BASH_DAMAGE, CUT_DAMAGE, STAB_DAMAGE};
 use crate::death::check_dead_state;
 use crate::distance::distance;
 use crate::monster::Monster;
@@ -27,9 +28,6 @@ const INFECTED: &str = "infected";
 const TOXIC_FLESH: &str = "TOXICFLESH";
 const HURT: &str = "HURT";
 const FRIEND_ATTACKED: &str = "FRIEND_ATTACKED";
-const BASH_DAMAGE: &str = "bash";
-const CUT_DAMAGE: &str = "cut";
-const STAB_DAMAGE: &str = "stab";
 const VENOM: &str = "VENOM";
 const BAD_VENOM: &str = "BADVENOM";
 const PARALYZING_VENOM: &str = "PARALYZEVENOM";
@@ -71,9 +69,10 @@ pub(crate) struct Fight<'scene, 'turn> {
 
 pub(crate) fn creature_of(scene: &Scene<'_>, occupant: Occupant) -> Option<Creature> {
     match occupant {
-        Occupant::Player => scene.player.map(|player| Creature::Character(player.id)),
-        Occupant::Npc(index) => scene.npcs.get(index).map(|npc| Creature::Character(npc.id)),
-        Occupant::Monster(index) => Some(Creature::Monster(scene.identity(index))),
+        Occupant::Monster(index) => scene.identity(index).map(Creature::Monster),
+        Occupant::Player | Occupant::Npc(_) => scene
+            .character(occupant)
+            .map(|character| Creature::Character(character.id)),
     }
 }
 
@@ -88,9 +87,11 @@ pub(crate) fn disposition_to(
     };
     match occupant {
         Occupant::Player => disposition_to_character(me, Toward::Player),
-        Occupant::Npc(npc) => scene.npcs.get(npc).map_or(Disposition::Neutral, |npc| {
-            disposition_to_character(me, Toward::Npc(&npc.faction))
-        }),
+        Occupant::Npc(_) => scene
+            .character(occupant)
+            .map_or(Disposition::Neutral, |npc| {
+                disposition_to_character(me, Toward::Npc(&npc.faction))
+            }),
         Occupant::Monster(other) if other == index => Disposition::Friendly,
         Occupant::Monster(other) => monsters.get(other).map_or(Disposition::Neutral, |other| {
             disposition_to_monster(me, other)
@@ -137,12 +138,10 @@ impl Fight<'_, '_> {
                 Some(monster) => Seen::monster(monster),
                 None => return false,
             },
-            Occupant::Player => match self.scene.player {
-                Some(player) => Seen::character(Creature::Character(player.id), player.tile),
-                None => return false,
-            },
-            Occupant::Npc(npc) => match self.scene.npcs.get(npc) {
-                Some(npc) => Seen::character(Creature::Character(npc.id), npc.tile),
+            Occupant::Player | Occupant::Npc(_) => match self.scene.character(occupant) {
+                Some(character) => {
+                    Seen::character(Creature::Character(character.id), character.tile)
+                }
                 None => return false,
             },
         };
@@ -151,9 +150,11 @@ impl Fight<'_, '_> {
 
     pub(crate) fn occupant_tile(&self, monsters: &[Monster], occupant: Occupant) -> Option<Tile> {
         match occupant {
-            Occupant::Player => self.scene.player.map(|player| player.tile),
-            Occupant::Npc(npc) => self.scene.npcs.get(npc).map(|npc| npc.tile),
             Occupant::Monster(other) => monsters.get(other).map(|monster| monster.tile),
+            Occupant::Player | Occupant::Npc(_) => self
+                .scene
+                .character(occupant)
+                .map(|character| character.tile),
         }
     }
 
@@ -210,7 +211,9 @@ impl Fight<'_, '_> {
         if let Some(me) = monsters.get_mut(index) {
             me.moves -= melee.move_cost;
         }
-        let identity = self.scene.identity(index);
+        let Some(identity) = self.scene.identity(index) else {
+            return false;
+        };
         let hit_roll = dice.dice(accuracy, ACCURACY_DICE_SIDES);
         let hit_spread = neighbours
             .combat
@@ -304,10 +307,11 @@ impl Fight<'_, '_> {
         neighbours: &mut Neighbours<'_>,
         dice: &mut dyn Dice,
     ) {
-        let identity = self.scene.identity(attacker);
         match target {
             Occupant::Player | Occupant::Npc(_) => {
-                if let Some(Creature::Character(character)) = creature_of(self.scene, target) {
+                if let Some(identity) = self.scene.identity(attacker)
+                    && let Some(Creature::Character(character)) = creature_of(self.scene, target)
+                {
                     neighbours.combat.hit_landed(identity, character, dice);
                 }
             }
@@ -339,11 +343,10 @@ impl Fight<'_, '_> {
         if dice.rng(0, DEFENCE_ROLL_MOST) <= chance
             && let Assailant::Monster(attacker) = assailant
             && let Some((defence, _)) = defence
+            && let Some(defender) = self.scene.identity(victim)
         {
-            let by = Some(Creature::Monster(self.scene.identity(attacker)));
-            neighbours
-                .specials
-                .defence(&defence, self.scene.identity(victim), by, dice);
+            let by = self.scene.identity(attacker).map(Creature::Monster);
+            neighbours.specials.defence(&defence, defender, by, dice);
         }
         let Some(hit) = monsters.get(victim) else {
             return;
@@ -417,10 +420,10 @@ impl Fight<'_, '_> {
                 false
             }
             Some(Occupant::Npc(npc)) if me.facts.melee.dice > 0 => {
-                if let Some(npc) = self.scene.npcs.get(npc) {
-                    neighbours
-                        .npc_society
-                        .attacked_by_monster(npc.id, self.scene.identity(index));
+                if let Some(npc) = self.scene.npcs.get(npc)
+                    && let Some(identity) = self.scene.identity(index)
+                {
+                    neighbours.npc_society.attacked_by_monster(npc.id, identity);
                 }
                 self.melee_attack(
                     monsters,
@@ -455,7 +458,9 @@ impl Fight<'_, '_> {
         let Some(creature) = creature_of(self.scene, target) else {
             return;
         };
-        let identity = self.scene.identity(index);
+        let Some(identity) = self.scene.identity(index) else {
+            return;
+        };
         #[expect(
             clippy::cast_precision_loss,
             reason = "BN's accuracy is the float of the melee skill"

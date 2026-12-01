@@ -6,6 +6,9 @@ exclude = ["tools/rd-checks"]
 [workspace.package]
 edition = "2024"
 
+[workspace.dependencies]
+log = "=0.4.35"
+
 # --- Layering between crates -------------------------------------------------
 # Each crate names its layer in its own Cargo.toml:
 #
@@ -35,7 +38,7 @@ edition = "2024"
 
 [workspace.metadata.layers.context]
 depends-on = ["machinery"]
-external = ["serde"]
+external = ["log", "serde"]
 disallowed-types = [
   { path = "serde_json::Value", reason = "a context never walks raw JSON (ADR 0006)" },
 ]

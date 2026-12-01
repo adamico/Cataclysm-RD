@@ -1,7 +1,11 @@
 use dice::Dice;
 
 use crate::content::DamageTypeId;
+use crate::damage_types::{
+    ACID_DAMAGE, BASH_DAMAGE, BULLET_DAMAGE, CUT_DAMAGE, HEAT_DAMAGE, STAB_DAMAGE,
+};
 use crate::death::check_dead_state;
+use crate::flags::{DIGS, FLIES};
 use crate::monster::Monster;
 use crate::observables::Death;
 use crate::ports::{Armour, Neighbours, TrapFacts, TrapOutcome};
@@ -9,8 +13,6 @@ use crate::position::Tile;
 use crate::quirks;
 use crate::scene::Scene;
 
-const FLIES: &str = "FLIES";
-const DIGS: &str = "DIGS";
 const AVOIDANCE_DICE: i32 = 3;
 
 fn avoids_trap(monster: &Monster, trap: TrapFacts, dice: &mut dyn Dice) -> bool {
@@ -33,12 +35,12 @@ fn avoids_trap(monster: &Monster, trap: TrapFacts, dice: &mut dyn Dice) -> bool 
 fn armour_of(monster: &Monster) -> Armour {
     let innate = monster.facts.armour;
     let per_damage_type = [
-        ("bash", innate.bash),
-        ("cut", innate.cut),
-        ("stab", innate.stab),
-        ("bullet", innate.bullet),
-        ("acid", innate.acid),
-        ("heat", monster.facts.fire_armour),
+        (BASH_DAMAGE, innate.bash),
+        (CUT_DAMAGE, innate.cut),
+        (STAB_DAMAGE, innate.stab),
+        (BULLET_DAMAGE, innate.bullet),
+        (ACID_DAMAGE, innate.acid),
+        (HEAT_DAMAGE, monster.facts.fire_armour),
     ]
     .into_iter()
     .map(|(damage_type, armour)| (DamageTypeId(damage_type.to_owned()), armour as f32))
@@ -66,7 +68,9 @@ pub(crate) fn creature_on_trap(
         return;
     }
     let outcome = neighbours.reality_bubble.spring_trap(tile, &me.kind, dice);
-    let victim = scene.identity(index);
+    let Some(victim) = scene.identity(index) else {
+        return;
+    };
     suffer(monsters, index, victim, &outcome, neighbours, dice);
     check_dead_state(monsters, index, neighbours, deaths, dice);
 }

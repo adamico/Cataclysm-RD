@@ -3,10 +3,9 @@ use dice::Dice;
 use crate::actors::{Actor, GunAttack};
 use crate::attitude::Disposition;
 use crate::content::{EffectId, ItemTypeId};
-use crate::creature::Creature;
 use crate::death::check_dead_state;
 use crate::distance::distance;
-use crate::melee::{Assailant, Fight, add_effect, apply_damage, creature_of, disposition_to};
+use crate::melee::{Assailant, Fight, add_effect, apply_damage, disposition_to};
 use crate::monster::Monster;
 use crate::observables::{Death, Sound};
 use crate::ports::{AttackFacts, AttackOutcome, MonsterHarm, Neighbours};
@@ -45,7 +44,9 @@ impl Fight<'_, '_> {
             return false;
         }
         if me.friendly != 0 {
-            let identity = self.scene.identity(index);
+            let Some(identity) = self.scene.identity(index) else {
+                return false;
+            };
             let aimed =
                 neighbours
                     .combat
@@ -180,12 +181,13 @@ impl Fight<'_, '_> {
             Occupant::Monster(other) => monsters
                 .get(other)
                 .is_some_and(|monster| monster.has_effect(effect)),
-            Occupant::Player | Occupant::Npc(_) => match creature_of(self.scene, target) {
-                Some(Creature::Character(character)) => neighbours
-                    .characters
-                    .has_effect(character, &EffectId(effect.to_owned())),
-                _ => false,
-            },
+            Occupant::Player | Occupant::Npc(_) => {
+                self.scene.character(target).is_some_and(|character| {
+                    neighbours
+                        .characters
+                        .has_effect(character.id, &EffectId(effect.to_owned()))
+                })
+            }
         }
     }
 }
@@ -251,7 +253,9 @@ fn shoot(
     (sounds, deaths): (&mut Vec<Sound>, &mut Vec<Death>),
     dice: &mut dyn Dice,
 ) {
-    let identity = fight.scene.identity(index);
+    let Some(identity) = fight.scene.identity(index) else {
+        return;
+    };
     let Some(me) = monsters.get_mut(index) else {
         return;
     };

@@ -15,6 +15,7 @@ Don't restate these. Follow the source.
 
 - Don't explain code with comments. If a passage needs one, refactor it until it doesn't: extract and name a function, a type or a constant.
 - Put rustdoc only on a context's public interface: its **Ports** and public types. Describe the contract in the language of the glossaries.
+- Rustdoc says what the item means to its caller, not how the code decides it: the code says that. Rationale that isn't about the item goes in an ADR.
 - Record decisions in an ADR under `docs/adr/`: a divergence from BN, a kept **Quirk**, a design choice.
 
 ## Names
@@ -25,7 +26,7 @@ Don't restate these. Follow the source.
 ## Errors
 
 - **Machinery** that reads input it doesn't control (loading **Content**, save/load, recorded cases) returns `Result`.
-- A rule never panics on game state. Where BN logs a debugmsg and carries on, give the fallback a name and log it.
+- A rule never panics on game state. Where BN logs a debugmsg and carries on, give the fallback a name and log it with `log::warn!`, in BN's words.
 - `panic!` belongs in tests and harnesses, and in code guarding an invariant that the types can't express. An `#[allow(clippy::unwrap_used)]` or `expect_used` outside tests needs the same reason.
 
 ## Quirks

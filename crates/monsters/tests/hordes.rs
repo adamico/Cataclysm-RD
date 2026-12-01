@@ -1,4 +1,5 @@
-//! Hordes moving across the overmap and answering loud sounds.
+//! Loading a monster group again, and the boundaries of a Horde's speed
+//! roll and of a zombie joining one, which no recorded case reaches yet.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -77,25 +78,15 @@ mod helpers {
         }
     }
 
-    /// One overmap terrain everywhere, and a list of cities.
-    pub(super) struct World {
-        pub(super) cities: Vec<City>,
-        pub(super) terrain: &'static str,
-    }
+    /// Open fields everywhere, with no city.
+    pub(super) struct Fields;
 
-    impl WorldGeneration for World {
+    impl WorldGeneration for Fields {
         fn cities(&self, _on: SubmapPosition) -> Vec<City> {
-            self.cities.clone()
+            Vec::new()
         }
         fn terrain(&self, _at: SubmapPosition) -> TerrainId {
-            TerrainId(self.terrain.to_owned())
-        }
-    }
-
-    pub(super) fn fields() -> World {
-        World {
-            cities: Vec::new(),
-            terrain: "field",
+            TerrainId("field".to_owned())
         }
     }
 
@@ -226,7 +217,7 @@ mod helpers {
     }
 }
 
-use helpers::{NoScripts, Outdoors, Scripted, World, content_file, fields, walker_groups};
+use helpers::{Fields, NoScripts, Outdoors, Scripted, content_file, walker_groups};
 
 fn at(x: i32, y: i32) -> SubmapPosition {
     SubmapPosition { x, y, z: 0 }
@@ -251,7 +242,7 @@ fn next_units(monsters: &Monsters, player: SubmapPosition) -> Vec<String> {
         3750,
         player,
         &walker_groups(),
-        &fields(),
+        &Fields,
         &Outdoors,
         &mut NoScripts,
         &mut dice,
@@ -259,17 +250,12 @@ fn next_units(monsters: &Monsters, player: SubmapPosition) -> Vec<String> {
     dice.units
 }
 
-fn move_hordes(
-    monsters: &mut Monsters,
-    player: SubmapPosition,
-    world: &World,
-    dice: &mut Scripted,
-) {
+fn move_hordes(monsters: &mut Monsters, player: SubmapPosition, dice: &mut Scripted) {
     monsters.move_hordes(
         3600,
         player,
         &walker_groups(),
-        world,
+        &Fields,
         &Outdoors,
         &mut NoScripts,
         dice,
@@ -315,7 +301,7 @@ fn a_zombie_horde_steps_toward_its_target_when_its_speed_roll_is_under_its_group
             3600,
             at(180, 180),
             &groups,
-            &fields(),
+            &Fields,
             &Outdoors,
             &mut NoScripts,
             &mut dice,
@@ -329,227 +315,6 @@ fn a_zombie_horde_steps_toward_its_target_when_its_speed_roll_is_under_its_group
         vec![
             vec!["turn 3750 horde move overmap (0,0) submap (201,180,0) index 0"],
             vec!["turn 3750 horde move overmap (0,0) submap (200,180,0) index 0"],
-        ]
-    );
-}
-
-#[test]
-fn hordes_move_overmap_by_overmap_the_nearest_first_then_by_position_then_in_the_order_they_came() {
-    let mut monsters = Monsters::default();
-    for position in [
-        at(365, 5),
-        at(300, -5),
-        at(301, 1),
-        at(300, 5),
-        at(300, 2),
-        at(300, 5),
-    ] {
-        monsters.add_horde(roaming(position, 4, at(0, 0)));
-    }
-
-    assert_eq!(
-        next_units(&monsters, at(350, 10)),
-        vec![
-            "turn 3750 horde move overmap (0,0) submap (300,2,0) index 0",
-            "turn 3750 horde move overmap (0,0) submap (300,5,0) index 0",
-            "turn 3750 horde move overmap (0,0) submap (300,5,0) index 1",
-            "turn 3750 horde move overmap (0,0) submap (301,1,0) index 0",
-            "turn 3750 horde move overmap (0,-1) submap (300,355,0) index 0",
-            "turn 3750 horde move overmap (1,0) submap (5,5,0) index 0",
-        ]
-    );
-}
-
-#[test]
-fn only_the_hordes_on_overmaps_near_the_player_move() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(roaming(at(10, 10), 4, at(0, 0)));
-    monsters.add_horde(roaming(at(1000, 10), 4, at(0, 0)));
-
-    assert_eq!(
-        next_units(&monsters, at(20, 20)),
-        vec!["turn 3750 horde move overmap (0,0) submap (10,10,0) index 0"]
-    );
-}
-
-#[test]
-fn a_horde_whose_move_roll_passes_comes_last_at_its_position_even_when_it_stays() {
-    let mut monsters = Monsters::default();
-    let here = at(50, 50);
-    monsters.add_horde(roaming(here, 3, here));
-    monsters.add_horde(roaming(here, 7, at(90, 90)));
-    let mut dice = Scripted::new(&[0, 0, 0, 0], &[true, false]);
-
-    move_hordes(&mut monsters, here, &fields(), &mut dice);
-    let mut next = Scripted::new(&[], &[]);
-    move_hordes(&mut monsters, here, &fields(), &mut next);
-
-    assert_eq!(
-        next.calls,
-        vec![
-            "turn 3600 horde move overmap (0,0) submap (50,50,0) index 0",
-            "one_in(1)",
-            "turn 3600 horde move overmap (0,0) submap (50,50,0) index 1",
-            "rng(-10,10)",
-            "rng(-10,10)",
-            "one_in(1)",
-        ]
-    );
-}
-
-#[test]
-fn an_empty_horde_still_moves_then_is_gone() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(roaming(at(50, 50), 0, at(90, 90)));
-    let mut dice = Scripted::new(&[], &[]);
-
-    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
-
-    assert_eq!(
-        dice.calls,
-        vec![
-            "turn 3600 horde move overmap (0,0) submap (50,50,0) index 0",
-            "one_in(1)"
-        ]
-    );
-    assert_eq!(next_units(&monsters, at(50, 50)), Vec::<String>::new());
-}
-
-#[test]
-fn a_nemesis_horde_never_moves_but_keeps_its_index() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(
-        horde("WALKERS", at(50, 50), 5).with_behaviour(HordeBehaviourId("nemesis".to_owned())),
-    );
-    monsters.add_horde(roaming(at(50, 50), 5, at(90, 90)));
-
-    assert_eq!(
-        next_units(&monsters, at(50, 50)),
-        vec!["turn 3750 horde move overmap (0,0) submap (50,50,0) index 1"]
-    );
-}
-
-#[test]
-fn a_horde_with_no_behaviour_picks_one_and_a_city_horde_wanders_toward_the_nearest_city() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(horde("WALKERS", at(50, 50), 5).heading_for(at(50, 50), 60));
-    let world = World {
-        cities: vec![
-            City {
-                centre: at(90, 50),
-                size: 1,
-            },
-            City {
-                centre: at(40, 70),
-                size: 2,
-            },
-            City {
-                centre: at(70, 30),
-                size: 5,
-            },
-        ],
-        terrain: "field",
-    };
-    let mut dice = Scripted::new(&[3, -1, 0, 0], &[true, true]);
-
-    move_hordes(&mut monsters, at(50, 50), &world, &mut dice);
-
-    assert_eq!(
-        dice.calls,
-        vec![
-            "turn 3600 horde move overmap (0,0) submap (50,50,0) index 0",
-            "one_in(2)",
-            "rng(-4,4)",
-            "rng(-4,4)",
-            "one_in(1)",
-            "rng(0,100)",
-            "rng(0,200)",
-        ]
-    );
-    assert_eq!(
-        next_units(&monsters, at(50, 50)),
-        vec!["turn 3750 horde move overmap (0,0) submap (49,51,0) index 0"]
-    );
-}
-
-#[test]
-fn a_horde_that_loses_interest_roams_close_by_and_a_thick_forest_slows_it() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(roaming(at(50, 50), 5, at(90, 90)).heading_for(at(90, 90), 16));
-    let world = World {
-        cities: vec![City {
-            centre: at(90, 50),
-            size: 1,
-        }],
-        terrain: "forest_thick",
-    };
-    let mut dice = Scripted::new(&[-10, 4], &[false]);
-
-    move_hordes(&mut monsters, at(50, 50), &world, &mut dice);
-
-    assert_eq!(
-        dice.calls,
-        vec![
-            "turn 3600 horde move overmap (0,0) submap (50,50,0) index 0",
-            "rng(-10,10)",
-            "rng(-10,10)",
-            "one_in(6)",
-        ]
-    );
-}
-
-#[test]
-fn a_loud_sound_makes_a_horde_in_range_head_for_it() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(roaming(at(185, 181), 8, at(200, 200)).heading_for(at(200, 200), 40));
-    let mut dice = Scripted::new(&[15], &[]);
-
-    monsters.signal_hordes(3601, 1, at(181, 180), 26, &mut dice);
-    let mut next = Scripted::new(&[0, 0], &[true]);
-    move_hordes(&mut monsters, at(180, 180), &fields(), &mut next);
-
-    assert_eq!(
-        dice.calls,
-        vec![
-            "turn 3601 horde signal sound 1 overmap (0,0) submap (185,181,0) index 0",
-            "rng(0,40)"
-        ]
-    );
-    assert_eq!(
-        next_units(&monsters, at(180, 180)),
-        vec!["turn 3750 horde move overmap (0,0) submap (184,180,0) index 0"]
-    );
-}
-
-#[test]
-fn a_sound_reaches_only_the_hordes_within_its_power_by_circular_distance() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(roaming(at(200, 199), 8, at(0, 0)));
-    monsters.add_horde(roaming(at(200, 198), 8, at(0, 0)));
-    let mut dice = Scripted::new(&[], &[]);
-
-    monsters.signal_hordes(3601, 0, at(181, 180), 26, &mut dice);
-
-    assert_eq!(
-        dice.units,
-        vec!["turn 3601 horde signal sound 0 overmap (0,0) submap (200,198,0) index 0"]
-    );
-}
-
-#[test]
-fn a_horde_already_heading_near_a_sound_heads_between_and_grows_keener() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(roaming(at(186, 182), 5, at(181, 179)).heading_for(at(181, 179), 30));
-    let mut dice = Scripted::new(&[14, 230], &[]);
-
-    monsters.signal_hordes(3601, 3, at(181, 180), 26, &mut dice);
-
-    assert_eq!(
-        dice.calls,
-        vec![
-            "turn 3601 horde signal sound 3 overmap (0,0) submap (186,182,0) index 0",
-            "rng(0,30)",
-            "rng(3,330)",
         ]
     );
 }
@@ -572,7 +337,7 @@ fn a_monster_group_loaded_again_adds_its_monsters_unless_it_overrides() {
                 3600,
                 at(50, 50),
                 &groups,
-                &fields(),
+                &Fields,
                 &Outdoors,
                 &mut NoScripts,
                 &mut dice,
@@ -587,53 +352,8 @@ fn a_monster_group_loaded_again_adds_its_monsters_unless_it_overrides() {
     );
 }
 
-#[test]
-fn a_horde_moving_onto_another_overmap_comes_after_that_overmaps_own_once_every_overmap_moved() {
-    let mut monsters = Monsters::default();
-    let border = at(360, 50);
-    monsters.add_horde(roaming(at(359, 50), 3, at(400, 50)));
-    monsters.add_horde(roaming(border, 7, border));
-    let mut dice = Scripted::new(&[0, 0, 0, 0, 0, 0], &[true, true]);
-
-    move_hordes(&mut monsters, at(359, 50), &fields(), &mut dice);
-    let mut next = Scripted::new(&[], &[]);
-    move_hordes(&mut monsters, at(359, 50), &fields(), &mut next);
-
-    assert_eq!(
-        dice.units,
-        vec![
-            "turn 3600 horde move overmap (0,0) submap (359,50,0) index 0",
-            "turn 3600 horde move overmap (1,0) submap (0,50,0) index 0",
-        ]
-    );
-    assert_eq!(
-        next.calls,
-        vec![
-            "turn 3600 horde move overmap (1,0) submap (0,50,0) index 0",
-            "rng(-10,10)",
-            "rng(-10,10)",
-            "one_in(1)",
-            "turn 3600 horde move overmap (1,0) submap (0,50,0) index 1",
-            "one_in(1)",
-        ]
-    );
-}
-
-#[test]
-fn a_group_that_is_not_a_horde_keeps_its_index_but_never_moves() {
-    let mut monsters = Monsters::default();
-    monsters.add_horde(horde("WALKERS", at(50, 50), 5).standing());
-    monsters.add_horde(roaming(at(50, 50), 5, at(90, 90)));
-
-    assert_eq!(
-        next_units(&monsters, at(50, 50)),
-        vec!["turn 3750 horde move overmap (0,0) submap (50,50,0) index 1"]
-    );
-}
-
 const ZOMBIES: &str = r#"[
   { "type": "SPECIES", "id": "ZOMBIE" },
-  { "type": "MONSTER", "id": "shambler", "hp": 80, "speed": 70, "species": [ "ZOMBIE" ] },
   { "type": "MONSTER", "id": "crawler", "hp": 80, "speed": 30, "species": [ "ZOMBIE" ] }
 ]"#;
 
@@ -644,15 +364,11 @@ mod zombies {
     };
 
     /// Monsters holding a zombie of `kind` taken back out of the Reality
-    /// bubble from `tile`, with BN's `WANDER_SPAWNS` on when `rejoining`.
-    pub(super) fn taken_back(kind: &str, tile: Tile, rejoining: bool) -> Monsters {
+    /// bubble from `tile`, with BN's `WANDER_SPAWNS` on.
+    pub(super) fn taken_back(kind: &str, tile: Tile) -> Monsters {
         let types = MonsterTypes::load_json(&[ZOMBIES]).unwrap();
         let monster_type = types.get(&MonsterTypeId(kind.to_owned())).unwrap();
-        let mut monsters = if rejoining {
-            Monsters::default().rejoining_hordes()
-        } else {
-            Monsters::default()
-        };
+        let mut monsters = Monsters::default().rejoining_hordes();
         let mut dice = Scripted::new(&[], &[]);
         monsters.arrive(
             Monster::of_type(monster_type, tile, &mut dice),
@@ -666,76 +382,20 @@ mod zombies {
 use zombies::taken_back;
 
 #[test]
-fn a_zombie_taken_back_starts_a_horde_where_it_stands_as_the_hordes_move() {
-    let tile = Tile {
-        x: 600,
-        y: 612,
-        z: 0,
-    };
-    let mut monsters = taken_back("shambler", tile, true);
-    let mut dice = Scripted::new(&[1], &[]);
-
-    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
-
-    assert_eq!(dice.units, vec!["turn 3600 horde join overmap (0,0)"]);
-    assert_eq!(
-        dice.calls,
-        vec!["turn 3600 horde join overmap (0,0)", "rng(1,5)"]
-    );
-    assert_eq!(
-        next_units(&monsters, at(50, 50)),
-        vec!["turn 3750 horde move overmap (0,0) submap (50,51,0) index 0"]
-    );
-}
-
-#[test]
-fn a_zombie_never_drawn_to_hordes_stays_taken_back() {
-    let tile = Tile {
-        x: 600,
-        y: 612,
-        z: 0,
-    };
-    let mut monsters = taken_back("shambler", tile, true);
-    let mut dice = Scripted::new(&[5], &[]);
-
-    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
-
-    assert_eq!(
-        next_units(&monsters, at(50, 50)),
-        vec!["turn 3750 horde join overmap (0,0)"]
-    );
-}
-
-#[test]
 fn a_slow_zombie_never_joins_and_draws_nothing() {
     let tile = Tile {
         x: 600,
         y: 612,
         z: 0,
     };
-    let mut monsters = taken_back("crawler", tile, true);
+    let mut monsters = taken_back("crawler", tile);
     let mut dice = Scripted::new(&[1], &[]);
 
-    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
+    move_hordes(&mut monsters, at(50, 50), &mut dice);
 
     assert_eq!(dice.calls, vec!["turn 3600 horde join overmap (0,0)"]);
     assert_eq!(
         next_units(&monsters, at(50, 50)),
         vec!["turn 3750 horde join overmap (0,0)"]
     );
-}
-
-#[test]
-fn without_wandering_spawns_no_zombie_joins_a_horde() {
-    let tile = Tile {
-        x: 600,
-        y: 612,
-        z: 0,
-    };
-    let mut monsters = taken_back("shambler", tile, false);
-    let mut dice = Scripted::new(&[1], &[]);
-
-    move_hordes(&mut monsters, at(50, 50), &fields(), &mut dice);
-
-    assert_eq!(dice.units, Vec::<String>::new());
 }

@@ -1,6 +1,7 @@
 use dice::Dice;
 
 use crate::content::{EffectId, ItemTypeId, MonsterTypeId, SpecialAttackId};
+use crate::flags::AQUATIC;
 use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
@@ -8,41 +9,39 @@ use crate::replay_unit::PlacedUnit;
 pub(crate) const START_OF_CATACLYSM: Turns = 0;
 pub(crate) const NO_UPGRADE_TIME: i32 = -1;
 const NO_BREED: &str = "NO_BREED";
-const AQUATIC: &str = "AQUATIC";
 const FISH_POPULATION_DICE: (i32, i32) = (1, 20);
 const HURT: &str = "HURT";
 const HURT_PER_ANGER: i32 = 3;
-const FRIENDLY: i32 = -1;
+pub(crate) const FRIENDLY: i32 = -1;
 const PET: &str = "pet";
 
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Facing {
-    /// Left.
+    /// Faces left.
     Left,
-    /// Right, the way every monster starts.
+    /// Faces right.
     #[default]
     Right,
 }
 
 /// What a monster means to do about a creature, as its description shows it
-/// for the player. Monsters works it out each time it is asked, from the
-/// monster's friendliness, anger, morale and effects, as BN does.
+/// to the player. It is worked out each time it is asked, never stored.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Attitude {
-    /// Friendly.
+    /// On the creature's side.
     Friendly,
-    /// Passive.
+    /// On the creature's side, but keeps to itself.
     Passive,
-    /// Fleeing.
+    /// Runs from the creature.
     Fleeing,
-    /// Tracking the player.
+    /// Follows the creature without attacking it.
     Tracking,
-    /// Ignoring the player.
+    /// Leaves the creature alone.
     Ignoring,
-    /// A zombie slave.
+    /// On the creature's side, as its slave.
     ZombieSlave,
-    /// Hostile.
+    /// Attacks the creature.
     Hostile,
 }
 
@@ -51,9 +50,9 @@ pub enum Attitude {
 /// after they run out, unless its type is permanent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Effect {
-    /// The effect.
+    /// Which effect it is, by its effect type.
     pub effect: EffectId,
-    /// Its intensity.
+    /// How strong it is, from 1 up to its effect type's most.
     pub intensity: i32,
     /// How long it still lasts.
     pub duration: Turns,

@@ -11,7 +11,7 @@ Read `CLAUDE.md`, `CODING_STANDARDS.md`, `crates/README.md`, both glossaries (`G
 
 ## Steps
 
-1. **Change the rules**, in the context and adapter crates only. For behaviour the context's own tests cover (in its `tests/`), call the Skill tool with `tdd` and work red to green through the public interface. Behaviour BN records is proven by the replay tests, not by tests you write.
+1. **Change the rules**, in the context and adapter crates only. For behaviour the context's own tests cover (in its `tests/`), call the Skill tool with `tdd` and work red to green through the public interface. Behaviour BN records is proven by the replay tests, not by tests you write. A context test you write while working red to green is deleted once a replay test covers the same behaviour; only tests for Content-loading errors, Approximations, Quirk structures and plain value types stay, and so does any test that checks what replay can't cover.
 2. **Run the gates** under `nice -n 19 ionice -c3`, at most 12 jobs: `cargo xtask check`, then `cargo run --quiet --manifest-path tools/rd-checks/Cargo.toml -- --workspace . --repo .`, then `npx prettier --check` on any Markdown or YAML you changed. Done when all three pass.
 3. **A replay test fails?** The recorded case is the truth: fix the rule until it passes. If you believe BN's recorded behaviour is wrong or accidental, that is a decision (rule, Quirk or Approximation?): escalate with the case, the draw and BN's call site from the failure message.
 4. **Commit** with a message saying what changed in the game's terms, ending with the trailers `Agent-Role: translator` and the repo's `Co-Authored-By:` line.

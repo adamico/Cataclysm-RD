@@ -1,11 +1,11 @@
 use crate::creature::Creature;
 use crate::distance::distance;
+use crate::flags::DIGS;
 use crate::monster::Monster;
 use crate::ports::{Light, Perception};
 use crate::position::Tile;
 
 const SEES: &str = "SEES";
-const DIGS: &str = "DIGS";
 const DAYLIGHT: i32 = 100;
 const DARKNESS: i32 = 0;
 const IMPAIRED_SIGHT: i32 = 1;

@@ -35,54 +35,85 @@ pub(crate) fn faction_attitude(monster: &Monster, toward: &FactionId) -> Faction
 }
 
 pub(crate) fn attitude(monster: &Monster, toward: Toward<'_>) -> Attitude {
-    if monster.friendly != 0 {
-        if monster.has_effect(DOCILE) {
-            return Attitude::Passive;
-        }
-        match toward {
-            Toward::Player => return Attitude::Friendly,
-            Toward::Npc(_) if !monster.facts.in_species(ZOMBIE) => return Attitude::Friendly,
-            Toward::Npc(_) | Toward::Nobody => {}
-        }
+    as_tamed(monster, toward)
+        .or_else(|| as_afraid(monster))
+        .or_else(|| as_pacified(monster))
+        .or_else(|| by_faction(monster, toward))
+        .unwrap_or_else(|| by_mood(monster, toward))
+}
+
+fn as_tamed(monster: &Monster, toward: Toward<'_>) -> Option<Attitude> {
+    if monster.friendly == 0 {
+        return None;
     }
-    if monster.effects_this_turn.fleeing {
-        return Attitude::Fleeing;
+    if monster.has_effect(DOCILE) {
+        return Some(Attitude::Passive);
     }
-    if monster.has_effect(PACIFIED) {
-        return Attitude::ZombieSlave;
+    match toward {
+        Toward::Player => Some(Attitude::Friendly),
+        Toward::Npc(_) if !monster.facts.in_species(ZOMBIE) => Some(Attitude::Friendly),
+        Toward::Npc(_) | Toward::Nobody => None,
     }
-    let anger = monster.anger;
-    let morale = monster.morale;
+}
+
+fn as_afraid(monster: &Monster) -> Option<Attitude> {
+    monster
+        .effects_this_turn
+        .fleeing
+        .then_some(Attitude::Fleeing)
+}
+
+fn as_pacified(monster: &Monster) -> Option<Attitude> {
+    monster
+        .has_effect(PACIFIED)
+        .then_some(Attitude::ZombieSlave)
+}
+
+fn by_faction(monster: &Monster, toward: Toward<'_>) -> Option<Attitude> {
     let faction = match toward {
-        Toward::Nobody => None,
-        Toward::Player => Some(player_faction()),
-        Toward::Npc(faction) => Some(faction.clone()),
+        Toward::Nobody => return None,
+        Toward::Player => player_faction(),
+        Toward::Npc(faction) => faction.clone(),
     };
-    if let Some(faction) = faction {
-        match faction_attitude(monster, &faction) {
-            FactionAttitude::Hate => return Attitude::Hostile,
-            FactionAttitude::Friendly if anger < ATTACKING_ANGER => return Attitude::Friendly,
-            FactionAttitude::Neutral if anger < ATTACKING_ANGER => return Attitude::Ignoring,
-            FactionAttitude::ByMood | FactionAttitude::Friendly | FactionAttitude::Neutral => {}
-        }
+    let below_attacking = monster.anger < ATTACKING_ANGER;
+    match faction_attitude(monster, &faction) {
+        FactionAttitude::Hate => Some(Attitude::Hostile),
+        FactionAttitude::Friendly if below_attacking => Some(Attitude::Friendly),
+        FactionAttitude::Neutral if below_attacking => Some(Attitude::Ignoring),
+        FactionAttitude::ByMood | FactionAttitude::Friendly | FactionAttitude::Neutral => None,
     }
-    if morale < 0 {
-        if morale + anger > 0
-            && monster.hit_points > monster.hit_points_most() / FOLLOWING_HEALTH_DIVISOR
-        {
-            return Attitude::Tracking;
-        }
-        return Attitude::Fleeing;
+}
+
+fn by_mood(monster: &Monster, toward: Toward<'_>) -> Attitude {
+    if monster.morale < 0 {
+        return with_morale_lost(monster);
     }
-    if anger <= 0 {
-        if f64::from(monster.hit_points) <= FLEEING_HEALTH * f64::from(monster.hit_points_most()) {
-            return Attitude::Fleeing;
-        }
-        return Attitude::Ignoring;
+    if monster.anger <= 0 {
+        return without_anger(monster);
     }
-    if anger < ATTACKING_ANGER {
+    if monster.anger < ATTACKING_ANGER {
         return Attitude::Tracking;
     }
+    angry_enough_to_attack(monster, toward)
+}
+
+fn with_morale_lost(monster: &Monster) -> Attitude {
+    if monster.morale + monster.anger > 0
+        && monster.hit_points > monster.hit_points_most() / FOLLOWING_HEALTH_DIVISOR
+    {
+        return Attitude::Tracking;
+    }
+    Attitude::Fleeing
+}
+
+fn without_anger(monster: &Monster) -> Attitude {
+    if f64::from(monster.hit_points) <= FLEEING_HEALTH * f64::from(monster.hit_points_most()) {
+        return Attitude::Fleeing;
+    }
+    Attitude::Ignoring
+}
+
+fn angry_enough_to_attack(monster: &Monster, toward: Toward<'_>) -> Attitude {
     if !matches!(toward, Toward::Nobody) && !monster.aggro_character {
         return Attitude::Ignoring;
     }

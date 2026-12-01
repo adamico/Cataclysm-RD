@@ -1,32 +1,56 @@
-//! Loading monster types from **Content**, and placing a monster of a type.
+//! Loading monster types from **Content**: the loader's contract for the
+//! abstract types and copy-from chains the Baseline never gets wrong, and a
+//! type made with copy-from keeping the body type it copies, seen through a
+//! tied snake slipping its bonds. Through Monsters' public interface, every
+//! Port stubbed.
 
-use std::path::PathBuf;
+use dice::Dice;
+use monsters::ports::Neighbours;
+use monsters::{Effect, EffectId, Monster, MonsterTypeId, MonsterTypes, Monsters, Tile};
+use monsters_characters_stub::StubCharacters;
+use monsters_combat_stub::StubCombat;
+use monsters_fields_stub::StubFields;
+use monsters_items_stub::StubItems;
+use monsters_light_stub::StubLight;
+use monsters_npc_society_stub::StubNpcSociety;
+use monsters_pathfinding_stub::StubPathfinding;
+use monsters_perception_stub::StubPerception;
+use monsters_reality_bubble_stub::StubRealityBubble;
+use monsters_scripting_stub::StubScripting;
+use monsters_specials_stub::StubSpecials;
+use thread_pool::SingleThread;
 
-use dice::{Dice, LoggingDice};
-use monsters::{Effect, EffectId, Monster, MonsterTypeId, MonsterTypes, Tile};
+const TILE: Tile = Tile { x: 3, y: 4, z: 0 };
+const TURN: i32 = 600;
+const TURNS: i32 = 2;
+
+const BODIES: &str = r#"[
+    { "type": "effect_type", "id": "tied", "show_in_info": true },
+    { "type": "MONSTER", "id": "weak", "hp": 80, "speed": 100,
+      "melee_dice": 2, "melee_dice_sides": 4 },
+    { "type": "MONSTER", "id": "snake", "copy-from": "weak", "bodytype": "snake" },
+    { "type": "MONSTER", "id": "young_snake", "copy-from": "snake" }
+]"#;
 
 #[cfg(test)]
 mod helpers {
-    use super::{Dice, PathBuf};
+    use super::{
+        BODIES, Dice, Effect, EffectId, Monster, MonsterTypeId, MonsterTypes, Monsters, Neighbours,
+        SingleThread, StubCharacters, StubCombat, StubFields, StubItems, StubLight, StubNpcSociety,
+        StubPathfinding, StubPerception, StubRealityBubble, StubScripting, StubSpecials, TILE,
+        TURN, TURNS,
+    };
 
-    /// Dice that keep every `rng` call and answer each with its low bound,
-    /// with the replay unit it was made in.
-    #[derive(Default)]
-    pub(super) struct Calls {
-        pub(super) rng: Vec<(i32, i32)>,
-        pub(super) units: Vec<String>,
-        pub(super) rng_units: Vec<String>,
-    }
+    /// Dice under which no chance comes up: every roll its high bound,
+    /// every chance failed, so no struggle frees a tied monster.
+    struct HeldFast;
 
-    impl Dice for Calls {
-        fn rng(&mut self, low: i32, high: i32) -> i32 {
-            self.rng.push((low, high));
-            self.rng_units
-                .push(self.units.last().cloned().unwrap_or_default());
-            low
+    impl Dice for HeldFast {
+        fn rng(&mut self, _low: i32, high: i32) -> i32 {
+            high
         }
-        fn rng_float(&mut self, low: f64, _high: f64) -> f64 {
-            low
+        fn rng_float(&mut self, _low: f64, high: f64) -> f64 {
+            high
         }
         fn one_in(&mut self, _chance: i32) -> bool {
             false
@@ -40,122 +64,60 @@ mod helpers {
         fn roll_remainder(&mut self, _value: f64) -> i32 {
             0
         }
-        fn begin_unit(&mut self, unit: &dyn std::fmt::Display) {
-            self.units.push(unit.to_string());
-        }
     }
 
-    pub(super) fn content_file(relative: &str) -> String {
-        let root = std::env::var_os("RD_CONTENT_DIR").map_or_else(
-            || {
-                PathBuf::from(std::env::var_os("HOME").expect("HOME"))
-                    .join(".cache/cataclysm-rd/bn/data")
-            },
-            PathBuf::from,
+    /// Two turns, under [`HeldFast`], of the lone monster of type `name`
+    /// loaded from [`BODIES`], tied on `TILE`: the effects it still shows.
+    /// An effect removed in a turn shows until the next turn's lifecycle,
+    /// so the second turn shows what the first did.
+    pub(super) fn effects_after_tied_turns(name: &str) -> Vec<String> {
+        let types = MonsterTypes::load_json(&[BODIES]).unwrap();
+        let monster_type = types.get(&MonsterTypeId(name.to_owned())).unwrap();
+        let tied = Effect {
+            effect: EffectId("tied".to_owned()),
+            intensity: 1,
+            duration: 100,
+        };
+        let dice = &mut HeldFast;
+        let mut monsters = Monsters::default();
+        monsters.arrive(
+            Monster::of_type_with(monster_type, TILE, 80, &[tied], dice),
+            &mut StubScripting::default(),
         );
-        std::fs::read_to_string(root.join(relative)).expect("BN Content")
+        let mut reality_bubble = StubRealityBubble::default();
+        let mut items = StubItems::default();
+        let mut combat = StubCombat::default();
+        let mut npc_society = StubNpcSociety::default();
+        let mut fields = StubFields::default();
+        let mut scripting = StubScripting::default();
+        let mut specials = StubSpecials::default();
+        let mut pathfinding = StubPathfinding::default();
+        let mut neighbours = Neighbours {
+            reality_bubble: &mut reality_bubble,
+            characters: &StubCharacters::default(),
+            items: &mut items,
+            perception: &StubPerception,
+            light: &StubLight::default(),
+            combat: &mut combat,
+            npc_society: &mut npc_society,
+            fields: &mut fields,
+            scripting: &mut scripting,
+            specials: &mut specials,
+            pathfinding: &mut pathfinding,
+        };
+        for turn in TURN..TURN + TURNS {
+            monsters.take_turn(turn, &mut neighbours, &SingleThread, dice);
+        }
+        monsters
+            .observables(&neighbours)
+            .monsters
+            .iter()
+            .flat_map(|monster| monster.effects.iter().map(|shown| shown.effect.0.clone()))
+            .collect()
     }
 }
 
-use helpers::{Calls, content_file};
-
-const TILE: Tile = Tile { x: 3, y: 4, z: 0 };
-
-#[test]
-fn placing_a_zombie_draws_each_special_attack_cooldown_in_the_order_of_their_names() {
-    let documents = [
-        content_file("json/species.json"),
-        content_file("json/monster_attacks.json"),
-        content_file("json/monsters/zed-classic.json"),
-    ];
-    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
-    let types = MonsterTypes::load_json(&documents).unwrap();
-    let zombie = types.get(&MonsterTypeId("mon_zombie".to_owned())).unwrap();
-    let mut dice = Calls::default();
-
-    Monster::of_type(zombie, TILE, &mut dice);
-
-    assert_eq!(dice.rng, vec![(0, 7), (0, 5), (0, 20)]);
-}
-
-#[test]
-fn placing_a_monster_draws_its_cooldowns_in_the_placed_unit_of_its_tile() {
-    let document = r#"[
-        { "type": "MONSTER", "id": "biter", "special_attacks": [ [ "BITE", 3 ], [ "CLAW", 4 ] ] }
-    ]"#;
-    let types = MonsterTypes::load_json(&[document]).unwrap();
-    let biter = types.get(&MonsterTypeId("biter".to_owned())).unwrap();
-    let mut dice = Calls::default();
-
-    Monster::of_type(biter, TILE, &mut dice);
-
-    assert_eq!(dice.units, vec!["placed tile (3,4,0)"]);
-    assert_eq!(dice.rng_units, vec!["placed tile (3,4,0)"; 2]);
-}
-
-#[test]
-fn placing_an_aquatic_monster_rolls_its_fish_population_after_its_cooldowns() {
-    let document = r#"[
-        { "type": "MONSTER", "id": "carp", "flags": [ "AQUATIC" ], "special_attacks": [ [ "BITE", 3 ] ] },
-        { "type": "MONSTER", "id": "rabbit", "special_attacks": [ [ "BITE", 3 ] ] }
-    ]"#;
-    let types = MonsterTypes::load_json(&[document]).unwrap();
-    let mut calls = Calls::default();
-    let mut dice = LoggingDice::new(&mut calls);
-
-    Monster::of_type(
-        types.get(&MonsterTypeId("carp".to_owned())).unwrap(),
-        TILE,
-        &mut dice,
-    );
-    Monster::of_type(
-        types.get(&MonsterTypeId("rabbit".to_owned())).unwrap(),
-        TILE,
-        &mut dice,
-    );
-
-    assert_eq!(dice.log, vec!["rng(0,3)=0", "dice(1,20)=1", "rng(0,3)=0"]);
-}
-
-#[test]
-fn a_type_that_copies_another_keeps_its_attacks_and_extends_them() {
-    let document = r#"[
-        { "type": "monster_attack", "attack_type": "melee", "id": "claw", "cooldown": 4 },
-        { "type": "MONSTER", "abstract": "base", "special_attacks": [ [ "SHRIEK", 9 ] ] },
-        { "type": "MONSTER", "id": "child", "copy-from": "base",
-          "extend": { "special_attacks": [ { "id": "claw" } ] } }
-    ]"#;
-    let types = MonsterTypes::load_json(&[document]).unwrap();
-    let child = types.get(&MonsterTypeId("child".to_owned())).unwrap();
-    let mut dice = Calls::default();
-
-    Monster::of_type(child, TILE, &mut dice);
-
-    assert_eq!(dice.rng, vec![(0, 9), (0, 4)]);
-}
-
-#[test]
-fn bns_effects_load_with_its_zombies_and_a_zombie_set_on_fire_burns() {
-    let documents = [
-        content_file("json/species.json"),
-        content_file("json/monster_attacks.json"),
-        content_file("json/monsters/zed-classic.json"),
-        content_file("json/effects.json"),
-    ];
-    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
-    let types = MonsterTypes::load_json(&documents).unwrap();
-    let zombie = types.get(&MonsterTypeId("mon_zombie".to_owned())).unwrap();
-    let on_fire = Effect {
-        effect: EffectId("onfire".to_owned()),
-        intensity: 3,
-        duration: 20,
-    };
-    let mut dice = Calls::default();
-
-    Monster::of_type_with(zombie, TILE, 3, &[on_fire], &mut dice);
-
-    assert_eq!(dice.rng, vec![(0, 7), (0, 5), (0, 20), (5, 10)]);
-}
+use helpers::effects_after_tied_turns;
 
 #[test]
 fn an_abstract_type_is_not_a_monster_type() {
@@ -198,4 +160,13 @@ fn a_long_copy_from_chain_loads() {
     );
 
     assert!(MonsterTypes::load_json(&[&document]).is_ok());
+}
+
+#[test]
+fn a_type_copied_from_a_snake_keeps_its_body_and_slips_its_bonds() {
+    assert_eq!(effects_after_tied_turns("weak"), vec!["tied".to_owned()]);
+
+    let shown = effects_after_tied_turns("young_snake");
+
+    assert!(shown.is_empty(), "still shows {shown:?}");
 }

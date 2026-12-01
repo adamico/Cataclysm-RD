@@ -1,6 +1,15 @@
+use crate::content::FactionId;
+use crate::creature::CharacterId;
 use crate::monster::Monster;
-use crate::planning::CharacterFacts;
 use crate::position::Tile;
+
+#[derive(Clone, Debug)]
+pub(crate) struct CharacterFacts {
+    pub(crate) id: CharacterId,
+    pub(crate) tile: Tile,
+    pub(crate) faction: FactionId,
+    pub(crate) power: f32,
+}
 
 pub(crate) struct Scene<'turn> {
     pub(crate) identities: &'turn [Tile],
@@ -16,8 +25,16 @@ pub(crate) enum Occupant {
 }
 
 impl Scene<'_> {
-    pub(crate) fn identity(&self, index: usize) -> Tile {
-        self.identities.get(index).copied().unwrap_or_default()
+    pub(crate) fn identity(&self, index: usize) -> Option<Tile> {
+        self.identities.get(index).copied()
+    }
+
+    pub(crate) fn character(&self, occupant: Occupant) -> Option<&CharacterFacts> {
+        match occupant {
+            Occupant::Player => self.player,
+            Occupant::Npc(index) => self.npcs.get(index),
+            Occupant::Monster(_) => None,
+        }
     }
 
     pub(crate) fn index_of(&self, identity: Tile) -> Option<usize> {
