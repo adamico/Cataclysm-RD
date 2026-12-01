@@ -467,6 +467,15 @@ mod replay {
         replay_layout("zombies_tied_up", Arrival::Recorded);
     }
 
+    /// Tied sewer snakes and small blobs slip their bonds on their first
+    /// move with no struggle, having a snake's or a blob's body; two tied
+    /// zombie brutes beside them still struggle, `rng(0, 900)` (seed 3's
+    /// stay tied).
+    #[test]
+    fn snakes_and_blobs_tied_up() {
+        replay_layout("snakes_and_blobs_tied_up", Arrival::Recorded);
+    }
+
     /// Two zombies held hard (intensity 12), each between two grabbers
     /// (left and right, above and below), pull `dice(6, 3)` against the
     /// grab (12 holds, as BN's `<` has it) and break free on `one_in(4)`,

@@ -1,0 +1,15 @@
+# By day, tied sewer snakes and small blobs slip their bonds at once, with
+# no struggle (a snake or blob body), while tied zombie brutes beside them
+# struggle (`rng(0, 900)` against one and a half times their strength). Far
+# from each other and from the player; none has a special attack.
+clock 43200
+ter all t_dirt
+monster 30 -45 mon_sewer_snake effect=tied:1000
+monster 30 45 mon_sewer_snake effect=tied:1000
+monster 55 0 mon_sewer_snake effect=tied:1000
+monster 45 -25 mon_blob_small effect=tied:1000
+monster 45 25 mon_blob_small effect=tied:1000
+monster 25 0 mon_blob_small effect=tied:1000
+monster 60 -40 mon_zombie_brute effect=tied:1000
+monster 60 40 mon_zombie_brute effect=tied:1000
+turns 10
