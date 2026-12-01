@@ -7,13 +7,13 @@ use crate::faction::player_faction;
 use crate::melee::Fight;
 use crate::monster::Monster;
 use crate::observables::{Death, Sound};
-use crate::planning::{CharacterFacts, FactionTable, Planning, compute_plan};
+use crate::planning::{FactionTable, Planning, compute_plan};
 use crate::ports::Neighbours;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::{Cleanup, Phase, ReplayUnit};
 use crate::reproduction::SpawnPoints;
 use crate::rules::{fields_act_on, lifecycle, process_triggers};
-use crate::scene::Scene;
+use crate::scene::{CharacterFacts, Scene};
 use crate::sight::Senses;
 
 #[derive(Copy, Clone, Debug)]
@@ -118,11 +118,14 @@ fn act_out<Pool: ThreadPool>(
         .collect();
     let perception = neighbours.perception;
     let light = neighbours.light;
-    let planning = Planning {
-        monsters: &snapshot,
+    let scene = Scene {
         identities: &start_tiles,
         player: player.as_ref(),
         npcs: &npcs,
+    };
+    let planning = Planning {
+        monsters: &snapshot,
+        scene: &scene,
         table: FactionTable::Snapshot,
         senses: Senses { perception, light },
     };
@@ -133,11 +136,6 @@ fn act_out<Pool: ThreadPool>(
         })
         .into_iter();
 
-    let scene = Scene {
-        identities: &start_tiles,
-        player: player.as_ref(),
-        npcs: &npcs,
-    };
     let fight = Fight {
         scene: &scene,
         senses: Senses { perception, light },
@@ -165,9 +163,7 @@ fn act_out<Pool: ThreadPool>(
             let plan = snapshot_plan.take().unwrap_or_else(|| {
                 let live = Planning {
                     monsters,
-                    identities: &start_tiles,
-                    player: player.as_ref(),
-                    npcs: &npcs,
+                    scene: &scene,
                     table: FactionTable::Live,
                     senses: Senses { perception, light },
                 };

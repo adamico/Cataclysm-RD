@@ -1,6 +1,15 @@
+use crate::content::FactionId;
+use crate::creature::CharacterId;
 use crate::monster::Monster;
-use crate::planning::CharacterFacts;
 use crate::position::Tile;
+
+#[derive(Clone, Debug)]
+pub(crate) struct CharacterFacts {
+    pub(crate) id: CharacterId,
+    pub(crate) tile: Tile,
+    pub(crate) faction: FactionId,
+    pub(crate) power: f32,
+}
 
 pub(crate) struct Scene<'turn> {
     pub(crate) identities: &'turn [Tile],

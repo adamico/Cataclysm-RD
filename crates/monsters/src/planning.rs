@@ -7,12 +7,13 @@ use crate::attitude::{
     faction_attitude,
 };
 use crate::content::FactionId;
-use crate::creature::{CharacterId, Creature};
+use crate::creature::Creature;
 use crate::distance::{distance, quick_distance};
 use crate::faction::{FactionAttitude, player_faction};
 use crate::monster::{Attitude, Monster};
 use crate::position::Tile;
 use crate::quirks::{DeadListedUntilCleanup, DoubledCubThreat, PetsRegroupedOnReplan};
+use crate::scene::{CharacterFacts, Scene};
 use crate::sight::{Seen, Senses};
 
 const PRIORITIZE_TARGETS: &str = "PRIORITIZE_TARGETS";
@@ -56,14 +57,6 @@ const FEARLESS_MOOD: i32 = 100;
 const PLAN_FACTIONS: &str = "plan_factions";
 const LIVE_FACTIONS: &str = "live_factions";
 
-#[derive(Clone, Debug)]
-pub(crate) struct CharacterFacts {
-    pub(crate) id: CharacterId,
-    pub(crate) tile: Tile,
-    pub(crate) faction: FactionId,
-    pub(crate) power: f32,
-}
-
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(crate) enum FactionTable {
     Snapshot,
@@ -72,9 +65,7 @@ pub(crate) enum FactionTable {
 
 pub(crate) struct Planning<'turn> {
     pub(crate) monsters: &'turn [Monster],
-    pub(crate) identities: &'turn [Tile],
-    pub(crate) player: Option<&'turn CharacterFacts>,
-    pub(crate) npcs: &'turn [CharacterFacts],
+    pub(crate) scene: &'turn Scene<'turn>,
     pub(crate) table: FactionTable,
     pub(crate) senses: Senses<'turn>,
 }
@@ -138,10 +129,6 @@ impl Planning<'_> {
         self.monsters.get(index)
     }
 
-    fn identity(&self, index: usize) -> Tile {
-        self.identities.get(index).copied().unwrap_or_default()
-    }
-
     fn seen_character(character: &CharacterFacts) -> Seen {
         Seen::character(Creature::Character(character.id), character.tile)
     }
@@ -182,9 +169,11 @@ impl Planning<'_> {
     fn seen_and_power(&self, viewer: &Monster, target: Target) -> Option<(Seen, f32)> {
         match target {
             Target::Player => self
+                .scene
                 .player
                 .map(|player| (Self::seen_character(player), player.power)),
             Target::Npc(index) => self
+                .scene
                 .npcs
                 .get(index)
                 .map(|npc| (Self::seen_character(npc), npc.power)),
@@ -203,8 +192,8 @@ impl Planning<'_> {
 
     fn target_tile(&self, target: Target) -> Option<Tile> {
         match target {
-            Target::Player => self.player.map(|player| player.tile),
-            Target::Npc(index) => self.npcs.get(index).map(|npc| npc.tile),
+            Target::Player => self.scene.player.map(|player| player.tile),
+            Target::Npc(index) => self.scene.npcs.get(index).map(|npc| npc.tile),
             Target::Monster(index) => self.monster(index).map(|monster| monster.tile),
         }
     }
@@ -219,7 +208,7 @@ impl Planning<'_> {
             .collect();
         let texts: Vec<String> = own
             .iter()
-            .map(|&index| tile_text(self.identity(index)))
+            .map(|&index| tile_text(self.scene.identity(index)))
             .collect();
         let what = self.order_name();
         let order = served_order(dice, what, &format!("members {}", faction.0), texts);
@@ -228,7 +217,7 @@ impl Planning<'_> {
             .filter_map(|text| {
                 own.iter()
                     .copied()
-                    .find(|&index| tile_text(self.identity(index)) == *text)
+                    .find(|&index| tile_text(self.scene.identity(index)) == *text)
             })
             .collect()
     }
@@ -544,7 +533,7 @@ fn sense_player(
     choice: &mut Choice,
     dice: &mut dyn Dice,
 ) {
-    let Some(player) = planning.player else {
+    let Some(player) = planning.scene.player else {
         return;
     };
     let rating = planning.rate_target(me, Target::Player, choice.best, smart, None);
@@ -623,7 +612,7 @@ fn sense_npcs(
     dice: &mut dyn Dice,
 ) {
     let max_sight_range = me.facts.max_sight_range();
-    for (index, npc) in planning.npcs.iter().enumerate() {
+    for (index, npc) in planning.scene.npcs.iter().enumerate() {
         let faction = faction_attitude(me, &npc.faction);
         if !faction.is_hostile() {
             continue;
@@ -663,6 +652,7 @@ fn disposition_to(planning: &Planning<'_>, me: &Monster, target: Target) -> Disp
     match target {
         Target::Player => disposition_to_character(me, Toward::Player),
         Target::Npc(index) => planning
+            .scene
             .npcs
             .get(index)
             .map_or(Disposition::Neutral, |npc| {
@@ -749,7 +739,7 @@ fn follow_the_player(
     plan: &mut Plan,
     dice: &mut dyn Dice,
 ) {
-    let Some(player) = planning.player else {
+    let Some(player) = planning.scene.player else {
         return;
     };
     let seen = Planning::seen_character(player);
