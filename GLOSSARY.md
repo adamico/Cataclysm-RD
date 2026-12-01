@@ -105,3 +105,11 @@ _Avoid_: Fuzzy, untestable, nondeterministic
 **Quirk**:
 Accidental **Baseline** behaviour, such as a library's tie order, a compiler's evaluation order or an edge case, that Rusted Dawn reproduces on purpose so that **Gameplay equivalence** holds. Unlike an **Approximation**, it was never a design choice; unlike a **Tangle**, it is about behaviour, not where code lives.
 _Avoid_: Bug-compat, hack, workaround
+
+**Divergence**:
+**Baseline** behaviour that Rusted Dawn deliberately does not reproduce, recorded with its reason, and kept out of every recorded case so that **Gameplay equivalence** is still checked where the two agree. Unlike a **Quirk**, it is not reproduced; unlike an **Approximation**, it is not an option.
+_Avoid_: Deviation, bug fix, known difference
+
+**Known gap**:
+A **Baseline** rule that no recorded case can check yet, because the **Reference build**'s harness cannot set up the situation it needs, such as a creature on another level. It is recorded with what would close it. The rule may be ported meanwhile, but its **Gameplay equivalence** is unproven.
+_Avoid_: TODO, missing feature, untested
