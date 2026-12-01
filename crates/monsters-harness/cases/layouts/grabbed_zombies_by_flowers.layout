@@ -1,0 +1,108 @@
+# By day, grabbed zombies with no grabber next to them walk toward the
+# player. Every step each could take is a weak thing it could bash, so,
+# held, it chooses to bash it; let go, it bashes only on one_in(3). A
+# flower stands on flat ground: on dirt (which BN won't bash as terrain)
+# the zombie bashes only on one_in(50) besides, on pavement (which it
+# would) at once. Underbrush is not flat: it bashes at once. Two zombies'
+# only step holds a tied zombie standing on a flower, walls on either
+# side: a friend, which they never bash. A zombie, not held, walks into
+# welders on dirt, which block its way: flat ground, but obstructed, so it
+# bashes them at once. Far from each other and from the player.
+clock 43200
+ter all t_dirt
+furn 24 -31 f_dandelion
+furn 24 -30 f_dandelion
+furn 24 -29 f_dandelion
+furn 25 -31 f_dandelion
+furn 25 -29 f_dandelion
+furn 26 -31 f_dandelion
+furn 26 -30 f_dandelion
+furn 26 -29 f_dandelion
+monster 25 -30 mon_zombie effect=grabbed:50:3
+ter 24 29 t_pavement
+furn 24 29 f_dandelion
+ter 24 30 t_pavement
+furn 24 30 f_dandelion
+ter 24 31 t_pavement
+furn 24 31 f_dandelion
+ter 25 29 t_pavement
+furn 25 29 f_dandelion
+ter 25 31 t_pavement
+furn 25 31 f_dandelion
+ter 26 29 t_pavement
+furn 26 29 f_dandelion
+ter 26 30 t_pavement
+furn 26 30 f_dandelion
+ter 26 31 t_pavement
+furn 26 31 f_dandelion
+monster 25 30 mon_zombie effect=grabbed:50:3
+furn -26 29 f_dandelion
+furn -26 30 f_dandelion
+furn -26 31 f_dandelion
+furn -25 29 f_dandelion
+furn -25 31 f_dandelion
+furn -24 29 f_dandelion
+furn -24 30 f_dandelion
+furn -24 31 f_dandelion
+monster -25 30 mon_zombie effect=grabbed:50:3
+ter -26 -31 t_pavement
+furn -26 -31 f_dandelion
+ter -26 -30 t_pavement
+furn -26 -30 f_dandelion
+ter -26 -29 t_pavement
+furn -26 -29 f_dandelion
+ter -25 -31 t_pavement
+furn -25 -31 f_dandelion
+ter -25 -29 t_pavement
+furn -25 -29 f_dandelion
+ter -24 -31 t_pavement
+furn -24 -31 f_dandelion
+ter -24 -30 t_pavement
+furn -24 -30 f_dandelion
+ter -24 -29 t_pavement
+furn -24 -29 f_dandelion
+monster -25 -30 mon_zombie effect=grabbed:50:3
+ter 29 -1 t_underbrush
+ter 29 0 t_underbrush
+ter 29 1 t_underbrush
+ter 30 -1 t_underbrush
+ter 30 1 t_underbrush
+ter 31 -1 t_underbrush
+ter 31 0 t_underbrush
+ter 31 1 t_underbrush
+monster 30 0 mon_zombie effect=grabbed:50:3
+ter -31 -1 t_underbrush
+ter -31 0 t_underbrush
+ter -31 1 t_underbrush
+ter -30 -1 t_underbrush
+ter -30 1 t_underbrush
+ter -29 -1 t_underbrush
+ter -29 0 t_underbrush
+ter -29 1 t_underbrush
+monster -30 0 mon_zombie effect=grabbed:50:3
+ter -1 29 t_underbrush
+ter -1 30 t_underbrush
+ter -1 31 t_underbrush
+ter 0 29 t_underbrush
+ter 0 31 t_underbrush
+ter 1 29 t_underbrush
+ter 1 30 t_underbrush
+ter 1 31 t_underbrush
+monster 0 30 mon_zombie effect=grabbed:50:3
+ter -1 -29 t_wall
+ter 1 -29 t_wall
+furn 0 -29 f_dandelion
+monster 0 -29 mon_zombie effect=tied:1000
+monster 0 -30 mon_zombie effect=grabbed:50:3
+ter 44 -1 t_wall
+ter 44 1 t_wall
+furn 44 0 f_dandelion
+monster 44 0 mon_zombie effect=tied:1000
+monster 45 0 mon_zombie effect=grabbed:50:3
+furn -21 14 f_gridwelder
+furn -20 14 f_gridwelder
+furn -19 14 f_gridwelder
+furn -19 15 f_gridwelder
+furn -19 16 f_gridwelder
+monster -20 15 mon_zombie
+turns 8

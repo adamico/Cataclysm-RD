@@ -1,0 +1,29 @@
+# By day grabbed zombies, each held lightly (intensity 3) between two tied
+# zombie grabbers in a row, a column or the row above, walk toward the
+# player: one breaks free on dice(6, 3) against the grab and one_in(4), and
+# only the first grabber found, in BN's order, lets go. The other grabber
+# also holds a second zombie, held hard (intensity 50), so it keeps its
+# grab. Far from each other and from the player.
+clock 43200
+ter all t_dirt
+monster 25 0 mon_zombie effect=grabbed:50:3
+monster 24 0 mon_zombie effect=grabbing:50 effect=tied:1000
+monster 26 0 mon_zombie effect=grabbing:50 effect=tied:1000
+monster 27 0 mon_zombie effect=grabbed:50:50
+monster -25 0 mon_zombie effect=grabbed:50:3
+monster -26 -1 mon_zombie effect=grabbing:50 effect=tied:1000
+monster -24 -1 mon_zombie effect=grabbing:50 effect=tied:1000
+monster -23 -1 mon_zombie effect=grabbed:50:50
+monster 25 30 mon_zombie effect=grabbed:50:3
+monster 25 29 mon_zombie effect=grabbing:50 effect=tied:1000
+monster 25 31 mon_zombie effect=grabbing:50 effect=tied:1000
+monster 25 32 mon_zombie effect=grabbed:50:50
+monster -25 30 mon_zombie effect=grabbed:50:3
+monster -26 29 mon_zombie effect=grabbing:50 effect=tied:1000
+monster -26 31 mon_zombie effect=grabbing:50 effect=tied:1000
+monster -26 32 mon_zombie effect=grabbed:50:50
+monster 0 -30 mon_zombie effect=grabbed:50:3
+monster -1 -30 mon_zombie effect=grabbing:50 effect=tied:1000
+monster 1 -30 mon_zombie effect=grabbing:50 effect=tied:1000
+monster 2 -30 mon_zombie effect=grabbed:50:50
+turns 10

@@ -478,6 +478,112 @@ mod replay {
         replay_layout("zombies_slip_grabs", Arrival::Recorded);
     }
 
+    /// A beaver and a muskrat, which swim, flee the player across deep water.
+    #[test]
+    fn swimmers_by_deep_water() {
+        replay_layout("swimmers_by_deep_water", Arrival::Recorded);
+    }
+
+    /// A giant cockroach, which shies from fire only, refuses a line of fire;
+    /// an ant, which climbs, walks into a line of pits.
+    #[test]
+    fn insects_by_fire_and_pits() {
+        replay_layout("insects_by_fire_and_pits", Arrival::Recorded);
+    }
+
+    /// Animals flee the player past dangers: a rabbit, which is tiny, over
+    /// wreckage; a deer, not hostile, refusing sharp edges; a rabbit refusing
+    /// electricity.
+    #[test]
+    fn animals_flee_past_dangers() {
+        replay_layout("animals_flee_past_dangers", Arrival::Recorded);
+    }
+
+    /// A mothman, which flies, crosses acid, which can't harm it.
+    #[test]
+    fn mothman_flies_over_acid() {
+        replay_layout("mothman_flies_over_acid", Arrival::Recorded);
+    }
+
+    /// Tough zombies and a biter cross rubble and wreckage: the sharp and
+    /// rough harm lands only above their cut armour.
+    #[test]
+    fn tough_zombies_cross_rubble() {
+        replay_layout("tough_zombies_cross_rubble", Arrival::Recorded);
+    }
+
+    /// Grabbed zombies ringed by bear traps: let go, a zombie steps into a
+    /// bear trap, which cuts it, in the turn its grab let go.
+    #[test]
+    fn grabbed_zombies_by_bear_traps() {
+        replay_layout("grabbed_zombies_by_bear_traps", Arrival::Recorded);
+    }
+
+    /// Zombies held lightly between two grabbers break free, and only the
+    /// first grabber found, in BN's order, lets go.
+    #[test]
+    fn zombies_slip_light_grabs() {
+        replay_layout("zombies_slip_light_grabs", Arrival::Recorded);
+    }
+
+    /// A feral corporate wanders on caltrops: each Harm lands against its
+    /// armour, an explicit acid armour of 0 beside its cut armour.
+    #[test]
+    fn feral_corpo_on_caltrops() {
+        replay_layout("feral_corpo_on_caltrops", Arrival::Recorded);
+    }
+
+    /// Giant worms dig toward a bang: through dirt; not onto pavement; under
+    /// a chain-link fence.
+    #[test]
+    #[ignore = "#40 escalation (test-writer r3): every seed, unit `turn 43200 tile (2176,2156,0) act iteration 0`, the first worm steps in BN (its footsteps, rng(0,3) at mtype.cpp:261) where Rust draws one_in(10) first; and a digger's step turns diggable ground into a dirt mound on one_in(size factor) (monster::move_to, monmove.cpp:2580-2604), a Reality bubble write no Port has"]
+    fn worms_dig_about() {
+        replay_layout("worms_dig_about", Arrival::Recorded);
+    }
+
+    /// A mutant carp comes as near the player as its pond lets it and never
+    /// leaves the water.
+    #[test]
+    #[ignore = "#40 translator finding (test-writer r3): every seed, placing the carp: BN draws its fish population, dice(1,20), for every AQUATIC monster it makes (monster::monster, monster.cpp:397), which Rust doesn't draw"]
+    fn carp_stays_in_its_pond() {
+        replay_layout("carp_stays_in_its_pond", Arrival::Recorded);
+    }
+
+    /// A zombie in shallow water bashes a window with its whole strength.
+    #[test]
+    fn zombie_bashes_from_shallow_water() {
+        replay_layout("zombie_bashes_from_shallow_water", Arrival::Recorded);
+    }
+
+    /// A giant wasp and a giant mosquito, which fly, cross deep water.
+    #[test]
+    #[ignore = "#48 (ADR 0007, known gap): every seed, a flying insect's stumble counts the tiles above and below (monster::stumble, BN draws rng(0,8) where the harness's one level gives rng(0,7)): seed 1 at turn 43202, seeds 2 and 3 at turn 43201"]
+    fn insects_fly_over_deep_water() {
+        replay_layout("insects_fly_over_deep_water", Arrival::Recorded);
+    }
+
+    /// A zombie master steps into fungal haze and onto bedrolls, and stops
+    /// short of acid.
+    #[test]
+    fn master_crosses_rows_of_dangers() {
+        replay_layout("master_crosses_rows_of_dangers", Arrival::Recorded);
+    }
+
+    /// A zombie walking through cardboard boxes can't see far while in one.
+    #[test]
+    fn zombie_walks_through_boxes() {
+        replay_layout("zombie_walks_through_boxes", Arrival::Recorded);
+    }
+
+    /// Grabbed zombies with no grabber next to them choose to bash the weak
+    /// thing on their way, are let go before they act, and bash only on
+    /// `one_in(3)`: a flower on flat dirt only on `one_in(50)` besides,
+    /// underbrush at once; a friend on the way is never bashed.
+    #[test]
+    fn grabbed_zombies_by_flowers() {
+        replay_layout("grabbed_zombies_by_flowers", Arrival::Recorded);
+    }
+
     /// A grabbed zombie with another zombie beside it that isn't grabbing
     /// it: with no grabber next to it, the grab lets go. In seed 2 the other
     /// zombie moves onto it in its first turn and doesn't push it: it was

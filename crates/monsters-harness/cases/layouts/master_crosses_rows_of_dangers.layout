@@ -1,0 +1,23 @@
+# By day a zombie master (PATH_AVOID_DANGER_2, NO_BREATHE) walks toward
+# the player across full rows of dangers: it steps into fungal haze, which
+# it doesn't breathe, and onto bedrolls, harmless traps, then stops short
+# of acid, which harms it.
+clock 43200
+ter all t_dirt
+field 10 -2 fd_fungal_haze
+trap 8 -2 tr_rollmat
+field 6 -2 fd_acid
+field 10 -1 fd_fungal_haze
+trap 8 -1 tr_rollmat
+field 6 -1 fd_acid
+field 10 0 fd_fungal_haze
+trap 8 0 tr_rollmat
+field 6 0 fd_acid
+field 10 1 fd_fungal_haze
+trap 8 1 tr_rollmat
+field 6 1 fd_acid
+field 10 2 fd_fungal_haze
+trap 8 2 tr_rollmat
+field 6 2 fd_acid
+monster 12 0 mon_zombie_master
+turns 8
