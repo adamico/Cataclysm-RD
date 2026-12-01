@@ -374,9 +374,9 @@ mod replay {
     }
 
     /// A zombie caught in a bear trap, bleeding with a few hit points left,
-    /// bleeds to death in the trap; the bear trap is left on its tile.
+    /// bleeds to death in the trap; the bear trap it carried is dropped on
+    /// its tile through Items, with no draw.
     #[test]
-    #[ignore = "#40 escalation (test-writer r2): turn 3600, the zombie dies held; Monsters leaves the bear trap through Items::spawn_item, whose Items rule may draw (map::spawn_item's one_in(3), map.cpp:5013), where BN's monster::die puts it in the monster's inventory (monster.cpp:3546) and drops that with map::add_item_or_charges (3564), drawing nothing, then calls mdeath::normal (3594)"]
     fn zombie_dies_in_a_bear_trap() {
         replay_layout("zombie_dies_in_a_bear_trap", Arrival::Recorded);
     }
@@ -435,7 +435,7 @@ mod replay {
 
     /// Seed 2 of `dogs_shy_from_danger`: a dog's `PARROT_AT_DANGER` barks.
     #[test]
-    #[ignore = "#42: a hand-written special's sound (mon_dog's PARROT_AT_DANGER, BARK!) is not an Observable the HandWrittenSpecials seam gives"]
+    #[ignore = "#54: a hand-written special's sound (mon_dog's PARROT_AT_DANGER, BARK!, monattack.cpp:5150 parrot_common) isn't in Rust's Observables: the HandWrittenSpecials seam answers no sounds"]
     fn dogs_shy_from_danger_a_dog_barks() {
         replay_seeds("dogs_shy_from_danger", Arrival::Recorded, &[2]);
     }
@@ -471,35 +471,20 @@ mod replay {
     /// (left and right, above and below), pull `dice(6, 3)` against the
     /// grab (12 holds, as BN's `<` has it) and break free on `one_in(4)`,
     /// the first grabber in BN's order letting go.
-    /// Seeds 2 and 3: in seed 1 a grabber pushes the zombie that just broke
-    /// free.
+    /// In seed 1, at turn 43203, a grabber moving onto the zombie that just
+    /// broke free of it doesn't push it: the zombie was held this turn.
     #[test]
     fn zombies_slip_grabs() {
-        replay_seeds("zombies_slip_grabs", Arrival::Recorded, &[2, 3]);
-    }
-
-    /// Seed 1 of `zombies_slip_grabs`: at turn 43203 a grabber, at (2191,
-    /// 2165), moves onto the zombie that just broke free of it.
-    #[test]
-    #[ignore = "#40 translator round (test-writer r2 finding): seed 1, unit `turn 43203 tile (2191,2165,0) act iteration 0`, Rust pushes the zombie that just broke free, `grabbed` gone (its stability roll, dice(3,3)), BN doesn't; Rust has no movement-impaired cache (its effects this turn keep fleeing and vision only): BN's push_to (monmove.cpp:2665) asks monster::movement_impaired, effect_cache[MOVEMENT_IMPAIRED] (monster.cpp:2711), set as effects are processed (3851) and cleared only in reset_bonuses (3120), where Rust asks the effects as they stand"]
-    fn zombies_slip_grabs_a_grabber_pushes() {
-        replay_seeds("zombies_slip_grabs", Arrival::Recorded, &[1]);
+        replay_layout("zombies_slip_grabs", Arrival::Recorded);
     }
 
     /// A grabbed zombie with another zombie beside it that isn't grabbing
-    /// it: with no grabber next to it, the grab lets go. Seeds 1 and 3: in
-    /// seed 2 the other zombie moves onto it.
+    /// it: with no grabber next to it, the grab lets go. In seed 2 the other
+    /// zombie moves onto it in its first turn and doesn't push it: it was
+    /// held that turn.
     #[test]
     fn grabbed_zombie_beside_another() {
-        replay_seeds("grabbed_zombie_beside_another", Arrival::Recorded, &[1, 3]);
-    }
-
-    /// Seed 2 of `grabbed_zombie_beside_another`: in its first turn the
-    /// other zombie moves onto the grabbed one.
-    #[test]
-    #[ignore = "#40 translator round (test-writer r2 finding): seed 2, unit `turn 43200 tile (2192,2136,0) act iteration 1`, Rust's grab let go of the grabbed zombie at its second move of turn 43200 and the other zombie pushes it (its stability roll, dice(3,3)); BN's zombie keeps `grabbed` through that turn (the dump) and isn't pushed. Rust has no movement-impaired cache (its effects this turn keep fleeing and vision only): BN's move_effects returns at once while effect_cache[MOVEMENT_IMPAIRED] is unset (monster.cpp:2719) and push_to asks the same cache (monmove.cpp:2665, monster.cpp:2711), set as effects are processed (3851) and cleared in reset_bonuses (3120), where Rust asks the effects as they stand"]
-    fn grabbed_zombie_beside_another_is_pushed() {
-        replay_seeds("grabbed_zombie_beside_another", Arrival::Recorded, &[2]);
+        replay_layout("grabbed_zombie_beside_another", Arrival::Recorded);
     }
 
     /// A dog the player holds in a grab flees a zombie: it asks whether the
@@ -887,18 +872,11 @@ mod replay {
     }
 
     /// Zombie dogs bite a downed, walled-in dog: the bite lands on a monster
-    /// that isn't grabbed, so it never infects.
+    /// that isn't grabbed, so it never infects. In seed 3 the dog flees along
+    /// the route Pathfinding answers (turn 3601).
     #[test]
     fn zombie_dogs_bite_dog() {
-        replay_seeds("zombie_dogs_bite_dog", Arrival::Recorded, &[1, 2]);
-    }
-
-    /// Seed 3 of the zombie dogs: the dog flees along a route on turn 2 (3601),
-    /// which Pathfinding's seam doesn't answer from the case yet (#40).
-    #[test]
-    #[ignore = "#40: seed 3, turn 3601, the dog flees and BN asks Pathfinding::route for its way (monmove.cpp:1659 monster::execute_action); Pathfinding's seam doesn't answer a route from the case yet"]
-    fn zombie_dog_flees_along_an_unanswered_route() {
-        replay_seeds("zombie_dogs_bite_dog", Arrival::Recorded, &[3]);
+        replay_layout("zombie_dogs_bite_dog", Arrival::Recorded);
     }
 
     /// Zombie children next to the player, stunned, downed and webbed: their

@@ -1065,6 +1065,9 @@ const SPAWN_RATE_MOST: f64 = 1.0;
 ///   fits, `one_in(3)`); and, over the turn, as a multiset of tile and
 ///   item: one Rust left that BN didn't, or one BN left that Rust didn't,
 ///   is a mismatch ([`CaseItems::end_turn`]);
+/// - an item a dying monster drops (the bear trap it died in): BN's
+///   `map::add_item_or_charges` from `monster::die`, which draws nothing,
+///   counted with the items left over the turn;
 /// - a clutch of eggs: BN's recorded call adding the egg stack to the map
 ///   from `monster::reproduce`, whose tile, egg, count (`charges`), day
 ///   laid (`birthday`) and friendliness must be Rust's.
@@ -1080,6 +1083,7 @@ pub struct CaseItems {
 }
 
 const ITEM_LEFT: &str = "map::spawn_item";
+const DYING: &str = "monster::die";
 
 impl CaseItems {
     /// The turn is over: Rust left the items BN's monsters left.
@@ -1137,6 +1141,7 @@ impl Items for CaseItems {
 
     fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
         self.calls.drop_item(tile, item_type);
+        self.left_by_rust.push((tile, item_type.0.clone()));
     }
 
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice) {
@@ -2334,7 +2339,11 @@ impl CaseNeighbours {
                     let left = case
                         .own_calls_in_turn(recorded.turn)
                         .into_iter()
-                        .filter(|call| call.function == ITEM_LEFT)
+                        .filter(|call| {
+                            call.function == ITEM_LEFT
+                                || (call.function == EGG_LAYING
+                                    && call.inputs.get("by").and_then(Value::as_str) == Some(DYING))
+                        })
                         .filter_map(|call| {
                             let item = call.inputs.get("item").and_then(Value::as_str)?;
                             Some((call.input_tile("at")?, item.to_owned()))

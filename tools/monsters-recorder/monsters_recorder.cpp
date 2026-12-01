@@ -2424,8 +2424,12 @@ bool called_within( void *ret_addr, const char *function_prefix )
     return false;
 }
 
-// A clutch of eggs (monster::reproduce): Items' call. Only that caller's:
-// drops and mapgen add items through it too, and are not this Port's call.
+// A clutch of eggs (monster::reproduce): Items' call. And a dying monster's
+// inventory dropped on its tile (monster::die, such as the bear trap it
+// died in, #40): Items' call too, which Items answers without the dice, so a
+// single mark (`by`, the item, and `r`, whether it stayed off the map). Only
+// those callers': death drops and mapgen add items through it too, and are
+// not this Port's call.
 extern "C" detached_ptr<item>
 __real__ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEO12detached_ptrI4itemEb(
     map *, const tripoint_bub_ms &, detached_ptr<item> &&, bool );
@@ -2434,6 +2438,8 @@ __wrap__ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6origi
     map *self, const tripoint_bub_ms &pos, detached_ptr<item> &&obj, bool overflow )
 {
     const bool clutch = recording() && obj && called_within( RA, "monster::reproduce" );
+    const bool dropped = recording() && obj && called_within( RA, "monster::die" );
+    const std::string dropped_item = dropped ? obj->typeId().str() : std::string();
     if( clutch ) {
         foreign_call( "Items", "map::add_item_or_charges", "\"at\":" + xyz( pos ) + ",\"item\":" +
                       quote( obj->typeId().str() ) + ",\"charges\":" + std::to_string( obj->charges ) +
@@ -2446,6 +2452,11 @@ __wrap__ZN3map19add_item_or_chargesERKN6coords11coord_pointI8tripointLNS0_6origi
             self, pos, std::move( obj ), overflow );
     if( clutch ) {
         foreign_ret( "Items", "map::add_item_or_charges", "\"left\":" + b( static_cast<bool>( r ) ) );
+    }
+    if( dropped ) {
+        draw_recorder::mark( "call", "\"port\":\"Items\",\"fn\":\"map::add_item_or_charges\",\"by\":\"monster::die\",\"at\":" +
+                             xyz( pos ) + ",\"item\":" + quote( dropped_item ) + ",\"r\":" + b( static_cast<bool>( r ) ) +
+                             call_pc( RA ) );
     }
     return r;
 }

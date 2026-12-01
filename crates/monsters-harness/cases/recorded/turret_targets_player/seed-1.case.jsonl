@@ -1,5 +1,7 @@
-{"k":"header","format":"bn-monsters/8","baseline":"e7b4976","case":"turret_targets_player","seed":1,"turns":8,"layout":"turret_targets_player.layout","start_turn":43200}
-{"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
+{"k":"header","format":"bn-monsters/9","baseline":"e7b4976","case":"turret_targets_player","seed":1,"turns":8,"layout":"turret_targets_player.layout","start_turn":43200}
+{"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"],"lava":false,"open_pit":false}
+{"k":"mark","before":0,"label":"ter_def","id":"t_pit","movecost":10,"flags":["PIT_DEEP","TRANSPARENT"],"trap":"tr_pit","benign":false,"avoidance":8,"lava":false,"open_pit":true}
+{"k":"mark","before":0,"label":"ter_def","id":"t_pit_shallow","movecost":8,"flags":["PIT_SHALLOW","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"],"lava":false,"open_pit":false}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
 {"k":"mark","before":0,"label":"area","origin":[2166,2166,0],"default_ter":"t_dirt","bubble":[[2100,2100,0],[2231,2231,0]]}
 {"k":"mark","before":0,"label":"city","overmap":[0,0],"omt":[151,152],"size":1}
@@ -13,10 +15,10 @@
 {"k":"mark","before":0,"label":"city","overmap":[0,0],"omt":[9,167],"size":1}
 {"k":"mark","before":0,"label":"order","what":"species","type":"mon_turret_light","species":["ROBOT"]}
 {"k":"unit","before":0,"u":0,"placed":[2171,2166,0],"visit":0}
-{"k":"draw","i":0,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x42109ed","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
-{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_spawn","pc":"0x39ff3ae","u":0,"src":"src/game.cpp:7418 (game::place_critter_around)"}
+{"k":"draw","i":0,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x4210a2d","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
+{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_spawn","pc":"0x39ff3ee","u":0,"src":"src/game.cpp:7418 (game::place_critter_around)"}
 {"k":"mark","before":1,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":0}
-{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_spawn","pc":"0x39ff435","u":0,"src":"src/game.cpp:7421 (game::place_critter_around)"}
+{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_spawn","pc":"0x39ff475","u":0,"src":"src/game.cpp:7421 (game::place_critter_around)"}
 {"k":"mark","before":1,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":0}
 {"k":"mark","before":1,"label":"spawned","at":[2171,2166,0],"type":"mon_turret_light","u":0}
 {"k":"seed","before":1,"seed":1}
@@ -27,37 +29,37 @@
 {"k":"unit","before":1,"u":1,"turn":43200,"outside":"player_hears","visit":0}
 {"k":"mark","before":1,"label":"monmove","turn":43200}
 {"k":"unit","before":1,"u":2,"turn":43200,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":1,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":2,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":1,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":2,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":1,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":2}
 {"k":"unit","before":1,"u":3,"turn":43200,"monster":[2171,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":1,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2171,2166,0]}]]],"u":3}
-{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29ae2","u":3,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":1,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":3,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":3,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":3,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":3,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":1,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":3,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":3,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":3,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":1,"u":4,"turn":43200,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":1,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":1,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":1,"label":"sound","at":[2171,2166,0],"volume":46,"category":"alarm","description":"\"Hostile detected.\"","id":"","from_monster":true,"movement":false,"pc":"0x412b735","u":4,"src":"src/mattack_actors.cpp:750 (gun_actor::try_target)"}
-{"k":"mark","before":1,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":8,"intensity":0,"bp":"num_bp","pc":"0x42258d5","u":4,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":1,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":1,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":4,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":4,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":1,"label":"sound","at":[2171,2166,0],"volume":46,"category":"alarm","description":"\"Hostile detected.\"","id":"","from_monster":true,"movement":false,"pc":"0x412b775","u":4,"src":"src/mattack_actors.cpp:750 (gun_actor::try_target)"}
+{"k":"mark","before":1,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":8,"intensity":0,"bp":"num_bp","pc":"0x4225915","u":4,"src":"src/monster.cpp:2877 (monster::add_effect)"}
 {"k":"mark","before":1,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":4}
-{"k":"mark","before":1,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f1cc","u":4,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":1,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f20c","u":4,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":1,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":4}
 {"k":"mark","before":1,"label":"end_turn","n":1}
 {"k":"mark","before":1,"label":"turn","turn":43201,"n":2}
 {"k":"mark","before":1,"label":"character","turn":43201,"player":true,"at":[2166,2166,0]}
 {"k":"unit","before":1,"u":5,"turn":43201,"outside":"player_hears","visit":0}
-{"k":"draw","i":1,"d":0,"fn":"rng","args":[11900,13900],"r":11900,"pc":"0x4723c9c","u":5,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":2,"label":"message","type":3,"text":"From the east you hear \"Hostile detected.\"","pc":"0x4724602","u":5,"src":"src/messages.h:71 (sounds::process_sound_markers)"}
-{"k":"draw","i":2,"d":0,"fn":"rng","args":[0,8],"r":1,"pc":"0x4724b46","u":5,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
+{"k":"draw","i":1,"d":0,"fn":"rng","args":[11900,13900],"r":11900,"pc":"0x4723cdc","u":5,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":2,"label":"message","type":3,"text":"From the east you hear \"Hostile detected.\"","pc":"0x4724642","u":5,"src":"src/messages.h:71 (sounds::process_sound_markers)"}
+{"k":"draw","i":2,"d":0,"fn":"rng","args":[0,8],"r":1,"pc":"0x4724b86","u":5,"src":"src/sounds.cpp:2854 (sounds::process_sound_markers) via src/rng.h:137"}
 {"k":"mark","before":3,"label":"turn_sound","turn":43201,"index":0,"at":[2171,2166,0],"volume":46,"category":"alarm","description":"\"Hostile detected.\"","id":"","movement":false,"from_player":false,"from_monster":true,"monfaction":"military"}
 {"k":"mark","before":3,"label":"monmove","turn":43201}
 {"k":"unit","before":3,"u":6,"turn":43201,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":6,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":6,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":6}
 {"k":"mark","before":3,"label":"end_turn","n":2}
 {"k":"mark","before":3,"label":"turn","turn":43202,"n":3}
@@ -65,7 +67,7 @@
 {"k":"unit","before":3,"u":7,"turn":43202,"outside":"player_hears","visit":0}
 {"k":"mark","before":3,"label":"monmove","turn":43202}
 {"k":"unit","before":3,"u":8,"turn":43202,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":8,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":8,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":8}
 {"k":"mark","before":3,"label":"end_turn","n":3}
 {"k":"mark","before":3,"label":"turn","turn":43203,"n":4}
@@ -73,42 +75,42 @@
 {"k":"unit","before":3,"u":9,"turn":43203,"outside":"player_hears","visit":0}
 {"k":"mark","before":3,"label":"monmove","turn":43203}
 {"k":"unit","before":3,"u":10,"turn":43203,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":10,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":10,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":10}
 {"k":"unit","before":3,"u":11,"turn":43203,"monster":[2171,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":3,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2171,2166,0]}]]],"u":11}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29ae2","u":11,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":11,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":11,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":11,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":11,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":11,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":11,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":11,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":3,"u":12,"turn":43203,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":12,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":12,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":12,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":12,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":12,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":12,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":3,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":-10,"intensity":0,"bp":"num_bp","pc":"0x42258d5","u":12,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":12,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":12,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":12,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":12,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":12,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":12,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":-10,"intensity":0,"bp":"num_bp","pc":"0x4225915","u":12,"src":"src/monster.cpp:2877 (monster::add_effect)"}
 {"k":"mark","before":3,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":12}
-{"k":"mark","before":3,"label":"call","port":"Combat","fn":"item::ammo_sufficient","gun":"ksub2000_turret_fake","ammo":"9mmfmj","charges":90,"capacity":300,"qty":1,"pc":"0x412bc50","u":12,"src":"src/mattack_actors.cpp:792 (gun_actor::shoot)"}
+{"k":"mark","before":3,"label":"call","port":"Combat","fn":"item::ammo_sufficient","gun":"ksub2000_turret_fake","ammo":"9mmfmj","charges":90,"capacity":300,"qty":1,"pc":"0x412bc90","u":12,"src":"src/mattack_actors.cpp:792 (gun_actor::shoot)"}
 {"k":"mark","before":3,"label":"ret","port":"Combat","fn":"item::ammo_sufficient","r":true,"u":12}
-{"k":"mark","before":3,"label":"call","port":"Combat","fn":"ranged::fire_gun","attacker":{"monster":[2171,2166,0]},"aim":[2166,2166,0],"shots":4,"gun":"ksub2000_turret_fake","mode":"AUTO","ammo":"9mmfmj","charges":90,"shooter":{"str":16,"dex":12,"int":8,"per":12,"skills":{"gun":5,"rifle":5},"no_crits":true,"follows":false},"pc":"0x412c31d","u":12,"src":"src/mattack_actors.cpp:831 (gun_actor::shoot)"}
+{"k":"mark","before":3,"label":"call","port":"Combat","fn":"ranged::fire_gun","attacker":{"monster":[2171,2166,0]},"aim":[2166,2166,0],"shots":4,"gun":"ksub2000_turret_fake","mode":"AUTO","ammo":"9mmfmj","charges":90,"shooter":{"str":16,"dex":12,"int":8,"per":12,"skills":{"gun":5,"rifle":5},"no_crits":true,"follows":false},"pc":"0x412c35d","u":12,"src":"src/mattack_actors.cpp:831 (gun_actor::shoot)"}
 {"k":"draw","i":4,"d":1,"fn":"rng_float","args":[0,1],"r":0.4595476852416549,"u":12}
-{"k":"draw","i":3,"d":0,"fn":"x_in_y","args":[0,1000000000000],"r":false,"pc":"0x45afc12","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":3,"d":0,"fn":"x_in_y","args":[0,1000000000000],"r":false,"pc":"0x45afc52","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":6,"d":1,"fn":"rng","args":[0,767],"r":409,"u":12}
-{"k":"draw","i":5,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":7,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":8,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":8,"d":0,"fn":"rng_float","args":[0,1],"r":0.04713667961243306,"pc":"0x36b7ceb","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":9,"d":0,"fn":"rng_float","args":[0,4],"r":2.7225030076392183,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":10,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":11,"d":0,"fn":"rng_float","args":[0,31.25],"r":26.01848437503659,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":12,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":13,"d":0,"fn":"rng_float","args":[0,10],"r":6.724627868011279,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":5,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":7,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":8,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":8,"d":0,"fn":"rng_float","args":[0,1],"r":0.04713667961243306,"pc":"0x36b7d2b","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":9,"d":0,"fn":"rng_float","args":[0,4],"r":2.7225030076392183,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":10,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":11,"d":0,"fn":"rng_float","args":[0,31.25],"r":26.01848437503659,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":12,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":13,"d":0,"fn":"rng_float","args":[0,10],"r":6.724627868011279,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":15,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":3.6503710945982717,"u":12}
-{"k":"draw","i":14,"d":0,"fn":"rng_normal","args":[0,13],"r":3.6503710945982717,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":16,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":16,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":14,"d":0,"fn":"rng_normal","args":[0,13],"r":3.6503710945982717,"pc":"0x38aaf24","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":16,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":16,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":18,"d":1,"fn":"rng","args":[1,360],"r":139,"u":12}
 {"k":"draw","i":19,"d":1,"fn":"rng","args":[1,360],"r":25,"u":12}
 {"k":"draw","i":20,"d":1,"fn":"rng","args":[1,360],"r":151,"u":12}
@@ -119,47 +121,47 @@
 {"k":"draw","i":25,"d":1,"fn":"rng","args":[1,360],"r":190,"u":12}
 {"k":"draw","i":26,"d":1,"fn":"rng","args":[1,360],"r":34,"u":12}
 {"k":"draw","i":27,"d":1,"fn":"rng","args":[1,360],"r":236,"u":12}
-{"k":"draw","i":17,"d":0,"fn":"dice","args":[10,360],"r":1876,"pc":"0x38237ed","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":28,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":0.0729226030085196,"pc":"0x3823cfc","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":29,"d":0,"fn":"rng","args":[1,100],"r":92,"pc":"0x365cf7d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":30,"d":0,"fn":"rng","args":[1,100],"r":77,"pc":"0x365cf7d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":31,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d0ce","u":12,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
-{"k":"draw","i":32,"d":0,"fn":"rng","args":[1,28],"r":8,"pc":"0x365d1e8","u":12,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
+{"k":"draw","i":17,"d":0,"fn":"dice","args":[10,360],"r":1876,"pc":"0x382382d","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":28,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":0.0729226030085196,"pc":"0x3823d3c","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":29,"d":0,"fn":"rng","args":[1,100],"r":92,"pc":"0x365cfbd","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":30,"d":0,"fn":"rng","args":[1,100],"r":77,"pc":"0x365cfbd","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":31,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d10e","u":12,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
+{"k":"draw","i":32,"d":0,"fn":"rng","args":[1,28],"r":8,"pc":"0x365d228","u":12,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
 {"k":"draw","i":34,"d":1,"fn":"rng","args":[0,1],"r":0,"u":12}
-{"k":"draw","i":33,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d209","u":12,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
-{"k":"draw","i":35,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x3c60ad2","u":12,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
-{"k":"draw","i":36,"d":0,"fn":"rng","args":[1,100],"r":33,"pc":"0x365cf7d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":37,"d":0,"fn":"rng","args":[1,30],"r":19,"pc":"0x38260f5","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":38,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":1140,"intensity":0,"bp":"torso","pc":"0x382612f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":38,"label":"message","type":1,"text":"You're bleeding!","pc":"0x3826dfc","u":12,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
+{"k":"draw","i":33,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d249","u":12,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
+{"k":"draw","i":35,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x3c60b12","u":12,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
+{"k":"draw","i":36,"d":0,"fn":"rng","args":[1,100],"r":33,"pc":"0x365cfbd","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":37,"d":0,"fn":"rng","args":[1,30],"r":19,"pc":"0x3826135","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":38,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":1140,"intensity":0,"bp":"torso","pc":"0x382616f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":38,"label":"message","type":1,"text":"You're bleeding!","pc":"0x3826e3c","u":12,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
 {"k":"draw","i":39,"d":1,"fn":"rng","args":[0,35],"r":27,"u":12}
-{"k":"draw","i":38,"d":0,"fn":"one_in","args":[36],"r":false,"pc":"0x4582de7","u":12,"src":"src/player_hardcoded_effects.cpp:215 (eff_fun_bleed)"}
+{"k":"draw","i":38,"d":0,"fn":"one_in","args":[36],"r":false,"pc":"0x4582e27","u":12,"src":"src/player_hardcoded_effects.cpp:215 (eff_fun_bleed)"}
 {"k":"mark","before":40,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":12}
 {"k":"draw","i":42,"d":2,"fn":"rng_float","args":[0,1],"r":0.3660536186850747,"u":12}
 {"k":"draw","i":41,"d":1,"fn":"x_in_y","args":[0.5,1],"r":true,"u":12}
-{"k":"draw","i":40,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x3826165","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"draw","i":43,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365f9d8","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
-{"k":"mark","before":44,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":40,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x38261a5","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"draw","i":43,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365fa18","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"mark","before":44,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":44,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":12}
 {"k":"mark","before":44,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2143,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":12}
-{"k":"mark","before":44,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":44,"d":0,"fn":"rng","args":[0,7],"r":1,"pc":"0x45b57d6","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"mark","before":44,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":44,"d":0,"fn":"rng","args":[0,7],"r":1,"pc":"0x45b5816","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
 {"k":"draw","i":46,"d":1,"fn":"rng_float","args":[0,1],"r":0.7240746079766024,"u":12}
-{"k":"draw","i":45,"d":0,"fn":"x_in_y","args":[1,1000000000000],"r":false,"pc":"0x45afc12","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":45,"d":0,"fn":"x_in_y","args":[1,1000000000000],"r":false,"pc":"0x45afc52","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":48,"d":1,"fn":"rng","args":[0,767],"r":578,"u":12}
-{"k":"draw","i":47,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":49,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":50,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":50,"d":0,"fn":"rng_float","args":[0,1],"r":0.07282812511671155,"pc":"0x36b7ceb","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":51,"d":0,"fn":"rng_float","args":[0,4],"r":3.5457538090801433,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":52,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":53,"d":0,"fn":"rng_float","args":[0,31.25],"r":14.95833312653036,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":54,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":55,"d":0,"fn":"rng_float","args":[0,10],"r":1.6683304567684654,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":47,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":49,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":50,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":50,"d":0,"fn":"rng_float","args":[0,1],"r":0.07282812511671155,"pc":"0x36b7d2b","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":51,"d":0,"fn":"rng_float","args":[0,4],"r":3.5457538090801433,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":52,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":53,"d":0,"fn":"rng_float","args":[0,31.25],"r":14.95833312653036,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":54,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":55,"d":0,"fn":"rng_float","args":[0,10],"r":1.6683304567684654,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":57,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":-0.05930771035906446,"u":12}
-{"k":"draw","i":56,"d":0,"fn":"rng_normal","args":[0,13],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":58,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":58,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":56,"d":0,"fn":"rng_normal","args":[0,13],"r":0,"pc":"0x38aaf24","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":58,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":58,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":60,"d":1,"fn":"rng","args":[1,360],"r":178,"u":12}
 {"k":"draw","i":61,"d":1,"fn":"rng","args":[1,360],"r":96,"u":12}
 {"k":"draw","i":62,"d":1,"fn":"rng","args":[1,360],"r":33,"u":12}
@@ -170,50 +172,50 @@
 {"k":"draw","i":67,"d":1,"fn":"rng","args":[1,360],"r":100,"u":12}
 {"k":"draw","i":68,"d":1,"fn":"rng","args":[1,360],"r":329,"u":12}
 {"k":"draw","i":69,"d":1,"fn":"rng","args":[1,360],"r":191,"u":12}
-{"k":"draw","i":59,"d":0,"fn":"dice","args":[10,360],"r":1616,"pc":"0x38237ed","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":70,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":0.15941570411208783,"pc":"0x3823cfc","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":59,"d":0,"fn":"dice","args":[10,360],"r":1616,"pc":"0x382382d","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":70,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":0.15941570411208783,"pc":"0x3823d3c","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
 {"k":"draw","i":72,"d":1,"fn":"rng","args":[0,4],"r":0,"u":12}
-{"k":"draw","i":71,"d":0,"fn":"one_in","args":[5],"r":true,"pc":"0x3823dfb","u":12,"src":"src/creature.cpp:1029 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":71,"d":0,"fn":"one_in","args":[5],"r":true,"pc":"0x3823e3b","u":12,"src":"src/creature.cpp:1029 (Creature::deal_projectile_attack)"}
 {"k":"draw","i":74,"d":1,"fn":"rng","args":[0,1],"r":1,"u":12}
-{"k":"draw","i":73,"d":0,"fn":"one_in","args":[2],"r":false,"pc":"0x3823e09","u":12,"src":"src/creature.cpp:? (Creature::deal_projectile_attack)"}
+{"k":"draw","i":73,"d":0,"fn":"one_in","args":[2],"r":false,"pc":"0x3823e49","u":12,"src":"src/creature.cpp:? (Creature::deal_projectile_attack)"}
 {"k":"draw","i":76,"d":1,"fn":"rng","args":[0,1],"r":1,"u":12}
-{"k":"draw","i":75,"d":0,"fn":"one_in","args":[2],"r":false,"pc":"0x3823e15","u":12,"src":"src/creature.cpp:? (Creature::deal_projectile_attack)"}
-{"k":"draw","i":77,"d":0,"fn":"rng","args":[1,100],"r":83,"pc":"0x365cf7d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":78,"d":0,"fn":"rng","args":[1,30],"r":4,"pc":"0x38260f5","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":79,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":240,"intensity":0,"bp":"arm_r","pc":"0x382612f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":79,"label":"message","type":1,"text":"You're bleeding!","pc":"0x3826dfc","u":12,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
+{"k":"draw","i":75,"d":0,"fn":"one_in","args":[2],"r":false,"pc":"0x3823e55","u":12,"src":"src/creature.cpp:? (Creature::deal_projectile_attack)"}
+{"k":"draw","i":77,"d":0,"fn":"rng","args":[1,100],"r":83,"pc":"0x365cfbd","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":78,"d":0,"fn":"rng","args":[1,30],"r":4,"pc":"0x3826135","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":79,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":240,"intensity":0,"bp":"arm_r","pc":"0x382616f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":79,"label":"message","type":1,"text":"You're bleeding!","pc":"0x3826e3c","u":12,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
 {"k":"draw","i":80,"d":1,"fn":"rng","args":[0,35],"r":0,"u":12}
-{"k":"draw","i":79,"d":0,"fn":"one_in","args":[36],"r":true,"pc":"0x4582de7","u":12,"src":"src/player_hardcoded_effects.cpp:215 (eff_fun_bleed)"}
-{"k":"draw","i":81,"d":0,"fn":"rng","args":[-1,-4],"r":-2,"pc":"0x4582e77","u":12,"src":"src/player_hardcoded_effects.cpp:219 (eff_fun_bleed)"}
+{"k":"draw","i":79,"d":0,"fn":"one_in","args":[36],"r":true,"pc":"0x4582e27","u":12,"src":"src/player_hardcoded_effects.cpp:215 (eff_fun_bleed)"}
+{"k":"draw","i":81,"d":0,"fn":"rng","args":[-1,-4],"r":-2,"pc":"0x4582eb7","u":12,"src":"src/player_hardcoded_effects.cpp:219 (eff_fun_bleed)"}
 {"k":"draw","i":84,"d":2,"fn":"rng_float","args":[0,1],"r":0.6307754001548194,"u":12}
 {"k":"draw","i":83,"d":1,"fn":"x_in_y","args":[0.20000000298023224,1],"r":false,"u":12}
-{"k":"draw","i":82,"d":0,"fn":"roll_remainder","args":[0.20000000298023224],"r":0,"pc":"0x365f9d8","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"draw","i":82,"d":0,"fn":"roll_remainder","args":[0.20000000298023224],"r":0,"pc":"0x365fa18","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
 {"k":"mark","before":85,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":12}
 {"k":"draw","i":87,"d":2,"fn":"rng_float","args":[0,1],"r":0.726831590259332,"u":12}
 {"k":"draw","i":86,"d":1,"fn":"x_in_y","args":[0.5,1],"r":false,"u":12}
-{"k":"draw","i":85,"d":0,"fn":"roll_remainder","args":[7.5],"r":7,"pc":"0x3826165","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"draw","i":88,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365f9d8","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
-{"k":"mark","before":89,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":85,"d":0,"fn":"roll_remainder","args":[7.5],"r":7,"pc":"0x38261a5","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"draw","i":88,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365fa18","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"mark","before":89,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":89,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":12}
 {"k":"mark","before":89,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2143,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":12}
-{"k":"mark","before":89,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":89,"d":0,"fn":"rng","args":[0,7],"r":7,"pc":"0x45b57d6","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"mark","before":89,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":89,"d":0,"fn":"rng","args":[0,7],"r":7,"pc":"0x45b5816","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
 {"k":"draw","i":91,"d":1,"fn":"rng_float","args":[0,1],"r":0.2336512281107027,"u":12}
-{"k":"draw","i":90,"d":0,"fn":"x_in_y","args":[8,1000000000000],"r":false,"pc":"0x45afc12","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":90,"d":0,"fn":"x_in_y","args":[8,1000000000000],"r":false,"pc":"0x45afc52","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":93,"d":1,"fn":"rng","args":[0,767],"r":235,"u":12}
-{"k":"draw","i":92,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":94,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":95,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":95,"d":0,"fn":"rng_float","args":[0,1],"r":0.5142781507359875,"pc":"0x36b7ceb","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":96,"d":0,"fn":"rng_float","args":[0,4],"r":3.390548399794872,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":97,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":98,"d":0,"fn":"rng_float","args":[0,31.25],"r":13.006484998977347,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":99,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":100,"d":0,"fn":"rng_float","args":[0,10],"r":1.7867668124353664,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":92,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":94,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":95,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":95,"d":0,"fn":"rng_float","args":[0,1],"r":0.5142781507359875,"pc":"0x36b7d2b","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":96,"d":0,"fn":"rng_float","args":[0,4],"r":3.390548399794872,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":97,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":98,"d":0,"fn":"rng_float","args":[0,31.25],"r":13.006484998977347,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":99,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":100,"d":0,"fn":"rng_float","args":[0,10],"r":1.7867668124353664,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":102,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":6.700414066236959,"u":12}
-{"k":"draw","i":101,"d":0,"fn":"rng_normal","args":[0,13],"r":6.700414066236959,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":103,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":103,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":101,"d":0,"fn":"rng_normal","args":[0,13],"r":6.700414066236959,"pc":"0x38aaf24","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":103,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":103,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":105,"d":1,"fn":"rng","args":[1,360],"r":206,"u":12}
 {"k":"draw","i":106,"d":1,"fn":"rng","args":[1,360],"r":289,"u":12}
 {"k":"draw","i":107,"d":1,"fn":"rng","args":[1,360],"r":12,"u":12}
@@ -224,49 +226,49 @@
 {"k":"draw","i":112,"d":1,"fn":"rng","args":[1,360],"r":200,"u":12}
 {"k":"draw","i":113,"d":1,"fn":"rng","args":[1,360],"r":321,"u":12}
 {"k":"draw","i":114,"d":1,"fn":"rng","args":[1,360],"r":225,"u":12}
-{"k":"draw","i":104,"d":0,"fn":"dice","args":[10,360],"r":2240,"pc":"0x38237ed","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":115,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.1223711356127091,"pc":"0x3823cfc","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":116,"d":0,"fn":"rng","args":[1,100],"r":22,"pc":"0x365cf7d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":117,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d0ce","u":12,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
-{"k":"draw","i":118,"d":0,"fn":"rng","args":[1,28],"r":21,"pc":"0x365d1e8","u":12,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
+{"k":"draw","i":104,"d":0,"fn":"dice","args":[10,360],"r":2240,"pc":"0x382382d","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":115,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.1223711356127091,"pc":"0x3823d3c","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":116,"d":0,"fn":"rng","args":[1,100],"r":22,"pc":"0x365cfbd","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":117,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d10e","u":12,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
+{"k":"draw","i":118,"d":0,"fn":"rng","args":[1,28],"r":21,"pc":"0x365d228","u":12,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
 {"k":"draw","i":120,"d":1,"fn":"rng","args":[0,1],"r":0,"u":12}
-{"k":"draw","i":119,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d209","u":12,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
-{"k":"draw","i":121,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x3c60ad2","u":12,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
-{"k":"draw","i":122,"d":0,"fn":"rng","args":[1,30],"r":9,"pc":"0x38260f5","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":123,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":540,"intensity":0,"bp":"head","pc":"0x382612f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":123,"label":"message","type":1,"text":"You're bleeding!","pc":"0x3826dfc","u":12,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
+{"k":"draw","i":119,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d249","u":12,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
+{"k":"draw","i":121,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x3c60b12","u":12,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
+{"k":"draw","i":122,"d":0,"fn":"rng","args":[1,30],"r":9,"pc":"0x3826135","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":123,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":540,"intensity":0,"bp":"head","pc":"0x382616f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":123,"label":"message","type":1,"text":"You're bleeding!","pc":"0x3826e3c","u":12,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
 {"k":"draw","i":124,"d":1,"fn":"rng","args":[0,35],"r":0,"u":12}
-{"k":"draw","i":123,"d":0,"fn":"one_in","args":[36],"r":true,"pc":"0x4582de7","u":12,"src":"src/player_hardcoded_effects.cpp:215 (eff_fun_bleed)"}
-{"k":"draw","i":125,"d":0,"fn":"rng","args":[-1,-4],"r":-3,"pc":"0x4582e77","u":12,"src":"src/player_hardcoded_effects.cpp:219 (eff_fun_bleed)"}
+{"k":"draw","i":123,"d":0,"fn":"one_in","args":[36],"r":true,"pc":"0x4582e27","u":12,"src":"src/player_hardcoded_effects.cpp:215 (eff_fun_bleed)"}
+{"k":"draw","i":125,"d":0,"fn":"rng","args":[-1,-4],"r":-3,"pc":"0x4582eb7","u":12,"src":"src/player_hardcoded_effects.cpp:219 (eff_fun_bleed)"}
 {"k":"draw","i":128,"d":2,"fn":"rng_float","args":[0,1],"r":0.7112086708565454,"u":12}
 {"k":"draw","i":127,"d":1,"fn":"x_in_y","args":[0.20000000298023224,1],"r":false,"u":12}
-{"k":"draw","i":126,"d":0,"fn":"roll_remainder","args":[0.20000000298023224],"r":0,"pc":"0x365f9d8","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"draw","i":126,"d":0,"fn":"roll_remainder","args":[0.20000000298023224],"r":0,"pc":"0x365fa18","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
 {"k":"mark","before":129,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":12}
 {"k":"draw","i":131,"d":2,"fn":"rng_float","args":[0,1],"r":0.24038029718215947,"u":12}
 {"k":"draw","i":130,"d":1,"fn":"x_in_y","args":[0.5,1],"r":true,"u":12}
-{"k":"draw","i":129,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x3826165","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"draw","i":132,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365f9d8","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
-{"k":"mark","before":133,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":129,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x38261a5","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"draw","i":132,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365fa18","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"mark","before":133,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":133,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":12}
 {"k":"mark","before":133,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2143,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":12}
-{"k":"mark","before":133,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":133,"d":0,"fn":"rng","args":[0,7],"r":1,"pc":"0x45b57d6","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"mark","before":133,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":133,"d":0,"fn":"rng","args":[0,7],"r":1,"pc":"0x45b5816","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
 {"k":"draw","i":135,"d":1,"fn":"rng_float","args":[0,1],"r":0.8887264544453211,"u":12}
-{"k":"draw","i":134,"d":0,"fn":"x_in_y","args":[27,1000000000000],"r":false,"pc":"0x45afc12","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":134,"d":0,"fn":"x_in_y","args":[27,1000000000000],"r":false,"pc":"0x45afc52","u":12,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":137,"d":1,"fn":"rng","args":[0,767],"r":500,"u":12}
-{"k":"draw","i":136,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":138,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":139,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":139,"d":0,"fn":"rng_float","args":[0,1],"r":0.6826795709518736,"pc":"0x36b7ceb","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":140,"d":0,"fn":"rng_float","args":[0,4],"r":1.5539363771695474,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":141,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":142,"d":0,"fn":"rng_float","args":[0,31.25],"r":26.475950155473317,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":143,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":144,"d":0,"fn":"rng_float","args":[0,10],"r":1.484414865172039,"pc":"0x38aaea4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":136,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":12,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":138,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":12,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":139,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":12,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":139,"d":0,"fn":"rng_float","args":[0,1],"r":0.6826795709518736,"pc":"0x36b7d2b","u":12,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":140,"d":0,"fn":"rng_float","args":[0,4],"r":1.5539363771695474,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":141,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":142,"d":0,"fn":"rng_float","args":[0,31.25],"r":26.475950155473317,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":143,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":144,"d":0,"fn":"rng_float","args":[0,10],"r":1.484414865172039,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":146,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":11.187725060122933,"u":12}
-{"k":"draw","i":145,"d":0,"fn":"rng_normal","args":[0,13],"r":11.187725060122933,"pc":"0x38aaee4","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":147,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":147,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":145,"d":0,"fn":"rng_normal","args":[0,13],"r":11.187725060122933,"pc":"0x38aaf24","u":12,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":147,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":12,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":147,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":12,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":149,"d":1,"fn":"rng","args":[1,360],"r":176,"u":12}
 {"k":"draw","i":150,"d":1,"fn":"rng","args":[1,360],"r":168,"u":12}
 {"k":"draw","i":151,"d":1,"fn":"rng","args":[1,360],"r":346,"u":12}
@@ -277,60 +279,60 @@
 {"k":"draw","i":156,"d":1,"fn":"rng","args":[1,360],"r":46,"u":12}
 {"k":"draw","i":157,"d":1,"fn":"rng","args":[1,360],"r":235,"u":12}
 {"k":"draw","i":158,"d":1,"fn":"rng","args":[1,360],"r":224,"u":12}
-{"k":"draw","i":148,"d":0,"fn":"dice","args":[10,360],"r":1655,"pc":"0x38237ed","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":159,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.09060236240755544,"pc":"0x3823cfc","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":160,"d":0,"fn":"rng","args":[1,100],"r":48,"pc":"0x365cf7d","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":161,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d0ce","u":12,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
-{"k":"draw","i":162,"d":0,"fn":"rng","args":[1,28],"r":11,"pc":"0x365d1e8","u":12,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
+{"k":"draw","i":148,"d":0,"fn":"dice","args":[10,360],"r":1655,"pc":"0x382382d","u":12,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":159,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.09060236240755544,"pc":"0x3823d3c","u":12,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":160,"d":0,"fn":"rng","args":[1,100],"r":48,"pc":"0x365cfbd","u":12,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":161,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d10e","u":12,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
+{"k":"draw","i":162,"d":0,"fn":"rng","args":[1,28],"r":11,"pc":"0x365d228","u":12,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
 {"k":"draw","i":164,"d":1,"fn":"rng","args":[0,1],"r":0,"u":12}
-{"k":"draw","i":163,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d209","u":12,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
-{"k":"draw","i":165,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x3c60ad2","u":12,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
-{"k":"draw","i":166,"d":0,"fn":"rng","args":[1,30],"r":28,"pc":"0x38260f5","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":167,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":1680,"intensity":0,"bp":"head","pc":"0x382612f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"draw","i":163,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d249","u":12,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
+{"k":"draw","i":165,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x3c60b12","u":12,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
+{"k":"draw","i":166,"d":0,"fn":"rng","args":[1,30],"r":28,"pc":"0x3826135","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":167,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":1680,"intensity":0,"bp":"head","pc":"0x382616f","u":12,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
 {"k":"mark","before":167,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":12}
 {"k":"draw","i":169,"d":2,"fn":"rng_float","args":[0,1],"r":0.1422989593058207,"u":12}
 {"k":"draw","i":168,"d":1,"fn":"x_in_y","args":[0.5,1],"r":true,"u":12}
-{"k":"draw","i":167,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x3826165","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"draw","i":170,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365f9d8","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
-{"k":"mark","before":171,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":167,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x38261a5","u":12,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"draw","i":170,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365fa18","u":12,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"mark","before":171,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":12,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":171,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":12}
 {"k":"mark","before":171,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2143,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":12}
-{"k":"mark","before":171,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":171,"d":0,"fn":"rng","args":[0,7],"r":7,"pc":"0x45b57d6","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
-{"k":"draw","i":172,"d":0,"fn":"roll_remainder","args":[25],"r":25,"pc":"0x3631e3c","u":12,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
-{"k":"draw","i":173,"d":0,"fn":"roll_remainder","args":[50],"r":50,"pc":"0x4712904","u":12,"src":"src/skill.cpp:249 (SkillLevel::train)"}
-{"k":"draw","i":174,"d":0,"fn":"rng","args":[1,100],"r":42,"pc":"0x3631a21","u":12,"src":"src/character.cpp:4316 (Character::practice)"}
+{"k":"mark","before":171,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":12,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":171,"d":0,"fn":"rng","args":[0,7],"r":7,"pc":"0x45b5816","u":12,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"draw","i":172,"d":0,"fn":"roll_remainder","args":[25],"r":25,"pc":"0x3631e7c","u":12,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
+{"k":"draw","i":173,"d":0,"fn":"roll_remainder","args":[50],"r":50,"pc":"0x4712944","u":12,"src":"src/skill.cpp:249 (SkillLevel::train)"}
+{"k":"draw","i":174,"d":0,"fn":"rng","args":[1,100],"r":42,"pc":"0x3631a61","u":12,"src":"src/character.cpp:4316 (Character::practice)"}
 {"k":"draw","i":177,"d":2,"fn":"rng_float","args":[0,1],"r":0.8873815365546331,"u":12}
 {"k":"draw","i":176,"d":1,"fn":"x_in_y","args":[0.75,1],"r":false,"u":12}
-{"k":"draw","i":175,"d":0,"fn":"roll_remainder","args":[24.75],"r":24,"pc":"0x3631e3c","u":12,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
-{"k":"draw","i":178,"d":0,"fn":"roll_remainder","args":[48],"r":48,"pc":"0x4712904","u":12,"src":"src/skill.cpp:249 (SkillLevel::train)"}
-{"k":"draw","i":179,"d":0,"fn":"rng","args":[1,100],"r":10,"pc":"0x3631a21","u":12,"src":"src/character.cpp:4316 (Character::practice)"}
-{"k":"mark","before":180,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_shoot","pc":"0x45b6d05","u":12,"src":"src/ranged.cpp:1579 (ranged::fire_gun)"}
+{"k":"draw","i":175,"d":0,"fn":"roll_remainder","args":[24.75],"r":24,"pc":"0x3631e7c","u":12,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
+{"k":"draw","i":178,"d":0,"fn":"roll_remainder","args":[48],"r":48,"pc":"0x4712944","u":12,"src":"src/skill.cpp:249 (SkillLevel::train)"}
+{"k":"draw","i":179,"d":0,"fn":"rng","args":[1,100],"r":10,"pc":"0x3631a61","u":12,"src":"src/character.cpp:4316 (Character::practice)"}
+{"k":"mark","before":180,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_shoot","pc":"0x45b6d45","u":12,"src":"src/ranged.cpp:1579 (ranged::fire_gun)"}
 {"k":"mark","before":180,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":12}
 {"k":"mark","before":180,"label":"ret","port":"Combat","fn":"ranged::fire_gun","r":4,"u":12}
-{"k":"mark","before":180,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f1cc","u":12,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":180,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f20c","u":12,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":180,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":12}
 {"k":"mark","before":180,"label":"end_turn","n":4}
 {"k":"mark","before":180,"label":"turn","turn":43204,"n":5}
 {"k":"mark","before":180,"label":"character","turn":43204,"player":true,"at":[2166,2166,0]}
 {"k":"unit","before":180,"u":13,"turn":43204,"outside":"player_hears","visit":0}
-{"k":"draw","i":180,"d":0,"fn":"rng","args":[11900,13900],"r":12224,"pc":"0x4723c9c","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":181,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
-{"k":"mark","before":181,"label":"message","type":1,"text":"Your ears ring!","pc":"0x3826dfc","u":13,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
+{"k":"draw","i":180,"d":0,"fn":"rng","args":[11900,13900],"r":12224,"pc":"0x4723cdc","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":181,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":181,"label":"message","type":1,"text":"Your ears ring!","pc":"0x3826e3c","u":13,"src":"src/creature.cpp:1547 (Creature::add_effect)"}
 {"k":"mark","before":181,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":13}
-{"k":"mark","before":181,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
-{"k":"draw","i":181,"d":0,"fn":"rng","args":[11900,13900],"r":12042,"pc":"0x4723c9c","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":182,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":181,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":181,"d":0,"fn":"rng","args":[11900,13900],"r":12042,"pc":"0x4723cdc","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":182,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":182,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":13}
-{"k":"mark","before":182,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
-{"k":"draw","i":182,"d":0,"fn":"rng","args":[11900,13900],"r":12631,"pc":"0x4723c9c","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":183,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":182,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":182,"d":0,"fn":"rng","args":[11900,13900],"r":12631,"pc":"0x4723cdc","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":183,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":183,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":13}
-{"k":"mark","before":183,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
-{"k":"draw","i":183,"d":0,"fn":"rng","args":[11900,13900],"r":12406,"pc":"0x4723c9c","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":184,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":183,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":183,"d":0,"fn":"rng","args":[11900,13900],"r":12406,"pc":"0x4723cdc","u":13,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":184,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":13,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":184,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":13}
-{"k":"mark","before":184,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"mark","before":184,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":13,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
 {"k":"mark","before":184,"label":"turn_sound","turn":43204,"index":0,"at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","movement":false,"from_player":false,"from_monster":false,"monfaction":"human"}
 {"k":"mark","before":184,"label":"turn_sound","turn":43204,"index":1,"at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","movement":false,"from_player":false,"from_monster":false,"monfaction":"human"}
 {"k":"mark","before":184,"label":"turn_sound","turn":43204,"index":2,"at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","movement":false,"from_player":false,"from_monster":false,"monfaction":"human"}
@@ -341,36 +343,36 @@
 {"k":"mark","before":184,"label":"signal","at":[180,180,0],"power":26,"sound":0}
 {"k":"mark","before":184,"label":"monmove","turn":43204}
 {"k":"unit","before":184,"u":14,"turn":43204,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":184,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":14,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":184,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":14,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":184,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":14}
 {"k":"unit","before":184,"u":15,"turn":43204,"monster":[2171,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":184,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2171,2166,0]}]]],"u":15}
-{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29ae2","u":15,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":184,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":15,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":15,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":184,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":15,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":15,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":184,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":15,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":15,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":184,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":15,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":184,"u":16,"turn":43204,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":184,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":184,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":184,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":184,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":184,"label":"sound","at":[2171,2166,0],"volume":46,"category":"alarm","description":"\"Hostile detected.\"","id":"","from_monster":true,"movement":false,"pc":"0x412b735","u":16,"src":"src/mattack_actors.cpp:750 (gun_actor::try_target)"}
-{"k":"mark","before":184,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":8,"intensity":0,"bp":"num_bp","pc":"0x42258d5","u":16,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":184,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":184,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":184,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":16,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":184,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":16,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":184,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":184,"label":"sound","at":[2171,2166,0],"volume":46,"category":"alarm","description":"\"Hostile detected.\"","id":"","from_monster":true,"movement":false,"pc":"0x412b775","u":16,"src":"src/mattack_actors.cpp:750 (gun_actor::try_target)"}
+{"k":"mark","before":184,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":8,"intensity":0,"bp":"num_bp","pc":"0x4225915","u":16,"src":"src/monster.cpp:2877 (monster::add_effect)"}
 {"k":"mark","before":184,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":16}
-{"k":"mark","before":184,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f1cc","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":184,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f20c","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":184,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":16}
 {"k":"mark","before":184,"label":"end_turn","n":5}
 {"k":"mark","before":184,"label":"turn","turn":43205,"n":6}
 {"k":"mark","before":184,"label":"character","turn":43205,"player":true,"at":[2166,2166,0]}
 {"k":"unit","before":184,"u":17,"turn":43205,"outside":"player_hears","visit":0}
-{"k":"draw","i":184,"d":0,"fn":"rng","args":[11906,13906],"r":12176,"pc":"0x4723c9c","u":17,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":185,"label":"message","type":3,"text":"You hear \"Hostile detected.\"","pc":"0x4724521","u":17,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":184,"d":0,"fn":"rng","args":[11906,13906],"r":12176,"pc":"0x4723cdc","u":17,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":185,"label":"message","type":3,"text":"You hear \"Hostile detected.\"","pc":"0x4724561","u":17,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
 {"k":"mark","before":185,"label":"turn_sound","turn":43205,"index":0,"at":[2171,2166,0],"volume":46,"category":"alarm","description":"\"Hostile detected.\"","id":"","movement":false,"from_player":false,"from_monster":true,"monfaction":"military"}
 {"k":"mark","before":185,"label":"monmove","turn":43205}
 {"k":"unit","before":185,"u":18,"turn":43205,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":185,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":18,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":185,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":18,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":185,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":18}
 {"k":"mark","before":185,"label":"end_turn","n":6}
 {"k":"mark","before":185,"label":"turn","turn":43206,"n":7}
@@ -378,43 +380,43 @@
 {"k":"unit","before":185,"u":19,"turn":43206,"outside":"player_hears","visit":0}
 {"k":"mark","before":185,"label":"monmove","turn":43206}
 {"k":"unit","before":185,"u":20,"turn":43206,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":185,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":20,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":185,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":20,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":185,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":20}
 {"k":"unit","before":185,"u":21,"turn":43206,"monster":[2171,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":185,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2171,2166,0]}]]],"u":21}
-{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29ae2","u":21,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":185,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":21,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":21,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":185,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":21,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":21,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":185,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":21,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":21,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":185,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":21,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":185,"u":22,"turn":43206,"monster":[2171,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":185,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":22,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":185,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":22,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":22,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":185,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821421","u":22,"src":"src/creature.cpp:485 (Creature::sees)"}
-{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821516","u":22,"src":"src/creature.cpp:499 (Creature::sees)"}
-{"k":"mark","before":185,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216100","u":22,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":185,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":-10,"intensity":0,"bp":"num_bp","pc":"0x42258d5","u":22,"src":"src/monster.cpp:2877 (monster::add_effect)"}
+{"k":"mark","before":185,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":22,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":185,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":22,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":22,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":185,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":100,"pc":"0x3821461","u":22,"src":"src/creature.cpp:485 (Creature::sees)"}
+{"k":"mark","before":185,"label":"call","port":"Perception","fn":"map::sees","from":[2171,2166,0],"to":[2166,2166,0],"range":32,"r":true,"pc":"0x3821556","u":22,"src":"src/creature.cpp:499 (Creature::sees)"}
+{"k":"mark","before":185,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":22,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":185,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"monster":[2171,2166,0]},"eff":"targeted","dur":-10,"intensity":0,"bp":"num_bp","pc":"0x4225915","u":22,"src":"src/monster.cpp:2877 (monster::add_effect)"}
 {"k":"mark","before":185,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":22}
-{"k":"mark","before":185,"label":"call","port":"Combat","fn":"item::ammo_sufficient","gun":"ksub2000_turret_fake","ammo":"9mmfmj","charges":86,"capacity":300,"qty":1,"pc":"0x412bc50","u":22,"src":"src/mattack_actors.cpp:792 (gun_actor::shoot)"}
+{"k":"mark","before":185,"label":"call","port":"Combat","fn":"item::ammo_sufficient","gun":"ksub2000_turret_fake","ammo":"9mmfmj","charges":86,"capacity":300,"qty":1,"pc":"0x412bc90","u":22,"src":"src/mattack_actors.cpp:792 (gun_actor::shoot)"}
 {"k":"mark","before":185,"label":"ret","port":"Combat","fn":"item::ammo_sufficient","r":true,"u":22}
-{"k":"mark","before":185,"label":"message","type":3,"text":"The light turret fires its Kel-Tec SUB-2000!","pc":"0x412c286","u":22,"src":"src/messages.h:63 (gun_actor::shoot)"}
-{"k":"mark","before":185,"label":"call","port":"Combat","fn":"ranged::fire_gun","attacker":{"monster":[2171,2166,0]},"aim":[2166,2166,0],"shots":4,"gun":"ksub2000_turret_fake","mode":"AUTO","ammo":"9mmfmj","charges":86,"shooter":{"str":16,"dex":12,"int":8,"per":12,"skills":{"gun":5,"rifle":5},"no_crits":true,"follows":false},"pc":"0x412c31d","u":22,"src":"src/mattack_actors.cpp:831 (gun_actor::shoot)"}
+{"k":"mark","before":185,"label":"message","type":3,"text":"The light turret fires its Kel-Tec SUB-2000!","pc":"0x412c2c6","u":22,"src":"src/messages.h:63 (gun_actor::shoot)"}
+{"k":"mark","before":185,"label":"call","port":"Combat","fn":"ranged::fire_gun","attacker":{"monster":[2171,2166,0]},"aim":[2166,2166,0],"shots":4,"gun":"ksub2000_turret_fake","mode":"AUTO","ammo":"9mmfmj","charges":86,"shooter":{"str":16,"dex":12,"int":8,"per":12,"skills":{"gun":5,"rifle":5},"no_crits":true,"follows":false},"pc":"0x412c35d","u":22,"src":"src/mattack_actors.cpp:831 (gun_actor::shoot)"}
 {"k":"draw","i":186,"d":1,"fn":"rng_float","args":[0,1],"r":0.45619829567562975,"u":22}
-{"k":"draw","i":185,"d":0,"fn":"x_in_y","args":[0,1000000000000],"r":false,"pc":"0x45afc12","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":185,"d":0,"fn":"x_in_y","args":[0,1000000000000],"r":false,"pc":"0x45afc52","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":188,"d":1,"fn":"rng","args":[0,767],"r":268,"u":22}
-{"k":"draw","i":187,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":189,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":190,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":190,"d":0,"fn":"rng_float","args":[0,1],"r":0.8105276474674671,"pc":"0x36b7ceb","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":191,"d":0,"fn":"rng_float","args":[0,4],"r":2.611685164293678,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":192,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":193,"d":0,"fn":"rng_float","args":[0,31.25],"r":7.83172113334174,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":194,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":195,"d":0,"fn":"rng_float","args":[0,10],"r":6.015686761633843,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":187,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":189,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":190,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":190,"d":0,"fn":"rng_float","args":[0,1],"r":0.8105276474674671,"pc":"0x36b7d2b","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":191,"d":0,"fn":"rng_float","args":[0,4],"r":2.611685164293678,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":192,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":193,"d":0,"fn":"rng_float","args":[0,31.25],"r":7.83172113334174,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":194,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":195,"d":0,"fn":"rng_float","args":[0,10],"r":6.015686761633843,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":197,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":0.07727137017696961,"u":22}
-{"k":"draw","i":196,"d":0,"fn":"rng_normal","args":[0,13],"r":0.07727137017696961,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":198,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":198,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":196,"d":0,"fn":"rng_normal","args":[0,13],"r":0.07727137017696961,"pc":"0x38aaf24","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":198,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":198,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":200,"d":1,"fn":"rng","args":[1,360],"r":273,"u":22}
 {"k":"draw","i":201,"d":1,"fn":"rng","args":[1,360],"r":167,"u":22}
 {"k":"draw","i":202,"d":1,"fn":"rng","args":[1,360],"r":343,"u":22}
@@ -425,42 +427,42 @@
 {"k":"draw","i":207,"d":1,"fn":"rng","args":[1,360],"r":253,"u":22}
 {"k":"draw","i":208,"d":1,"fn":"rng","args":[1,360],"r":356,"u":22}
 {"k":"draw","i":209,"d":1,"fn":"rng","args":[1,360],"r":344,"u":22}
-{"k":"draw","i":199,"d":0,"fn":"dice","args":[10,360],"r":2669,"pc":"0x38237ed","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":210,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.0756423435014524,"pc":"0x3823cfc","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":211,"d":0,"fn":"rng","args":[1,100],"r":54,"pc":"0x365cf7d","u":22,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":212,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d0ce","u":22,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
-{"k":"draw","i":213,"d":0,"fn":"rng","args":[1,28],"r":15,"pc":"0x365d1e8","u":22,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
+{"k":"draw","i":199,"d":0,"fn":"dice","args":[10,360],"r":2669,"pc":"0x382382d","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":210,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.0756423435014524,"pc":"0x3823d3c","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":211,"d":0,"fn":"rng","args":[1,100],"r":54,"pc":"0x365cfbd","u":22,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":212,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x365d10e","u":22,"src":"src/character.cpp:9610 (Character::armor_absorb)"}
+{"k":"draw","i":213,"d":0,"fn":"rng","args":[1,28],"r":15,"pc":"0x365d228","u":22,"src":"src/character.cpp:9614 (Character::armor_absorb)"}
 {"k":"draw","i":215,"d":1,"fn":"rng","args":[0,1],"r":0,"u":22}
-{"k":"draw","i":214,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d209","u":22,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
-{"k":"draw","i":216,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x3c60ad2","u":22,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
-{"k":"draw","i":217,"d":0,"fn":"rng","args":[1,30],"r":18,"pc":"0x38260f5","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":218,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":1080,"intensity":0,"bp":"head","pc":"0x382612f","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"draw","i":214,"d":0,"fn":"one_in","args":[2],"r":true,"pc":"0x365d249","u":22,"src":"src/character.cpp:9617 (Character::armor_absorb)"}
+{"k":"draw","i":216,"d":0,"fn":"rng","args":[0,1],"r":0,"pc":"0x3c60b12","u":22,"src":"src/item.cpp:8246 (item::get_random_material) via src/rng.h:106"}
+{"k":"draw","i":217,"d":0,"fn":"rng","args":[1,30],"r":18,"pc":"0x3826135","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":218,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":1080,"intensity":0,"bp":"head","pc":"0x382616f","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
 {"k":"mark","before":218,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":22}
 {"k":"draw","i":220,"d":2,"fn":"rng_float","args":[0,1],"r":0.44089979108135213,"u":22}
 {"k":"draw","i":219,"d":1,"fn":"x_in_y","args":[0.5,1],"r":true,"u":22}
-{"k":"draw","i":218,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x3826165","u":22,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"draw","i":221,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365f9d8","u":22,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
-{"k":"mark","before":222,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":218,"d":0,"fn":"roll_remainder","args":[7.5],"r":8,"pc":"0x38261a5","u":22,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"draw","i":221,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365fa18","u":22,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"mark","before":222,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":222,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
 {"k":"mark","before":222,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2143,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":22}
-{"k":"mark","before":222,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":222,"d":0,"fn":"rng","args":[0,7],"r":5,"pc":"0x45b57d6","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"mark","before":222,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":222,"d":0,"fn":"rng","args":[0,7],"r":5,"pc":"0x45b5816","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
 {"k":"draw","i":224,"d":1,"fn":"rng_float","args":[0,1],"r":0.717042807934559,"u":22}
-{"k":"draw","i":223,"d":0,"fn":"x_in_y","args":[1,1000000000000],"r":false,"pc":"0x45afc12","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":223,"d":0,"fn":"x_in_y","args":[1,1000000000000],"r":false,"pc":"0x45afc52","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":226,"d":1,"fn":"rng","args":[0,767],"r":614,"u":22}
-{"k":"draw","i":225,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":227,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":228,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":228,"d":0,"fn":"rng_float","args":[0,1],"r":0.7431673953319032,"pc":"0x36b7ceb","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":229,"d":0,"fn":"rng_float","args":[0,4],"r":3.551060126480114,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":230,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":231,"d":0,"fn":"rng_float","args":[0,31.25],"r":22.338076531279768,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":232,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":233,"d":0,"fn":"rng_float","args":[0,10],"r":1.999452647318063,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":225,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":227,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":228,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":228,"d":0,"fn":"rng_float","args":[0,1],"r":0.7431673953319032,"pc":"0x36b7d2b","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":229,"d":0,"fn":"rng_float","args":[0,4],"r":3.551060126480114,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":230,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":231,"d":0,"fn":"rng_float","args":[0,31.25],"r":22.338076531279768,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":232,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":233,"d":0,"fn":"rng_float","args":[0,10],"r":1.999452647318063,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":235,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":6.93290982033966,"u":22}
-{"k":"draw","i":234,"d":0,"fn":"rng_normal","args":[0,13],"r":6.93290982033966,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":236,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":236,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":234,"d":0,"fn":"rng_normal","args":[0,13],"r":6.93290982033966,"pc":"0x38aaf24","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":236,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":236,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":238,"d":1,"fn":"rng","args":[1,360],"r":163,"u":22}
 {"k":"draw","i":239,"d":1,"fn":"rng","args":[1,360],"r":357,"u":22}
 {"k":"draw","i":240,"d":1,"fn":"rng","args":[1,360],"r":78,"u":22}
@@ -471,41 +473,41 @@
 {"k":"draw","i":245,"d":1,"fn":"rng","args":[1,360],"r":159,"u":22}
 {"k":"draw","i":246,"d":1,"fn":"rng","args":[1,360],"r":169,"u":22}
 {"k":"draw","i":247,"d":1,"fn":"rng","args":[1,360],"r":291,"u":22}
-{"k":"draw","i":237,"d":0,"fn":"dice","args":[10,360],"r":1996,"pc":"0x38237ed","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":248,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.10370416024465463,"pc":"0x3823cfc","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":249,"d":0,"fn":"rng","args":[1,100],"r":100,"pc":"0x365cf7d","u":22,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
-{"k":"draw","i":250,"d":0,"fn":"rng","args":[1,30],"r":5,"pc":"0x38260f5","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
-{"k":"mark","before":251,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":300,"intensity":0,"bp":"head","pc":"0x382612f","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"draw","i":237,"d":0,"fn":"dice","args":[10,360],"r":1996,"pc":"0x382382d","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":248,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.10370416024465463,"pc":"0x3823d3c","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":249,"d":0,"fn":"rng","args":[1,100],"r":100,"pc":"0x365cfbd","u":22,"src":"src/character.cpp:9583 (Character::armor_absorb)"}
+{"k":"draw","i":250,"d":0,"fn":"rng","args":[1,30],"r":5,"pc":"0x3826135","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
+{"k":"mark","before":251,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"bleed","dur":300,"intensity":0,"bp":"head","pc":"0x382616f","u":22,"src":"src/creature.cpp:? (Creature::deal_damage_handle_type)"}
 {"k":"mark","before":251,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":22}
 {"k":"draw","i":253,"d":2,"fn":"rng_float","args":[0,1],"r":0.6175565296879428,"u":22}
 {"k":"draw","i":252,"d":1,"fn":"x_in_y","args":[0.5,1],"r":false,"u":22}
-{"k":"draw","i":251,"d":0,"fn":"roll_remainder","args":[7.5],"r":7,"pc":"0x3826165","u":22,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
-{"k":"mark","before":254,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x5f064f","u":22,"src":"src/avatar.cpp:1174 (avatar::is_dead_state)"}
+{"k":"draw","i":251,"d":0,"fn":"roll_remainder","args":[7.5],"r":7,"pc":"0x38261a5","u":22,"src":"src/creature.cpp:1392 (Creature::deal_damage_handle_type) via src/rng.h:65"}
+{"k":"mark","before":254,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x5f068f","u":22,"src":"src/avatar.cpp:1174 (avatar::is_dead_state)"}
 {"k":"mark","before":254,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
-{"k":"draw","i":254,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365f9d8","u":22,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
-{"k":"mark","before":255,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x36324c9","u":22,"src":"src/character.cpp:4391 (Character::die)"}
+{"k":"draw","i":254,"d":0,"fn":"roll_remainder","args":[6],"r":6,"pc":"0x365fa18","u":22,"src":"src/character.cpp:9946 (Character::apply_damage) via src/rng.h:65"}
+{"k":"mark","before":255,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x3632509","u":22,"src":"src/character.cpp:4391 (Character::die)"}
 {"k":"mark","before":255,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
-{"k":"mark","before":255,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"mark","before":255,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":255,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
 {"k":"mark","before":255,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2143,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":22}
-{"k":"mark","before":255,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":255,"d":0,"fn":"rng","args":[0,7],"r":0,"pc":"0x45b57d6","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"mark","before":255,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":255,"d":0,"fn":"rng","args":[0,7],"r":0,"pc":"0x45b5816","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
 {"k":"draw","i":257,"d":1,"fn":"rng_float","args":[0,1],"r":0.7748654236085144,"u":22}
-{"k":"draw","i":256,"d":0,"fn":"x_in_y","args":[8,1000000000000],"r":false,"pc":"0x45afc12","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":256,"d":0,"fn":"x_in_y","args":[8,1000000000000],"r":false,"pc":"0x45afc52","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":259,"d":1,"fn":"rng","args":[0,767],"r":558,"u":22}
-{"k":"draw","i":258,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":260,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":261,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":261,"d":0,"fn":"rng_float","args":[0,1],"r":0.418541178303796,"pc":"0x36b7ceb","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":262,"d":0,"fn":"rng_float","args":[0,4],"r":2.7275752262058934,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":263,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":264,"d":0,"fn":"rng_float","args":[0,31.25],"r":25.947802760997405,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":265,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":266,"d":0,"fn":"rng_float","args":[0,10],"r":6.308038740964603,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":258,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":260,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":261,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":261,"d":0,"fn":"rng_float","args":[0,1],"r":0.418541178303796,"pc":"0x36b7d2b","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":262,"d":0,"fn":"rng_float","args":[0,4],"r":2.7275752262058934,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":263,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":264,"d":0,"fn":"rng_float","args":[0,31.25],"r":25.947802760997405,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":265,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":266,"d":0,"fn":"rng_float","args":[0,10],"r":6.308038740964603,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":268,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":10.035168121163007,"u":22}
-{"k":"draw","i":267,"d":0,"fn":"rng_normal","args":[0,13],"r":10.035168121163007,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":269,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":269,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":267,"d":0,"fn":"rng_normal","args":[0,13],"r":10.035168121163007,"pc":"0x38aaf24","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":269,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":269,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":271,"d":1,"fn":"rng","args":[1,360],"r":77,"u":22}
 {"k":"draw","i":272,"d":1,"fn":"rng","args":[1,360],"r":30,"u":22}
 {"k":"draw","i":273,"d":1,"fn":"rng","args":[1,360],"r":140,"u":22}
@@ -516,32 +518,32 @@
 {"k":"draw","i":278,"d":1,"fn":"rng","args":[1,360],"r":250,"u":22}
 {"k":"draw","i":279,"d":1,"fn":"rng","args":[1,360],"r":103,"u":22}
 {"k":"draw","i":280,"d":1,"fn":"rng","args":[1,360],"r":280,"u":22}
-{"k":"draw","i":270,"d":0,"fn":"dice","args":[10,360],"r":1803,"pc":"0x38237ed","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":281,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.027616842526502844,"pc":"0x3823cfc","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"mark","before":282,"label":"message","text":"The shot reflects off your torso!","pc":"0x3822d5f","u":22,"src":"src/messages.h:48 (ranged::print_dmg_msg)"}
-{"k":"mark","before":282,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x36324c9","u":22,"src":"src/character.cpp:4391 (Character::die)"}
+{"k":"draw","i":270,"d":0,"fn":"dice","args":[10,360],"r":1803,"pc":"0x382382d","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":281,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":-0.027616842526502844,"pc":"0x3823d3c","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"mark","before":282,"label":"message","text":"The shot reflects off your torso!","pc":"0x3822d9f","u":22,"src":"src/messages.h:48 (ranged::print_dmg_msg)"}
+{"k":"mark","before":282,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x3632509","u":22,"src":"src/character.cpp:4391 (Character::die)"}
 {"k":"mark","before":282,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
-{"k":"mark","before":282,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"mark","before":282,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":282,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
 {"k":"mark","before":282,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2166,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":22}
-{"k":"mark","before":282,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":282,"d":0,"fn":"rng","args":[0,7],"r":2,"pc":"0x45b57d6","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"mark","before":282,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":282,"d":0,"fn":"rng","args":[0,7],"r":2,"pc":"0x45b5816","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
 {"k":"draw","i":284,"d":1,"fn":"rng_float","args":[0,1],"r":0.011338371666599789,"u":22}
-{"k":"draw","i":283,"d":0,"fn":"x_in_y","args":[27,1000000000000],"r":false,"pc":"0x45afc12","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
+{"k":"draw","i":283,"d":0,"fn":"x_in_y","args":[27,1000000000000],"r":false,"pc":"0x45afc52","u":22,"src":"src/ranged.cpp:924 (ranged::handle_gun_damage)"}
 {"k":"draw","i":286,"d":1,"fn":"rng","args":[0,767],"r":147,"u":22}
-{"k":"draw","i":285,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe25","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
-{"k":"draw","i":287,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7ef5","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
-{"k":"mark","before":288,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b4488","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
-{"k":"draw","i":288,"d":0,"fn":"rng_float","args":[0,1],"r":0.2445318477238354,"pc":"0x36b7ceb","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
-{"k":"draw","i":289,"d":0,"fn":"rng_float","args":[0,4],"r":0.5468878914872564,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":290,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":291,"d":0,"fn":"rng_float","args":[0,31.25],"r":25.93674256318952,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":292,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
-{"k":"draw","i":293,"d":0,"fn":"rng_float","args":[0,10],"r":2.3405633364170275,"pc":"0x38aaea4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":285,"d":0,"fn":"one_in","args":[768],"r":false,"pc":"0x45afe65","u":22,"src":"src/ranged.cpp:957 (ranged::handle_gun_damage)"}
+{"k":"draw","i":287,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x45b7f35","u":22,"src":"src/ranged.cpp:2416 (make_gun_projectile)"}
+{"k":"mark","before":288,"label":"call","port":"Combat","fn":"projectile_attack","from":[2171,2166,0],"aim":[2166,2166,0],"origin":{"character":"The light turret","at":[2171,2166,0]},"pc":"0x45b44c8","u":22,"src":"src/ranged.cpp:1443 (ranged::fire_gun)"}
+{"k":"draw","i":288,"d":0,"fn":"rng_float","args":[0,1],"r":0.2445318477238354,"pc":"0x36b7d2b","u":22,"src":"src/character_functions.cpp:719 (character_funcs::try_uncanny_dodge)"}
+{"k":"draw","i":289,"d":0,"fn":"rng_float","args":[0,4],"r":0.5468878914872564,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":290,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":291,"d":0,"fn":"rng_float","args":[0,31.25],"r":25.93674256318952,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":292,"d":0,"fn":"rng_float","args":[0,0],"r":0,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
+{"k":"draw","i":293,"d":0,"fn":"rng_float","args":[0,10],"r":2.3405633364170275,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:9 (dispersion_sources::roll)"}
 {"k":"draw","i":295,"d":1,"fn":"normal_roll","args":[6.5,3.25],"r":8.800798070183658,"u":22}
-{"k":"draw","i":294,"d":0,"fn":"rng_normal","args":[0,13],"r":8.800798070183658,"pc":"0x38aaee4","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
-{"k":"mark","before":296,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb48","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
-{"k":"draw","i":296,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205bb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
+{"k":"draw","i":294,"d":0,"fn":"rng_normal","args":[0,13],"r":8.800798070183658,"pc":"0x38aaf24","u":22,"src":"src/dispersion.cpp:12 (dispersion_sources::roll) via src/rng.h:74"}
+{"k":"mark","before":296,"label":"call","port":"RealityBubble","fn":"map::find_clear_path","from":[2171,2166,0],"to":[2166,2166,0],"r":[[2170,2166,0],[2169,2166,0],[2168,2166,0],[2167,2166,0],[2166,2166,0]],"pc":"0x61fb88","u":22,"src":"src/ballistics.cpp:430 (projectile_attack)"}
+{"k":"draw","i":296,"d":0,"fn":"rng","args":[0,0],"r":0,"pc":"0x6205fb","u":22,"src":"src/ballistics.cpp:484 (projectile_attack)"}
 {"k":"draw","i":298,"d":1,"fn":"rng","args":[1,360],"r":251,"u":22}
 {"k":"draw","i":299,"d":1,"fn":"rng","args":[1,360],"r":272,"u":22}
 {"k":"draw","i":300,"d":1,"fn":"rng","args":[1,360],"r":242,"u":22}
@@ -552,49 +554,49 @@
 {"k":"draw","i":305,"d":1,"fn":"rng","args":[1,360],"r":115,"u":22}
 {"k":"draw","i":306,"d":1,"fn":"rng","args":[1,360],"r":252,"u":22}
 {"k":"draw","i":307,"d":1,"fn":"rng","args":[1,360],"r":43,"u":22}
-{"k":"draw","i":297,"d":0,"fn":"dice","args":[10,360],"r":1723,"pc":"0x38237ed","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
-{"k":"draw","i":308,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":0.009775033666997363,"pc":"0x3823cfc","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
-{"k":"mark","before":309,"label":"message","text":"The shot reflects off your torso!","pc":"0x3822d5f","u":22,"src":"src/messages.h:48 (ranged::print_dmg_msg)"}
-{"k":"mark","before":309,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x36324c9","u":22,"src":"src/character.cpp:4391 (Character::die)"}
+{"k":"draw","i":297,"d":0,"fn":"dice","args":[10,360],"r":1723,"pc":"0x382382d","u":22,"src":"src/creature.cpp:893 (Creature::deal_projectile_attack)"}
+{"k":"draw","i":308,"d":0,"fn":"rng_float","args":[-0.17999999999999994,0.17999999999999994],"r":0.009775033666997363,"pc":"0x3823d3c","u":22,"src":"src/creature.cpp:1012 (Creature::deal_projectile_attack)"}
+{"k":"mark","before":309,"label":"message","text":"The shot reflects off your torso!","pc":"0x3822d9f","u":22,"src":"src/messages.h:48 (ranged::print_dmg_msg)"}
+{"k":"mark","before":309,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_character_death","pc":"0x3632509","u":22,"src":"src/character.cpp:4391 (Character::die)"}
 {"k":"mark","before":309,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
-{"k":"mark","before":309,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x3825369","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
+{"k":"mark","before":309,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_attacked_by_character","pc":"0x38253a9","u":22,"src":"src/creature.cpp:1248 (Creature::deal_projectile_attack)"}
 {"k":"mark","before":309,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
 {"k":"mark","before":309,"label":"ret","port":"Combat","fn":"projectile_attack","end":[2166,2166,0],"hit":{"player":true,"at":[2166,2166,0]},"harmed":[],"u":22}
-{"k":"mark","before":309,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b8866","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
-{"k":"draw","i":309,"d":0,"fn":"rng","args":[0,7],"r":4,"pc":"0x45b57d6","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
-{"k":"draw","i":310,"d":0,"fn":"roll_remainder","args":[25],"r":25,"pc":"0x3631e3c","u":22,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
-{"k":"draw","i":311,"d":0,"fn":"roll_remainder","args":[50],"r":50,"pc":"0x4712904","u":22,"src":"src/skill.cpp:249 (SkillLevel::train)"}
-{"k":"draw","i":312,"d":0,"fn":"rng","args":[1,100],"r":59,"pc":"0x3631a21","u":22,"src":"src/character.cpp:4316 (Character::practice)"}
+{"k":"mark","before":309,"label":"sound","at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","from_monster":false,"movement":false,"pc":"0x45b88a6","u":22,"src":"src/ranged.cpp:2578 (ranged::make_gun_sound_effect)"}
+{"k":"draw","i":309,"d":0,"fn":"rng","args":[0,7],"r":4,"pc":"0x45b5816","u":22,"src":"src/ranged.cpp:2480 (cycle_action) via src/rng.h:137"}
+{"k":"draw","i":310,"d":0,"fn":"roll_remainder","args":[25],"r":25,"pc":"0x3631e7c","u":22,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
+{"k":"draw","i":311,"d":0,"fn":"roll_remainder","args":[50],"r":50,"pc":"0x4712944","u":22,"src":"src/skill.cpp:249 (SkillLevel::train)"}
+{"k":"draw","i":312,"d":0,"fn":"rng","args":[1,100],"r":59,"pc":"0x3631a61","u":22,"src":"src/character.cpp:4316 (Character::practice)"}
 {"k":"draw","i":315,"d":2,"fn":"rng_float","args":[0,1],"r":0.7043651237057088,"u":22}
 {"k":"draw","i":314,"d":1,"fn":"x_in_y","args":[0.75,1],"r":true,"u":22}
-{"k":"draw","i":313,"d":0,"fn":"roll_remainder","args":[24.75],"r":25,"pc":"0x3631e3c","u":22,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
-{"k":"draw","i":316,"d":0,"fn":"roll_remainder","args":[50],"r":50,"pc":"0x4712904","u":22,"src":"src/skill.cpp:249 (SkillLevel::train)"}
-{"k":"draw","i":317,"d":0,"fn":"rng","args":[1,100],"r":15,"pc":"0x3631a21","u":22,"src":"src/character.cpp:4316 (Character::practice)"}
-{"k":"mark","before":318,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_shoot","pc":"0x45b6d05","u":22,"src":"src/ranged.cpp:1579 (ranged::fire_gun)"}
+{"k":"draw","i":313,"d":0,"fn":"roll_remainder","args":[24.75],"r":25,"pc":"0x3631e7c","u":22,"src":"src/character.cpp:11637 (Character::adjust_for_focus)"}
+{"k":"draw","i":316,"d":0,"fn":"roll_remainder","args":[50],"r":50,"pc":"0x4712944","u":22,"src":"src/skill.cpp:249 (SkillLevel::train)"}
+{"k":"draw","i":317,"d":0,"fn":"rng","args":[1,100],"r":15,"pc":"0x3631a61","u":22,"src":"src/character.cpp:4316 (Character::practice)"}
+{"k":"mark","before":318,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_shoot","pc":"0x45b6d45","u":22,"src":"src/ranged.cpp:1579 (ranged::fire_gun)"}
 {"k":"mark","before":318,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":22}
 {"k":"mark","before":318,"label":"ret","port":"Combat","fn":"ranged::fire_gun","r":4,"u":22}
-{"k":"mark","before":318,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f1cc","u":22,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":318,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0f20c","u":22,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":318,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":22}
 {"k":"mark","before":318,"label":"end_turn","n":7}
 {"k":"mark","before":318,"label":"turn","turn":43207,"n":8}
 {"k":"mark","before":318,"label":"character","turn":43207,"player":true,"at":[2166,2166,0]}
 {"k":"unit","before":318,"u":23,"turn":43207,"outside":"player_hears","visit":0}
-{"k":"draw","i":318,"d":0,"fn":"rng","args":[11906,13906],"r":12229,"pc":"0x4723c9c","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":319,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"draw","i":318,"d":0,"fn":"rng","args":[11906,13906],"r":12229,"pc":"0x4723cdc","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":319,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":319,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":23}
-{"k":"mark","before":319,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
-{"k":"draw","i":319,"d":0,"fn":"rng","args":[11906,13906],"r":12877,"pc":"0x4723c9c","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":320,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":319,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":319,"d":0,"fn":"rng","args":[11906,13906],"r":12877,"pc":"0x4723cdc","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":320,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":320,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":23}
-{"k":"mark","before":320,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
-{"k":"draw","i":320,"d":0,"fn":"rng","args":[11906,13906],"r":13627,"pc":"0x4723c9c","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":321,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":320,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":320,"d":0,"fn":"rng","args":[11906,13906],"r":13627,"pc":"0x4723cdc","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":321,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":321,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":23}
-{"k":"mark","before":321,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
-{"k":"draw","i":321,"d":0,"fn":"rng","args":[11906,13906],"r":13533,"pc":"0x4723c9c","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
-{"k":"mark","before":322,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x38259fa","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
+{"k":"mark","before":321,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"draw","i":321,"d":0,"fn":"rng","args":[11906,13906],"r":13533,"pc":"0x4723cdc","u":23,"src":"src/sounds.cpp:2706 (sounds::process_sound_markers)"}
+{"k":"mark","before":322,"label":"call","port":"Combat","fn":"Creature::add_effect","creature":{"player":true,"at":[2166,2166,0]},"eff":"deaf","dur":9,"intensity":0,"bp":"num_bp","pc":"0x3825a3a","u":23,"src":"src/creature.cpp:1436 (Creature::add_effect)"}
 {"k":"mark","before":322,"label":"ret","port":"Combat","fn":"Creature::add_effect","u":23}
-{"k":"mark","before":322,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724521","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
+{"k":"mark","before":322,"label":"message","type":3,"text":"You hear P-p-p-pow!","pc":"0x4724561","u":23,"src":"src/messages.h:71 (void add_msg<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>)"}
 {"k":"mark","before":322,"label":"turn_sound","turn":43207,"index":0,"at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","movement":false,"from_player":false,"from_monster":false,"monfaction":"human"}
 {"k":"mark","before":322,"label":"turn_sound","turn":43207,"index":1,"at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","movement":false,"from_player":false,"from_monster":false,"monfaction":"human"}
 {"k":"mark","before":322,"label":"turn_sound","turn":43207,"index":2,"at":[2171,2166,0],"volume":155,"category":"combat","description":"P-p-p-pow!","id":"","movement":false,"from_player":false,"from_monster":false,"monfaction":"human"}
@@ -605,7 +607,7 @@
 {"k":"mark","before":322,"label":"signal","at":[180,180,0],"power":26,"sound":0}
 {"k":"mark","before":322,"label":"monmove","turn":43207}
 {"k":"unit","before":322,"u":24,"turn":43207,"monster":[2171,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":322,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d204","u":24,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":322,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2171,2166,0]},"hp":30,"pc":"0x3a0d244","u":24,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":322,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2171,2166,0],"hp":30,"dead":false,"u":24}
 {"k":"mark","before":322,"label":"end_turn","n":8}
 {"k":"footer","draws":322,"top":188,"bypass_steps":0,"unrecorded":0}

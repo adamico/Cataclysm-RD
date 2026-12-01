@@ -34,6 +34,8 @@ const ANSWERED_WITH_THE_DICE: [&str; 19] = [
 ];
 const SPECIALS_ANSWERED_WITH_THE_DICE: [&str; 3] = ["mattack::", "mdeath::", "mdefense::"];
 const ADD_EFFECT: &str = "Creature::add_effect";
+const DROPPED_BY: &str = "by";
+const DYING: &str = "monster::die";
 
 /// Whether Monsters' Ports answer BN's recorded `call` through
 /// [`Dice::foreign`]: the calls of the Port methods that take the dice
@@ -45,8 +47,13 @@ const ADD_EFFECT: &str = "Creature::add_effect";
 /// (reads such as the scent on a tile or how hard a tile is to bash, a door
 /// opened, the scripting hooks, the attitude between factions) are answered
 /// without the dice, and a replay steps over them. So is an effect put on
-/// a monster: that is Monsters' own rule, and BN draws nothing for it.
+/// a monster: that is Monsters' own rule, and BN draws nothing for it; and
+/// so is a dying monster's item dropped on its tile (`map::add_item_or_charges`
+/// from `monster::die`), which Items answers without the dice.
 pub fn answered_with_the_dice(call: &RecordedCall) -> bool {
+    if call.inputs.get(DROPPED_BY).and_then(Value::as_str) == Some(DYING) {
+        return false;
+    }
     if call.function == ADD_EFFECT {
         return call
             .inputs
