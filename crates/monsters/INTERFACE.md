@@ -172,6 +172,7 @@ pub trait Items {
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice);
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId);
     fn lay_eggs(
         &mut self,
         tile: Tile,

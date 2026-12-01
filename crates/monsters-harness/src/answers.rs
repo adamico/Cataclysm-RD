@@ -1043,6 +1043,10 @@ impl Items for CaseItems {
         }
     }
 
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+        self.calls.drop_item(tile, item_type);
+    }
+
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice) {
         self.calls.spawn_item(tile, item_type, dice);
         self.left_by_rust.push((tile, item_type.0.clone()));

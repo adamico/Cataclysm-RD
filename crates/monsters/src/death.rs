@@ -113,7 +113,7 @@ pub(crate) fn die(
             for item in items {
                 neighbours
                     .items
-                    .spawn_item(tile, &ItemTypeId((*item).to_owned()), dice);
+                    .drop_item(tile, &ItemTypeId((*item).to_owned()));
             }
         }
     }

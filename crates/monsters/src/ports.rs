@@ -304,6 +304,10 @@ pub trait Items {
     /// monster breaks free of. Making the item is an Items rule that may
     /// draw (whether a variable-sized item fits), so the call takes the dice.
     fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice);
+    /// Drops one item of `item_type` on `tile` that is already made, such
+    /// as the bear trap a monster dies held in: the monster carried it,
+    /// so nothing is rolled and the call takes no dice.
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId);
     /// Lays a stack of `count` eggs of `egg` on `tile`, a monster's
     /// clutch, dated `laid_on`, the turn they were due, and marked to hatch
     /// friendly when `friendly`, for a pet's. Making the stack and placing
