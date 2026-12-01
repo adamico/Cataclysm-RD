@@ -6,6 +6,7 @@ use crate::monster::Monster;
 use crate::observables::Death;
 use crate::ports::{Armour, Neighbours, TrapFacts, TrapOutcome};
 use crate::position::Tile;
+use crate::quirks;
 use crate::scene::Scene;
 
 const FLIES: &str = "FLIES";
@@ -16,8 +17,13 @@ fn avoids_trap(monster: &Monster, trap: TrapFacts, dice: &mut dyn Dice) -> bool 
     if monster.has_flag(DIGS) || monster.has_flag(FLIES) {
         return true;
     }
-    let dodge = dice.dice(AVOIDANCE_DICE, monster.facts.dodge + 1);
-    dodge >= dice.dice(AVOIDANCE_DICE, trap.avoidance)
+    let (dodge, avoidance) = quirks::trap_avoidance_operand_order(
+        dice,
+        AVOIDANCE_DICE,
+        monster.facts.dodge + 1,
+        trap.avoidance,
+    );
+    dodge >= avoidance
 }
 
 #[expect(
