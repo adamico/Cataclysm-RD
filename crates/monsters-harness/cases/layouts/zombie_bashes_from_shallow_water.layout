@@ -1,0 +1,24 @@
+# By day a zombie standing in shallow water sees the player through a
+# window in a wall: it bashes the window with its whole strength, since
+# shallow water is no deep water. Far from the player.
+clock 43200
+ter all t_dirt
+ter 8 -3 t_wall
+ter 8 -2 t_wall
+ter 8 -1 t_wall
+ter 8 0 t_window
+ter 8 1 t_wall
+ter 8 2 t_wall
+ter 8 3 t_wall
+ter 9 -2 t_water_sh
+ter 9 -1 t_water_sh
+ter 9 0 t_water_sh
+ter 9 1 t_water_sh
+ter 9 2 t_water_sh
+ter 10 -2 t_water_sh
+ter 10 -1 t_water_sh
+ter 10 0 t_water_sh
+ter 10 1 t_water_sh
+ter 10 2 t_water_sh
+monster 9 0 mon_zombie
+turns 8

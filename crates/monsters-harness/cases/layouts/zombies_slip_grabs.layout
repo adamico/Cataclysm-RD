@@ -1,0 +1,14 @@
+# By day, grabbed zombies walk toward the player: one held hard
+# (intensity 12) between two grabbers, left and right, and one between two
+# grabbers, above and below, break free on dice(6, 3) against the grab and
+# one_in(4), and only the first grabber found lets go. Far from each other
+# and from the player.
+clock 43200
+ter all t_dirt
+monster 25 0 mon_zombie effect=grabbed:50:12
+monster 24 0 mon_zombie effect=grabbing:50
+monster 26 0 mon_zombie effect=grabbing:50
+monster 25 30 mon_zombie effect=grabbed:50:12
+monster 25 29 mon_zombie effect=grabbing:50
+monster 25 31 mon_zombie effect=grabbing:50
+turns 10

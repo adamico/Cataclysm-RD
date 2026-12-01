@@ -1,13 +1,17 @@
 //! Combat stub: an **Adapter** for Monsters' Combat **Port**, where **Harm**
 //! crosses between Monsters and Combat.
 //!
-//! [`StubCombat`] **records every attack, every hit and every Harm, doing
+//! [`StubCombat`] **records every attack, every hit, every Harm and every
+//! effect taken off a character, doing
 //! nothing else**, and makes no draws. Every hit roll is 0, so every melee
-//! attack misses, Harm takes no hit points off, and a gun fires no shot.
+//! attack misses, a gun fires no shot, and Harm landing on a monster does
+//! what [`StubCombat::harm_landing`] says: by default, nothing.
 
 use dice::Dice;
-use monsters::ports::{Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome};
-use monsters::{CharacterId, Creature, Tile};
+use monsters::ports::{
+    Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome, MonsterHarmOutcome,
+};
+use monsters::{CharacterId, Creature, EffectId, Tile};
 
 const MISSED: i32 = -1;
 
@@ -73,13 +77,23 @@ pub enum CombatCall {
         /// The Harm.
         harm: Harm,
     },
+    /// An effect taken off a character.
+    RemoveEffect {
+        /// The character.
+        target: CharacterId,
+        /// The effect.
+        effect: EffectId,
+    },
 }
 
-/// Combat, faked: attacks miss, Harm takes nothing off, every call is recorded.
+/// Combat, faked: attacks miss, Harm on a monster does what it is told, every
+/// call is recorded.
 #[derive(Clone, Debug, Default)]
 pub struct StubCombat {
     /// Every call, in order.
     pub calls: Vec<CombatCall>,
+    /// What every Harm landing on a monster does to it: by default, nothing.
+    pub harm_landing: MonsterHarmOutcome,
 }
 
 impl Combat for StubCombat {
@@ -139,6 +153,13 @@ impl Combat for StubCombat {
         0
     }
 
+    fn remove_effect(&mut self, target: CharacterId, effect: &EffectId, _dice: &mut dyn Dice) {
+        self.calls.push(CombatCall::RemoveEffect {
+            target,
+            effect: effect.clone(),
+        });
+    }
+
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, _dice: &mut dyn Dice) {
         self.calls.push(CombatCall::HitLanded { attacker, target });
     }
@@ -162,12 +183,12 @@ impl Combat for StubCombat {
         armour: &Armour,
         harm: &Harm,
         _dice: &mut dyn Dice,
-    ) -> i32 {
+    ) -> MonsterHarmOutcome {
         self.calls.push(CombatCall::HarmReceived {
             victim,
             armour: armour.clone(),
             harm: harm.clone(),
         });
-        0
+        self.harm_landing.clone()
     }
 }

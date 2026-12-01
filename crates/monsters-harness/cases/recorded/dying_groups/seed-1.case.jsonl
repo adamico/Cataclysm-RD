@@ -1,5 +1,7 @@
-{"k":"header","format":"bn-monsters/8","baseline":"e7b4976","case":"dying_groups","seed":1,"turns":4,"layout":"dying_groups.layout","start_turn":5615850}
-{"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"]}
+{"k":"header","format":"bn-monsters/9","baseline":"e7b4976","case":"dying_groups","seed":1,"turns":4,"layout":"dying_groups.layout","start_turn":5615850}
+{"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"],"lava":false,"open_pit":false}
+{"k":"mark","before":0,"label":"ter_def","id":"t_pit","movecost":10,"flags":["PIT_DEEP","TRANSPARENT"],"trap":"tr_pit","benign":false,"avoidance":8,"lava":false,"open_pit":true}
+{"k":"mark","before":0,"label":"ter_def","id":"t_pit_shallow","movecost":8,"flags":["PIT_SHALLOW","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"],"lava":false,"open_pit":false}
 {"k":"mark","before":0,"label":"furn_def","id":"f_null","movecost":0,"flags":["TRANSPARENT"]}
 {"k":"mark","before":0,"label":"area","origin":[2166,2166,0],"default_ter":"t_dirt","bubble":[[2100,2100,0],[2231,2231,0]]}
 {"k":"mark","before":0,"label":"city","overmap":[0,0],"omt":[151,152],"size":1}
@@ -16,39 +18,39 @@
 {"k":"mark","before":0,"label":"character","turn":5615850,"player":true,"at":[2166,2166,0]}
 {"k":"mark","before":0,"label":"move_hordes","turn":5615850}
 {"k":"unit","before":0,"u":0,"turn":5615850,"horde":"move","overmap":[0,0],"submap":[171,171,0],"index":0}
-{"k":"draw","i":0,"d":0,"fn":"rng","args":[-10,10],"r":-10,"pc":"0x4457d2c","u":0,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
-{"k":"draw","i":1,"d":0,"fn":"rng","args":[-10,10],"r":-8,"pc":"0x4457d40","u":0,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
+{"k":"draw","i":0,"d":0,"fn":"rng","args":[-10,10],"r":-10,"pc":"0x4457d6c","u":0,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
+{"k":"draw","i":1,"d":0,"fn":"rng","args":[-10,10],"r":-8,"pc":"0x4457d80","u":0,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
 {"k":"mark","before":2,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[171,171,0],"r":"lake_surface","u":0}
-{"k":"draw","i":2,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":0,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":3,"d":0,"fn":"rng","args":[0,100],"r":76,"pc":"0x44584f9","u":0,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":2,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":0,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":3,"d":0,"fn":"rng","args":[0,100],"r":76,"pc":"0x4458539","u":0,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"unit","before":4,"u":1,"turn":5615850,"horde":"move","overmap":[0,0],"submap":[181,180,0],"index":1}
-{"k":"draw","i":4,"d":0,"fn":"rng","args":[-10,10],"r":-1,"pc":"0x4457d2c","u":1,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
-{"k":"draw","i":5,"d":0,"fn":"rng","args":[-10,10],"r":1,"pc":"0x4457d40","u":1,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
+{"k":"draw","i":4,"d":0,"fn":"rng","args":[-10,10],"r":-1,"pc":"0x4457d6c","u":1,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
+{"k":"draw","i":5,"d":0,"fn":"rng","args":[-10,10],"r":1,"pc":"0x4457d80","u":1,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
 {"k":"mark","before":6,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[181,180,0],"r":"lake_surface","u":1}
-{"k":"draw","i":6,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":1,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":7,"d":0,"fn":"rng","args":[0,100],"r":22,"pc":"0x44584f9","u":1,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":8,"d":0,"fn":"rng","args":[0,200],"r":9,"pc":"0x4458510","u":1,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":6,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":1,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":7,"d":0,"fn":"rng","args":[0,100],"r":22,"pc":"0x4458539","u":1,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":8,"d":0,"fn":"rng","args":[0,200],"r":9,"pc":"0x4458550","u":1,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"unit","before":9,"u":2,"turn":5615850,"horde":"move","overmap":[0,0],"submap":[189,180,0],"index":0}
-{"k":"draw","i":9,"d":0,"fn":"rng","args":[-10,10],"r":4,"pc":"0x4457d2c","u":2,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
-{"k":"draw","i":10,"d":0,"fn":"rng","args":[-10,10],"r":4,"pc":"0x4457d40","u":2,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
+{"k":"draw","i":9,"d":0,"fn":"rng","args":[-10,10],"r":4,"pc":"0x4457d6c","u":2,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
+{"k":"draw","i":10,"d":0,"fn":"rng","args":[-10,10],"r":4,"pc":"0x4457d80","u":2,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
 {"k":"mark","before":11,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[189,180,0],"r":"lake_surface","u":2}
-{"k":"draw","i":11,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":2,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":12,"d":0,"fn":"rng","args":[0,100],"r":94,"pc":"0x44584f9","u":2,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":11,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":2,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":12,"d":0,"fn":"rng","args":[0,100],"r":94,"pc":"0x4458539","u":2,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"unit","before":13,"u":3,"turn":5615850,"horde":"move","overmap":[0,0],"submap":[189,189,0],"index":0}
-{"k":"draw","i":13,"d":0,"fn":"rng","args":[-10,10],"r":-2,"pc":"0x4457d2c","u":3,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
-{"k":"draw","i":14,"d":0,"fn":"rng","args":[-10,10],"r":0,"pc":"0x4457d40","u":3,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
+{"k":"draw","i":13,"d":0,"fn":"rng","args":[-10,10],"r":-2,"pc":"0x4457d6c","u":3,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
+{"k":"draw","i":14,"d":0,"fn":"rng","args":[-10,10],"r":0,"pc":"0x4457d80","u":3,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
 {"k":"mark","before":15,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[189,189,0],"r":"lake_surface","u":3}
-{"k":"draw","i":15,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":3,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":16,"d":0,"fn":"rng","args":[0,100],"r":83,"pc":"0x44584f9","u":3,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":15,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":3,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":16,"d":0,"fn":"rng","args":[0,100],"r":83,"pc":"0x4458539","u":3,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"mark","before":17,"label":"spawn_monsters","turn":5615850}
 {"k":"unit","before":17,"u":4,"turn":5615850,"spawn":"submap","submap":[181,180,0]}
 {"k":"mark","before":17,"label":"submap","at":[181,180,0],"uniform":false,"indoors":[],"u":4}
 {"k":"mark","before":17,"label":"spawn_sight","at":[181,180,0],"range":54,"seen":[[2172,2160,0],[2173,2160,0],[2174,2160,0],[2175,2160,0],[2176,2160,0],[2177,2160,0],[2178,2160,0],[2179,2160,0],[2180,2160,0],[2181,2160,0],[2182,2160,0],[2183,2160,0],[2172,2161,0],[2173,2161,0],[2174,2161,0],[2175,2161,0],[2176,2161,0],[2177,2161,0],[2178,2161,0],[2179,2161,0],[2180,2161,0],[2181,2161,0],[2182,2161,0],[2183,2161,0],[2172,2162,0],[2173,2162,0],[2174,2162,0],[2175,2162,0],[2176,2162,0],[2177,2162,0],[2178,2162,0],[2179,2162,0],[2180,2162,0],[2181,2162,0],[2182,2162,0],[2183,2162,0],[2172,2163,0],[2173,2163,0],[2174,2163,0],[2175,2163,0],[2176,2163,0],[2177,2163,0],[2178,2163,0],[2179,2163,0],[2180,2163,0],[2181,2163,0],[2182,2163,0],[2183,2163,0],[2172,2164,0],[2173,2164,0],[2174,2164,0],[2175,2164,0],[2176,2164,0],[2177,2164,0],[2178,2164,0],[2179,2164,0],[2180,2164,0],[2181,2164,0],[2182,2164,0],[2183,2164,0],[2172,2165,0],[2173,2165,0],[2174,2165,0],[2175,2165,0],[2176,2165,0],[2177,2165,0],[2178,2165,0],[2179,2165,0],[2180,2165,0],[2181,2165,0],[2182,2165,0],[2183,2165,0],[2172,2166,0],[2173,2166,0],[2174,2166,0],[2175,2166,0],[2176,2166,0],[2177,2166,0],[2178,2166,0],[2179,2166,0],[2180,2166,0],[2181,2166,0],[2182,2166,0],[2183,2166,0],[2172,2167,0],[2173,2167,0],[2174,2167,0],[2175,2167,0],[2176,2167,0],[2177,2167,0],[2178,2167,0],[2179,2167,0],[2180,2167,0],[2181,2167,0],[2182,2167,0],[2183,2167,0],[2172,2168,0],[2173,2168,0],[2174,2168,0],[2175,2168,0],[2176,2168,0],[2177,2168,0],[2178,2168,0],[2179,2168,0],[2180,2168,0],[2181,2168,0],[2182,2168,0],[2183,2168,0],[2172,2169,0],[2173,2169,0],[2174,2169,0],[2175,2169,0],[2176,2169,0],[2177,2169,0],[2178,2169,0],[2179,2169,0],[2180,2169,0],[2181,2169,0],[2182,2169,0],[2183,2169,0],[2172,2170,0],[2173,2170,0],[2174,2170,0],[2175,2170,0],[2176,2170,0],[2177,2170,0],[2178,2170,0],[2179,2170,0],[2180,2170,0],[2181,2170,0],[2182,2170,0],[2183,2170,0],[2172,2171,0],[2173,2171,0],[2174,2171,0],[2175,2171,0],[2176,2171,0],[2177,2171,0],[2178,2171,0],[2179,2171,0],[2180,2171,0],[2181,2171,0],[2182,2171,0],[2183,2171,0]],"u":4}
-{"k":"mark","before":17,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":10,"pc":"0x3616fb4","u":4,"src":"src/character.cpp:905 (Character::sight_range)"}
+{"k":"mark","before":17,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":10,"pc":"0x3616ff4","u":4,"src":"src/character.cpp:905 (Character::sight_range)"}
 {"k":"unit","before":17,"u":5,"turn":5615850,"spawn":"submap","submap":[180,181,0]}
 {"k":"mark","before":17,"label":"submap","at":[180,181,0],"uniform":false,"indoors":[],"u":5}
 {"k":"mark","before":17,"label":"spawn_sight","at":[180,181,0],"range":54,"seen":[[2160,2172,0],[2161,2172,0],[2162,2172,0],[2163,2172,0],[2164,2172,0],[2165,2172,0],[2166,2172,0],[2167,2172,0],[2168,2172,0],[2169,2172,0],[2170,2172,0],[2171,2172,0],[2160,2173,0],[2161,2173,0],[2162,2173,0],[2163,2173,0],[2164,2173,0],[2165,2173,0],[2166,2173,0],[2167,2173,0],[2168,2173,0],[2169,2173,0],[2170,2173,0],[2171,2173,0],[2160,2174,0],[2161,2174,0],[2162,2174,0],[2163,2174,0],[2164,2174,0],[2165,2174,0],[2166,2174,0],[2167,2174,0],[2168,2174,0],[2169,2174,0],[2170,2174,0],[2171,2174,0],[2160,2175,0],[2161,2175,0],[2162,2175,0],[2163,2175,0],[2164,2175,0],[2165,2175,0],[2166,2175,0],[2167,2175,0],[2168,2175,0],[2169,2175,0],[2170,2175,0],[2171,2175,0],[2160,2176,0],[2161,2176,0],[2162,2176,0],[2163,2176,0],[2164,2176,0],[2165,2176,0],[2166,2176,0],[2167,2176,0],[2168,2176,0],[2169,2176,0],[2170,2176,0],[2171,2176,0],[2160,2177,0],[2161,2177,0],[2162,2177,0],[2163,2177,0],[2164,2177,0],[2165,2177,0],[2166,2177,0],[2167,2177,0],[2168,2177,0],[2169,2177,0],[2170,2177,0],[2171,2177,0],[2160,2178,0],[2161,2178,0],[2162,2178,0],[2163,2178,0],[2164,2178,0],[2165,2178,0],[2166,2178,0],[2167,2178,0],[2168,2178,0],[2169,2178,0],[2170,2178,0],[2171,2178,0],[2160,2179,0],[2161,2179,0],[2162,2179,0],[2163,2179,0],[2164,2179,0],[2165,2179,0],[2166,2179,0],[2167,2179,0],[2168,2179,0],[2169,2179,0],[2170,2179,0],[2171,2179,0],[2160,2180,0],[2161,2180,0],[2162,2180,0],[2163,2180,0],[2164,2180,0],[2165,2180,0],[2166,2180,0],[2167,2180,0],[2168,2180,0],[2169,2180,0],[2170,2180,0],[2171,2180,0],[2160,2181,0],[2161,2181,0],[2162,2181,0],[2163,2181,0],[2164,2181,0],[2165,2181,0],[2166,2181,0],[2167,2181,0],[2168,2181,0],[2169,2181,0],[2170,2181,0],[2171,2181,0],[2160,2182,0],[2161,2182,0],[2162,2182,0],[2163,2182,0],[2164,2182,0],[2165,2182,0],[2166,2182,0],[2167,2182,0],[2168,2182,0],[2169,2182,0],[2170,2182,0],[2171,2182,0],[2160,2183,0],[2161,2183,0],[2162,2183,0],[2163,2183,0],[2164,2183,0],[2165,2183,0],[2166,2183,0],[2167,2183,0],[2168,2183,0],[2169,2183,0],[2170,2183,0],[2171,2183,0]],"u":5}
-{"k":"mark","before":17,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":10,"pc":"0x3616fb4","u":5,"src":"src/character.cpp:905 (Character::sight_range)"}
+{"k":"mark","before":17,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":10,"pc":"0x3616ff4","u":5,"src":"src/character.cpp:905 (Character::sight_range)"}
 {"k":"unit","before":17,"u":6,"turn":5615850,"outside":"player_hears","visit":0}
 {"k":"mark","before":17,"label":"monmove","turn":5615850}
 {"k":"mark","before":17,"label":"end_turn","n":1}
@@ -63,26 +65,26 @@
 {"k":"mark","before":17,"label":"move_hordes","turn":5616000}
 {"k":"unit","before":17,"u":8,"turn":5616000,"horde":"move","overmap":[0,0],"submap":[171,171,0],"index":0}
 {"k":"mark","before":17,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[171,171,0],"r":"lake_surface","u":8}
-{"k":"draw","i":17,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":8,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":18,"d":0,"fn":"rng","args":[0,100],"r":3,"pc":"0x44584f9","u":8,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":19,"d":0,"fn":"rng","args":[0,200],"r":10,"pc":"0x4458510","u":8,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":17,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":8,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":18,"d":0,"fn":"rng","args":[0,100],"r":3,"pc":"0x4458539","u":8,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":19,"d":0,"fn":"rng","args":[0,200],"r":10,"pc":"0x4458550","u":8,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"unit","before":20,"u":9,"turn":5616000,"horde":"move","overmap":[0,0],"submap":[180,181,0],"index":0}
-{"k":"draw","i":20,"d":0,"fn":"rng","args":[-10,10],"r":1,"pc":"0x4457d2c","u":9,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
-{"k":"draw","i":21,"d":0,"fn":"rng","args":[-10,10],"r":4,"pc":"0x4457d40","u":9,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
+{"k":"draw","i":20,"d":0,"fn":"rng","args":[-10,10],"r":1,"pc":"0x4457d6c","u":9,"src":"src/overmap.cpp:3819 (mongroup::wander)"}
+{"k":"draw","i":21,"d":0,"fn":"rng","args":[-10,10],"r":4,"pc":"0x4457d80","u":9,"src":"src/overmap.cpp:3820 (mongroup::wander)"}
 {"k":"mark","before":22,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[180,181,0],"r":"lake_surface","u":9}
-{"k":"draw","i":22,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":9,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":23,"d":0,"fn":"rng","args":[0,100],"r":0,"pc":"0x44584f9","u":9,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":24,"d":0,"fn":"rng","args":[0,200],"r":77,"pc":"0x4458510","u":9,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":22,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":9,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":23,"d":0,"fn":"rng","args":[0,100],"r":0,"pc":"0x4458539","u":9,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":24,"d":0,"fn":"rng","args":[0,200],"r":77,"pc":"0x4458550","u":9,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"unit","before":25,"u":10,"turn":5616000,"horde":"move","overmap":[0,0],"submap":[189,180,0],"index":0}
 {"k":"mark","before":25,"label":"call","port":"WorldGeneration","fn":"overmap::ter","at":[189,180,0],"r":"lake_surface","u":10}
-{"k":"draw","i":25,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x44584e0","u":10,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":26,"d":0,"fn":"rng","args":[0,100],"r":6,"pc":"0x44584f9","u":10,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
-{"k":"draw","i":27,"d":0,"fn":"rng","args":[0,200],"r":83,"pc":"0x4458510","u":10,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":25,"d":0,"fn":"one_in","args":[1],"r":true,"pc":"0x4458520","u":10,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":26,"d":0,"fn":"rng","args":[0,100],"r":6,"pc":"0x4458539","u":10,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
+{"k":"draw","i":27,"d":0,"fn":"rng","args":[0,200],"r":83,"pc":"0x4458550","u":10,"src":"src/overmap.cpp:3907 (overmap::move_hordes)"}
 {"k":"mark","before":28,"label":"spawn_monsters","turn":5616000}
 {"k":"unit","before":28,"u":11,"turn":5616000,"spawn":"submap","submap":[180,181,0]}
 {"k":"mark","before":28,"label":"submap","at":[180,181,0],"uniform":false,"indoors":[],"u":11}
 {"k":"mark","before":28,"label":"spawn_sight","at":[180,181,0],"range":54,"seen":[[2160,2172,0],[2161,2172,0],[2162,2172,0],[2163,2172,0],[2164,2172,0],[2165,2172,0],[2166,2172,0],[2167,2172,0],[2168,2172,0],[2169,2172,0],[2170,2172,0],[2171,2172,0],[2160,2173,0],[2161,2173,0],[2162,2173,0],[2163,2173,0],[2164,2173,0],[2165,2173,0],[2166,2173,0],[2167,2173,0],[2168,2173,0],[2169,2173,0],[2170,2173,0],[2171,2173,0],[2160,2174,0],[2161,2174,0],[2162,2174,0],[2163,2174,0],[2164,2174,0],[2165,2174,0],[2166,2174,0],[2167,2174,0],[2168,2174,0],[2169,2174,0],[2170,2174,0],[2171,2174,0],[2160,2175,0],[2161,2175,0],[2162,2175,0],[2163,2175,0],[2164,2175,0],[2165,2175,0],[2166,2175,0],[2167,2175,0],[2168,2175,0],[2169,2175,0],[2170,2175,0],[2171,2175,0],[2160,2176,0],[2161,2176,0],[2162,2176,0],[2163,2176,0],[2164,2176,0],[2165,2176,0],[2166,2176,0],[2167,2176,0],[2168,2176,0],[2169,2176,0],[2170,2176,0],[2171,2176,0],[2160,2177,0],[2161,2177,0],[2162,2177,0],[2163,2177,0],[2164,2177,0],[2165,2177,0],[2166,2177,0],[2167,2177,0],[2168,2177,0],[2169,2177,0],[2170,2177,0],[2171,2177,0],[2160,2178,0],[2161,2178,0],[2162,2178,0],[2163,2178,0],[2164,2178,0],[2165,2178,0],[2166,2178,0],[2167,2178,0],[2168,2178,0],[2169,2178,0],[2170,2178,0],[2171,2178,0],[2160,2179,0],[2161,2179,0],[2162,2179,0],[2163,2179,0],[2164,2179,0],[2165,2179,0],[2166,2179,0],[2167,2179,0],[2168,2179,0],[2169,2179,0],[2170,2179,0],[2171,2179,0],[2160,2180,0],[2161,2180,0],[2162,2180,0],[2163,2180,0],[2164,2180,0],[2165,2180,0],[2166,2180,0],[2167,2180,0],[2168,2180,0],[2169,2180,0],[2170,2180,0],[2171,2180,0],[2160,2181,0],[2161,2181,0],[2162,2181,0],[2163,2181,0],[2164,2181,0],[2165,2181,0],[2166,2181,0],[2167,2181,0],[2168,2181,0],[2169,2181,0],[2170,2181,0],[2171,2181,0],[2160,2182,0],[2161,2182,0],[2162,2182,0],[2163,2182,0],[2164,2182,0],[2165,2182,0],[2166,2182,0],[2167,2182,0],[2168,2182,0],[2169,2182,0],[2170,2182,0],[2171,2182,0],[2160,2183,0],[2161,2183,0],[2162,2183,0],[2163,2183,0],[2164,2183,0],[2165,2183,0],[2166,2183,0],[2167,2183,0],[2168,2183,0],[2169,2183,0],[2170,2183,0],[2171,2183,0]],"u":11}
-{"k":"mark","before":28,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":10,"pc":"0x3616fb4","u":11,"src":"src/character.cpp:905 (Character::sight_range)"}
+{"k":"mark","before":28,"label":"call","port":"Light","fn":"map::ambient_light_at","at":[2166,2166,0],"r":10,"pc":"0x3616ff4","u":11,"src":"src/character.cpp:905 (Character::sight_range)"}
 {"k":"unit","before":28,"u":12,"turn":5616000,"outside":"player_hears","visit":0}
 {"k":"mark","before":28,"label":"monmove","turn":5616000}
 {"k":"mark","before":28,"label":"end_turn","n":3}

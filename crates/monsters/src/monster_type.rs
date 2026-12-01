@@ -26,6 +26,9 @@ const DEFAULT_VISION_DAY: i32 = 40;
 const DEFAULT_VISION_NIGHT: i32 = 1;
 const LEAST_HIT_POINTS: i32 = 1;
 const DEFAULT_ATTACK_COST: i32 = 100;
+const UNSET_ARMOUR: i32 = -1;
+const STAB_ARMOUR_SHARE_OF_CUT: f64 = 0.8;
+const ACID_ARMOUR_SHARE_OF_CUT: f64 = 0.5;
 const NO_DEFENCE: &str = "NONE";
 const CUT_DAMAGE: &str = "cut";
 const BASHES: &str = "BASHES";
@@ -71,6 +74,7 @@ pub struct MonsterType {
     pub(crate) flags: BTreeSet<String>,
     pub(crate) size: Size,
     pub(crate) species: Vec<SpeciesFacts>,
+    pub(crate) body_type: String,
     pub(crate) special_attacks: Vec<SpecialAttack>,
     pub(crate) factions: Arc<MonsterFactions>,
     pub(crate) aggro_character: bool,
@@ -83,6 +87,8 @@ pub struct MonsterType {
     pub(crate) materials: Vec<String>,
     pub(crate) liquid: bool,
     pub(crate) fire_armour: i32,
+    pub(crate) armour: InnateArmour,
+    pub(crate) dodge: i32,
     pub(crate) regenerates: i32,
     pub(crate) regenerates_in_dark: bool,
     pub(crate) regeneration_modifiers: Vec<(EffectId, RegenerationModifier)>,
@@ -96,6 +102,15 @@ pub struct MonsterType {
     pub(crate) reproduction: Option<Reproduction>,
     pub(crate) mating_seasons: Vec<String>,
     pub(crate) starting_ammunition: Vec<(ItemTypeId, i32)>,
+}
+
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct InnateArmour {
+    pub(crate) bash: i32,
+    pub(crate) cut: i32,
+    pub(crate) stab: i32,
+    pub(crate) bullet: i32,
+    pub(crate) acid: i32,
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -435,6 +450,12 @@ struct NumbersJson {
     melee_skill: Option<f64>,
     melee_dice: Option<f64>,
     melee_dice_sides: Option<f64>,
+    dodge: Option<f64>,
+    armor_bash: Option<f64>,
+    armor_cut: Option<f64>,
+    armor_stab: Option<f64>,
+    armor_bullet: Option<f64>,
+    armor_acid: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -522,10 +543,17 @@ struct MonsterJson {
     volume: Option<String>,
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
+    bodytype: Option<String>,
     special_attacks: Option<Vec<SpecialAttackJson>>,
     material: Option<OneOrMany>,
     phase: Option<String>,
     armor_fire: Option<f64>,
+    dodge: Option<i32>,
+    armor_bash: Option<i32>,
+    armor_cut: Option<i32>,
+    armor_stab: Option<i32>,
+    armor_bullet: Option<i32>,
+    armor_acid: Option<i32>,
     regenerates: Option<i32>,
     regenerates_in_dark: Option<bool>,
     regeneration_modifiers: Option<Vec<RegenerationModifierJson>>,
@@ -573,10 +601,13 @@ struct Resolved {
     volume_millilitres: i64,
     flags: BTreeSet<String>,
     species: BTreeSet<String>,
+    body_type: String,
     special_attacks: BTreeMap<String, SpecialAttack>,
     materials: Vec<String>,
     liquid: bool,
     fire_armour: f64,
+    dodge: i32,
+    armour: InnateArmour,
     regenerates: i32,
     regenerates_in_dark: bool,
     regeneration_modifiers: BTreeMap<String, RegenerationModifier>,
@@ -617,10 +648,19 @@ impl Default for Resolved {
             volume_millilitres: 0,
             flags: BTreeSet::new(),
             species: BTreeSet::new(),
+            body_type: String::new(),
             special_attacks: BTreeMap::new(),
             materials: Vec::new(),
             liquid: false,
             fire_armour: 0.0,
+            dodge: 0,
+            armour: InnateArmour {
+                bash: UNSET_ARMOUR,
+                cut: UNSET_ARMOUR,
+                stab: UNSET_ARMOUR,
+                bullet: UNSET_ARMOUR,
+                acid: UNSET_ARMOUR,
+            },
             regenerates: 0,
             regenerates_in_dark: false,
             regeneration_modifiers: BTreeMap::new(),
@@ -700,6 +740,9 @@ impl<'json> Catalogue<'json> {
         }
         if let Some(species) = &object.species {
             resolved.species = species.names().into_iter().collect();
+        }
+        if let Some(body_type) = &object.bodytype {
+            resolved.body_type.clone_from(body_type);
         }
         apply_upgrades(object.upgrades.as_ref(), &mut resolved.upgrade);
         if let Some(reproduction) = &object.reproduction {
@@ -963,10 +1006,13 @@ impl<'json> Catalogue<'json> {
             flags,
             size: Size::of_volume(resolved.volume_millilitres),
             species: species_facts,
+            body_type: resolved.body_type.clone(),
             special_attacks: resolved.special_attacks.values().cloned().collect(),
             materials: resolved.materials.clone(),
             liquid: resolved.liquid,
             fire_armour: fire_armour(resolved.fire_armour),
+            armour: innate_armour(resolved.armour),
+            dodge: resolved.dodge,
             regenerates: resolved.regenerates,
             regenerates_in_dark: resolved.regenerates_in_dark,
             regeneration_modifiers: resolved
@@ -1107,9 +1153,67 @@ fn apply_numbers(object: &MonsterJson, resolved: &mut Resolved) {
             relative.melee_dice_sides,
             proportional.melee_dice_sides,
         ),
+        (
+            &mut resolved.dodge,
+            object.dodge,
+            relative.dodge,
+            proportional.dodge,
+        ),
+        (
+            &mut resolved.armour.bash,
+            object.armor_bash,
+            relative.armor_bash,
+            proportional.armor_bash,
+        ),
+        (
+            &mut resolved.armour.cut,
+            object.armor_cut,
+            relative.armor_cut,
+            proportional.armor_cut,
+        ),
+        (
+            &mut resolved.armour.stab,
+            object.armor_stab,
+            relative.armor_stab,
+            proportional.armor_stab,
+        ),
+        (
+            &mut resolved.armour.bullet,
+            object.armor_bullet,
+            relative.armor_bullet,
+            proportional.armor_bullet,
+        ),
+        (
+            &mut resolved.armour.acid,
+            object.armor_acid,
+            relative.armor_acid,
+            proportional.armor_acid,
+        ),
     ];
     for (value, assigned, added, scaled) in numbers {
         *value = assign(*value, assigned, added, scaled);
+    }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "BN keeps a monster type's innate armour as an int"
+)]
+fn innate_armour(given: InnateArmour) -> InnateArmour {
+    let cut = given.cut.max(0);
+    let derived = |armour: i32, share: f64| {
+        if armour < 0 {
+            (f64::from(cut) * share) as i32
+        } else {
+            armour
+        }
+    };
+    InnateArmour {
+        bash: given.bash.max(0),
+        cut,
+        stab: derived(given.stab, STAB_ARMOUR_SHARE_OF_CUT),
+        bullet: given.bullet.max(0),
+        acid: derived(given.acid, ACID_ARMOUR_SHARE_OF_CUT),
     }
 }
 

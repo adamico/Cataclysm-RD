@@ -44,6 +44,8 @@ const PLANT: &str = "PLANT";
 const FIREPROOF: &str = "FIREPROOF";
 const FIERY: &str = "FIREY";
 const ACIDPROOF: &str = "ACIDPROOF";
+const DIES_IN_SUNLIGHT: &str = "SUNDEATH";
+const SUNLIGHT_BURN: i32 = 100;
 const WARM: &str = "WARM";
 const SEES: &str = "SEES";
 const HEARS: &str = "HEARS";
@@ -135,6 +137,21 @@ impl Monster {
         self.process_one_effect(&mut added, None, dice);
     }
 
+    pub(crate) fn keep_effect(&mut self, effect: &Effect) {
+        if IMPAIRING_MOVEMENT.contains(&effect.effect.0.as_str()) {
+            self.effects_this_turn.movement_impaired = true;
+        }
+        self.removed_effects.retain(|on| on.effect != effect.effect);
+        match self
+            .effects
+            .iter_mut()
+            .find(|on| on.effect == effect.effect)
+        {
+            Some(on) => on.clone_from(effect),
+            None => self.effects.push(effect.clone()),
+        }
+    }
+
     pub(crate) fn remove_effect(&mut self, effect: &str) {
         let (removed, kept) = std::mem::take(&mut self.effects)
             .into_iter()
@@ -143,10 +160,8 @@ impl Monster {
         self.removed_effects.extend::<Vec<Effect>>(removed);
     }
 
-    pub(crate) fn impairs_movement(&self) -> bool {
-        IMPAIRING_MOVEMENT
-            .iter()
-            .any(|effect| self.has_effect(effect))
+    pub(crate) const fn movement_impaired(&self) -> bool {
+        self.effects_this_turn.movement_impaired
     }
 
     pub(crate) fn shows(&self, effect: &Effect) -> bool {
@@ -220,6 +235,7 @@ impl Monster {
         }
         let effect = on.effect.0.as_str();
         if IMPAIRING_MOVEMENT.contains(&effect) {
+            self.effects_this_turn.movement_impaired = true;
             return speed;
         }
         if effect == ON_FIRE {
@@ -297,6 +313,7 @@ pub(crate) fn process_effects(
         }
     }
     regenerate(monster, light, dice);
+    burn_in_sunlight(monster, light);
     monster.wear_off_effects(turn);
     monster.removed_effects.clear();
     speed
@@ -372,6 +389,13 @@ fn regenerate(monster: &mut Monster, light: &dyn Light, dice: &mut dyn Dice) {
             .min(monster.facts.hit_points - monster.hit_points)
             .min(DARK_REGENERATION_MOST);
         monster.heal(in_dark);
+    }
+}
+
+fn burn_in_sunlight(monster: &mut Monster, light: &dyn Light) {
+    if monster.has_flag(DIES_IN_SUNLIGHT) && light.in_sunlight(monster.tile) {
+        monster.apply_damage(SUNLIGHT_BURN);
+        monster.hit_points = monster.hit_points.max(0);
     }
 }
 

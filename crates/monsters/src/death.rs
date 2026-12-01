@@ -81,7 +81,7 @@ pub(crate) fn check_dead_state(
     }
 }
 
-fn die(
+pub(crate) fn die(
     monsters: &mut [Monster],
     index: usize,
     neighbours: &mut Neighbours<'_>,
@@ -113,7 +113,7 @@ fn die(
             for item in items {
                 neighbours
                     .items
-                    .spawn_item(tile, &ItemTypeId((*item).to_owned()));
+                    .drop_item(tile, &ItemTypeId((*item).to_owned()));
             }
         }
     }

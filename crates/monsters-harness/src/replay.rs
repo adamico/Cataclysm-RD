@@ -10,22 +10,23 @@ use crate::case::{Case, Draw, Event, RecordedCall};
 const RECENT_DRAWS_KEPT: usize = 4;
 const SPECIES: &str = "species";
 const FACTION_ORDERS: [&str; 2] = ["plan_factions", "live_factions"];
-const NO_TRAP: &str = "tr_null";
 
-const ANSWERED_WITH_THE_DICE: [&str; 17] = [
+const ANSWERED_WITH_THE_DICE: [&str; 19] = [
     "map::creature_in_field",
     "map::emit_field",
     "map::bash",
-    "map::creature_on_trap",
+    "trap::trigger",
     "item::make_corpse",
     "item_group::items_from",
     "map::add_item_or_charges",
+    "map::spawn_item",
     "melee::melee_hit_range",
     "Creature::deal_melee_attack",
     "Creature::deal_melee_hit",
     "Creature::select_body_part",
     "Creature::deal_damage",
     "Character::on_hit",
+    "Creature::remove_effect",
     "item::ammo_sufficient",
     "ranged::fire_gun",
     "Pathfinding::route",
@@ -33,23 +34,24 @@ const ANSWERED_WITH_THE_DICE: [&str; 17] = [
 ];
 const SPECIALS_ANSWERED_WITH_THE_DICE: [&str; 3] = ["mattack::", "mdeath::", "mdefense::"];
 const ADD_EFFECT: &str = "Creature::add_effect";
+const DROPPED_BY: &str = "by";
+const DYING: &str = "monster::die";
 
 /// Whether Monsters' Ports answer BN's recorded `call` through
 /// [`Dice::foreign`]: the calls of the Port methods that take the dice
 /// (the fields acting on a monster and emitting, bashing and springing a
-/// trap, a corpse, item groups and a clutch of eggs, Combat's hit roll,
-/// attacks, hits, body parts, Harm and a character's reaction to a hit, an
-/// effect a hit gives a character, routes, and the hand-written specials).
-/// Calls it doesn't (reads such as the scent on a tile, the scripting hooks,
-/// the attitude between factions) are answered without the dice, and a
-/// replay steps over them. So is a sprung trap on a tile with no trap: BN
-/// calls it on every step and it returns at once, where Monsters springs a
-/// trap only where the Reality bubble has one. So is an effect put on a
-/// monster: that is Monsters' own rule, and BN draws nothing for it.
+/// trap, a corpse, item groups, an item left and a clutch of eggs,
+/// Combat's hit roll, attacks, hits, body parts, Harm and a character's
+/// reaction to a hit, an effect a hit gives a character, a character's grab
+/// taken off, routes, and the hand-written specials). Calls it doesn't
+/// (reads such as the scent on a tile or how hard a tile is to bash, a door
+/// opened, the scripting hooks, the attitude between factions) are answered
+/// without the dice, and a replay steps over them. So is an effect put on
+/// a monster: that is Monsters' own rule, and BN draws nothing for it; and
+/// so is a dying monster's item dropped on its tile (`map::add_item_or_charges`
+/// from `monster::die`), which Items answers without the dice.
 pub fn answered_with_the_dice(call: &RecordedCall) -> bool {
-    if call.function == "map::creature_on_trap"
-        && call.inputs.get("trap").and_then(Value::as_str) == Some(NO_TRAP)
-    {
+    if call.inputs.get(DROPPED_BY).and_then(Value::as_str) == Some(DYING) {
         return false;
     }
     if call.function == ADD_EFFECT {

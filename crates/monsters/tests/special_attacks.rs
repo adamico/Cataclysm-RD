@@ -7,7 +7,7 @@
 use dice::Dice;
 use monsters::ports::{
     Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome, MonsterHarm,
-    Neighbours, Perception, Scent,
+    MonsterHarmOutcome, Neighbours, Perception, Scent,
 };
 use monsters::{CharacterId, Creature, ItemTypeId, Monster, MonsterTypeId, MonsterTypes, Monsters};
 use monsters::{Tile, Turns};
@@ -64,9 +64,9 @@ mod helpers {
     };
     use super::{
         Armour, AttackFacts, AttackOutcome, CharacterId, Combat, Creature, Dice, FireOutcome, Harm,
-        HarmOutcome, MonsterHarm, Neighbours, Perception, Scent, StubCharacters, StubFields,
-        StubItems, StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting,
-        StubSpecials, Tile, Turns,
+        HarmOutcome, MonsterHarm, MonsterHarmOutcome, Neighbours, Perception, Scent,
+        StubCharacters, StubFields, StubItems, StubLight, StubNpcSociety, StubPathfinding,
+        StubRealityBubble, StubScripting, StubSpecials, Tile, Turns,
     };
     use monsters::{EffectId, ItemTypeId};
 
@@ -192,8 +192,8 @@ mod helpers {
             _armour: &Armour,
             _harm: &Harm,
             _dice: &mut dyn Dice,
-        ) -> i32 {
-            0
+        ) -> MonsterHarmOutcome {
+            MonsterHarmOutcome::default()
         }
     }
 

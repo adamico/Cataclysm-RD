@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 use dice::Dice;
 use monsters::ports::{
-    City, HordeTarget, MapFlag, RealityBubble, Scripting, TrapFacts, TrapOutcome, WorldGeneration,
+    City, HordeTarget, MapFlag, RealityBubble, Scripting, TileDangers, TrapFacts, TrapOutcome,
+    WorldGeneration,
 };
 use monsters::{
     Attitude, CharacterId, Creature, Effect, Horde, HordeBehaviourId, Monster, MonsterGroupId,
@@ -23,7 +24,7 @@ mod helpers {
     use super::{
         Attitude, CharacterId, City, Creature, Dice, Effect, HordeBehaviourId, HordeTarget,
         MapFlag, MonsterGroups, MonsterTypeId, MonsterTypes, PathBuf, RealityBubble, Scripting,
-        SubmapPosition, TerrainId, Tile, TrapFacts, TrapOutcome, VecDeque, WALKERS,
+        SubmapPosition, TerrainId, Tile, TileDangers, TrapFacts, TrapOutcome, VecDeque, WALKERS,
         WorldGeneration,
     };
 
@@ -170,6 +171,9 @@ mod helpers {
             _dice: &mut dyn Dice,
         ) -> TrapOutcome {
             TrapOutcome::default()
+        }
+        fn dangers(&self, _tile: Tile) -> TileDangers {
+            TileDangers::default()
         }
     }
 

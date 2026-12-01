@@ -4,7 +4,7 @@ use crate::attitude::{Toward, attitude};
 use crate::content::EffectId;
 use crate::effects::{process_effects, speed_with};
 use crate::monster::{Attitude, Monster};
-use crate::ports::{Characters, Neighbours};
+use crate::ports::{Characters, Neighbours, RealityBubble};
 use crate::position::{Tile, Turns};
 use crate::reproduction::{Nursery, SpawnPoints, TURNS_PER_DAY, try_reproduce};
 
@@ -15,6 +15,9 @@ const STALK_CHANCE: i32 = 5;
 const AGGRO_CHANCE_OUT_OF: f64 = 100.0;
 const FACTION_MEMORY: &str = "FACTION_MEMORY";
 const STALK: &str = "STALK";
+const FIRE: &str = "FIRE";
+const FIRE_RADIUS: i32 = 3;
+const FIRE_PER_INTENSITY: i32 = 5;
 const GRABBING: &str = "grabbing";
 const GRABBED: &str = "grabbed";
 const GRAB_RENEWAL: Turns = 2;
@@ -133,8 +136,39 @@ fn stalking(monster: &mut Monster, dice: &mut dyn Dice) {
     }
 }
 
-pub(crate) fn process_triggers(monster: &mut Monster, dice: &mut dyn Dice) {
+fn fire_nearby(monster: &Monster, reality_bubble: &dyn RealityBubble) -> i32 {
+    let centre = monster.tile;
+    (-FIRE_RADIUS..=FIRE_RADIUS)
+        .flat_map(|offset_y| {
+            (-FIRE_RADIUS..=FIRE_RADIUS).map(move |offset_x| Tile {
+                x: centre.x + offset_x,
+                y: centre.y + offset_y,
+                z: centre.z,
+            })
+        })
+        .filter(|&tile| reality_bubble.is_inside(tile))
+        .map(|tile| FIRE_PER_INTENSITY * reality_bubble.dangers(tile).fire_intensity)
+        .sum()
+}
+
+fn fire(monster: &mut Monster, reality_bubble: &dyn RealityBubble) {
+    let facts = &monster.facts;
+    if facts.has_anger_trigger(FIRE)
+        || facts.has_fear_trigger(FIRE)
+        || facts.has_placate_trigger(FIRE)
+    {
+        let amount = fire_nearby(monster, reality_bubble);
+        monster.process_trigger(FIRE, amount);
+    }
+}
+
+pub(crate) fn process_triggers(
+    monster: &mut Monster,
+    reality_bubble: &dyn RealityBubble,
+    dice: &mut dyn Dice,
+) {
     stalking(monster, dice);
+    fire(monster, reality_bubble);
     let morale_at_rest = monster.facts.morale;
     if monster.morale != morale_at_rest && dice.one_in(MOOD_RESTORE_CHANCE) {
         monster.morale += (morale_at_rest - monster.morale).signum();

@@ -1,0 +1,24 @@
+# A zombie brute (strength 32, past a bear trap's 18) up a one-tile
+# corridor toward the player by day, a bear trap its only step closer: the
+# trap springs on it (its cut armour keeps the bear trap's cut from making
+# it bleed), and on each move it struggles, breaking free on
+# x_in_y(32, 200) and leaving the bear trap on its tile through Items.
+clock 43200
+ter all t_dirt
+ter 21 -1 t_wall
+ter 22 -1 t_wall
+ter 23 -1 t_wall
+ter 24 -1 t_wall
+ter 25 -1 t_wall
+ter 26 -1 t_wall
+ter 27 -1 t_wall
+ter 21 1 t_wall
+ter 22 1 t_wall
+ter 23 1 t_wall
+ter 24 1 t_wall
+ter 25 1 t_wall
+ter 26 1 t_wall
+ter 27 1 t_wall
+trap 24 0 tr_beartrap
+monster 27 0 mon_zombie_brute
+turns 24

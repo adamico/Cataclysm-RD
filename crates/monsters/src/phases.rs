@@ -2,7 +2,6 @@ use dice::Dice;
 use thread_pool::ThreadPool;
 
 use crate::acting::{apply_plan, execute};
-use crate::content::FactionId;
 use crate::death::cleanup;
 use crate::faction::player_faction;
 use crate::melee::Fight;
@@ -50,7 +49,6 @@ fn characters_of(neighbours: &Neighbours<'_>) -> (Option<CharacterFacts>, Vec<Ch
 
 pub(crate) struct TurnOutput<'turn> {
     pub(crate) sounds: &'turn mut Vec<Sound>,
-    pub(crate) makers: &'turn mut Vec<FactionId>,
     pub(crate) deaths: &'turn mut Vec<Death>,
     pub(crate) spawn_points: &'turn mut SpawnPoints,
 }
@@ -192,7 +190,6 @@ fn act_once(
     neighbours: &mut Neighbours<'_>,
     dice: &mut dyn Dice,
 ) {
-    let made_before = output.sounds.len();
     execute(
         monsters,
         index,
@@ -201,14 +198,8 @@ fn act_once(
         neighbours,
         dice,
     );
-    if let Some(monster) = monsters.get(index) {
-        output.makers.resize(made_before, FactionId::default());
-        output
-            .makers
-            .resize(output.sounds.len(), monster.facts.faction.clone());
-    }
     if let Some(monster) = monsters.get_mut(index) {
-        process_triggers(monster, dice);
+        process_triggers(monster, &*neighbours.reality_bubble, dice);
         fields_act_on(monster, neighbours, dice);
     }
 }

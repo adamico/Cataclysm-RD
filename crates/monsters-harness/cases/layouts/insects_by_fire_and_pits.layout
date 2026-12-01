@@ -1,0 +1,31 @@
+# By day a giant cockroach (PATH_AVOID_FIRE only) walks toward the
+# player past a line of fire, which it refuses. An ant (PATH_AVOID_FIRE
+# and PATH_AVOID_FALL), which climbs, and a rabbit (PATH_AVOID_DANGER_1),
+# which is tiny, each ringed by pits, step into them, unafraid.
+clock 43200
+ter all t_dirt
+field 2 -2 fd_fire
+field 2 -1 fd_fire
+field 2 0 fd_fire
+field 2 1 fd_fire
+field 2 2 fd_fire
+ter -7 -1 t_pit
+ter -7 0 t_pit
+ter -7 1 t_pit
+ter -6 -1 t_pit
+ter -6 1 t_pit
+ter -5 -1 t_pit
+ter -5 0 t_pit
+ter -5 1 t_pit
+ter -5 -9 t_pit
+ter -5 -8 t_pit
+ter -5 -7 t_pit
+ter -4 -9 t_pit
+ter -4 -7 t_pit
+ter -3 -9 t_pit
+ter -3 -8 t_pit
+ter -3 -7 t_pit
+monster 4 0 mon_giant_cockroach
+monster -6 0 mon_ant
+monster -4 -8 mon_rabbit
+turns 8

@@ -54,3 +54,7 @@ pub struct HordeBehaviourId(pub String);
 /// A kind of overmap terrain, by its **Content** id, such as `forest`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TerrainId(pub String);
+
+/// A kind of field, such as fire or a gas, by its **Content** id.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FieldTypeId(pub String);

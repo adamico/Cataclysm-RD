@@ -2,15 +2,12 @@ use dice::{Dice, random_entry};
 
 use crate::actors::LeapAttack;
 use crate::distance::{circular_distance, distance};
+use crate::escaping::escapes;
 use crate::melee::{Fight, can_act};
 use crate::monster::Monster;
-use crate::movement::{flies, moves_despite_effects};
+use crate::movement::can_drown;
 use crate::ports::{MapFlag, Neighbours};
 use crate::position::Tile;
-
-const SWIMS: &str = "SWIMS";
-const AQUATIC: &str = "AQUATIC";
-const NO_BREATHE: &str = "NO_BREATHE";
 
 impl Fight<'_, '_> {
     pub(crate) fn leap(
@@ -21,12 +18,14 @@ impl Fight<'_, '_> {
         neighbours: &mut Neighbours<'_>,
         dice: &mut dyn Dice,
     ) -> bool {
-        let Some(me) = monsters.get_mut(index) else {
-            return false;
-        };
-        if !can_act(me) || !moves_despite_effects(me, dice) {
+        if !monsters.get(index).is_some_and(can_act)
+            || !escapes(monsters, index, self.scene, neighbours, dice)
+        {
             return false;
         }
+        let Some(me) = monsters.get(index) else {
+            return false;
+        };
         let from = me.tile;
         let target = me.goal;
         let to_target = circular_distance(from, target);
@@ -126,13 +125,6 @@ fn path_blocked(from: Tile, to: Tile, neighbours: &Neighbours<'_>) -> bool {
         previous = step;
     }
     false
-}
-
-fn can_drown(monster: &Monster) -> bool {
-    !monster.has_flag(SWIMS)
-        && !monster.has_flag(AQUATIC)
-        && !monster.has_flag(NO_BREATHE)
-        && !flies(monster)
 }
 
 fn drowns_in(monster: &Monster, tile: Tile, neighbours: &Neighbours<'_>) -> bool {

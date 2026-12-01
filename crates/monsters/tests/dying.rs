@@ -5,8 +5,8 @@
 use dice::Dice;
 use monsters::ports::Neighbours;
 use monsters::{
-    DeathEffectId, Effect, EffectId, ItemGroupId, Monster, MonsterTypeId, MonsterTypes, Monsters,
-    Tile,
+    DeathEffectId, Effect, EffectId, ItemGroupId, ItemTypeId, Monster, MonsterTypeId, MonsterTypes,
+    Monsters, Tile,
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_combat_stub::StubCombat;
@@ -30,6 +30,7 @@ const CONTENT: &str = r#"[
     { "type": "effect_type", "id": "bleed", "max_intensity": 3, "show_in_info": true },
     { "type": "effect_type", "id": "dazed", "max_duration": "1 m 30 s", "show_in_info": true },
     { "type": "effect_type", "id": "slowed" },
+    { "type": "effect_type", "id": "beartrap", "show_in_info": true },
     { "type": "MONSTER", "id": "zombie", "hp": 80, "speed": 70, "material": [ "flesh" ],
       "flags": [ "WARM" ], "death_drops": "zombie_drops", "death_function": [ "NORMAL" ] },
     { "type": "MONSTER", "id": "golem", "hp": 80, "speed": 70, "material": [ "stone" ] },
@@ -293,6 +294,41 @@ fn a_monster_set_on_fire_at_few_hit_points_burns_to_death_and_dies_at_the_next_c
             .scripting
             .calls
             .contains(&ScriptingCall::MonsterDied { monster: TILE })
+    );
+}
+
+#[test]
+fn a_monster_that_dies_held_in_a_bear_trap_drops_the_trap_it_carried_without_rolling_it() {
+    let types = types();
+    let mut dice = Asked::default();
+    let mut monsters = Monsters::default();
+    monsters.arrive(
+        Monster::of_type_with(
+            types.get(&id("zombie")).unwrap(),
+            TILE,
+            3,
+            &[effect("onfire", 20, 3), effect("beartrap", 100, 1)],
+            &mut dice,
+        ),
+        &mut StubScripting::default(),
+    );
+    let mut stubs = Stubs::default();
+
+    monsters.take_turn(TURN, &mut stubs.neighbours(), &SingleThread, &mut dice);
+
+    assert_eq!(monsters.observables(&stubs.neighbours()).deaths.len(), 1);
+    assert_eq!(
+        stubs.items.calls,
+        vec![
+            ItemsCall::DropDeathDrops {
+                tile: TILE,
+                group: ItemGroupId("zombie_drops".to_owned()),
+            },
+            ItemsCall::DropItem {
+                tile: TILE,
+                item_type: ItemTypeId("beartrap".to_owned()),
+            },
+        ]
     );
 }
 

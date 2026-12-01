@@ -1,0 +1,10 @@
+# By day the player holds a dog next to it in a grab (`grabbing` on the
+# player, `grabbed` on the dog), a zombie coming from afar: the dog, fleeing,
+# asks whether the player holds it, breaks free on dice(5, 3) against the
+# grab and one_in(4), and takes the player's `grabbing` off through Combat.
+clock 43200
+ter all t_dirt
+player_effect grabbing 100
+monster 1 0 mon_dog effect=grabbed:100:3
+monster 12 0 mon_zombie
+turns 6

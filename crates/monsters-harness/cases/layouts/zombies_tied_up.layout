@@ -1,0 +1,19 @@
+# By day, twelve zombie brutes tied up walk toward the player, each
+# struggling against its bonds as it tries to move (`rng(0, 900)` against
+# one and a half times its strength, 32): many tries, so the rolls land
+# near the threshold. Far from each other and from the player.
+clock 43200
+ter all t_dirt
+monster 25 -45 mon_zombie_brute effect=tied:1000
+monster 25 -30 mon_zombie_brute effect=tied:1000
+monster 25 -15 mon_zombie_brute effect=tied:1000
+monster 25 15 mon_zombie_brute effect=tied:1000
+monster 25 30 mon_zombie_brute effect=tied:1000
+monster 25 45 mon_zombie_brute effect=tied:1000
+monster 45 -45 mon_zombie_brute effect=tied:1000
+monster 45 -30 mon_zombie_brute effect=tied:1000
+monster 45 -15 mon_zombie_brute effect=tied:1000
+monster 45 15 mon_zombie_brute effect=tied:1000
+monster 45 30 mon_zombie_brute effect=tied:1000
+monster 45 45 mon_zombie_brute effect=tied:1000
+turns 10

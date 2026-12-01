@@ -37,8 +37,9 @@
 use dice::Dice;
 
 use crate::content::{
-    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, HordeBehaviourId,
-    ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId, TerrainId,
+    DamageTypeId, DeathEffectId, DefenceId, EffectId, EmitId, FactionId, FieldTypeId,
+    HordeBehaviourId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, SpecialAttackId,
+    TerrainId,
 };
 use crate::creature::{CharacterId, Creature};
 use crate::monster::{Attitude, Effect};
@@ -98,14 +99,60 @@ pub struct TrapFacts {
 /// What a trap did to the monster that sprang it, for Monsters to apply.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TrapOutcome {
-    /// The **Harm** it deals the monster, which lands through [`Combat`].
-    pub harm: Harm,
+    /// The **Harm** it deals the monster, one for each foot or leg it hurts,
+    /// in the order the trap deals them: each lands through [`Combat`] in
+    /// turn. Empty when it deals none.
+    pub harms: Vec<Harm>,
     /// The effects it gives the monster.
     pub effects: Vec<Effect>,
-    /// Whether it holds the monster where it is.
-    pub held: bool,
     /// The tile it moves the monster to, if it moves it.
     pub moved_to: Option<Tile>,
+    /// The moves it costs the monster, such as stumbling over a cot or
+    /// stepping on a spiked board: 0 when it costs none.
+    pub moves_lost: i32,
+}
+
+/// A way a field harms what stands in it, which some monsters are immune to.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum FieldDanger {
+    /// A fume, harmless to what does not breathe.
+    Fume,
+    /// Acid.
+    Acid,
+    /// Fire.
+    Fire,
+    /// Electricity.
+    Electricity,
+}
+
+/// A field on a tile that harms some of what stands in it, as BN's field
+/// type describes it. Whether it harms a given monster is Monsters' rule,
+/// from these facts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DangerousField {
+    /// The kind of field.
+    pub field_type: FieldTypeId,
+    /// How it harms, as many ways as its type has.
+    pub dangers: Vec<FieldDanger>,
+    /// The monster types it never harms.
+    pub harmless_to: Vec<MonsterTypeId>,
+}
+
+/// What on a tile may harm a monster that steps there, as the map answers
+/// for it. Whether a monster steps there, or is frightened by it, is
+/// Monsters' rule.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TileDangers {
+    /// Whether its terrain is lava.
+    pub lava: bool,
+    /// Whether its terrain is an open pit, spiked, glass-lined or plain.
+    pub open_pit: bool,
+    /// The intensity of the fire burning on it: 0 when none is.
+    pub fire_intensity: i32,
+    /// Whether electricity is on it.
+    pub electricity: bool,
+    /// The fields on it that harm some of what stands in them.
+    pub dangerous_fields: Vec<DangerousField>,
 }
 
 /// The loaded local world around the player, as BN's map answers for its
@@ -180,6 +227,9 @@ pub trait RealityBubble {
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32) {
         (0, 0)
     }
+    /// What on `tile` may harm a monster that steps there: lava, an open
+    /// pit, fire and its intensity, electricity, and dangerous fields.
+    fn dangers(&self, tile: Tile) -> TileDangers;
     /// Whether a rotated vehicle's frame stands across the diagonal step from
     /// `from` to the next tile `to`, so a creature can't squeeze through
     /// (`map::obstructed_by_vehicle_rotation`). Unless an Adapter says
@@ -273,8 +323,13 @@ pub trait Items {
     /// options set it, so the call takes the dice.
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
     /// Leaves one item of `item_type` on `tile`, such as the bear trap a
-    /// monster breaks free of.
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    /// monster breaks free of. Making the item is an Items rule that may
+    /// draw (whether a variable-sized item fits), so the call takes the dice.
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice);
+    /// Drops one item of `item_type` on `tile` that is already made, such
+    /// as the bear trap a monster dies held in: the monster carried it,
+    /// so nothing is rolled and the call takes no dice.
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId);
     /// Lays a stack of `count` eggs of `egg` on `tile`, a monster's
     /// clutch, dated `laid_on`, the turn they were due, and marked to hatch
     /// friendly when `friendly`, for a pet's. Making the stack and placing
@@ -332,11 +387,8 @@ pub trait Light: Sync {
         false
     }
     /// Whether `tile` is in sunlight: outdoors, by day, under a sky the
-    /// weather lets the sun through. Unless an
-    /// Adapter says otherwise, no tile is.
-    fn in_sunlight(&self, _tile: Tile) -> bool {
-        false
-    }
+    /// weather lets the sun through.
+    fn in_sunlight(&self, tile: Tile) -> bool;
 }
 
 /// **Harm** of one damage type.
@@ -371,6 +423,16 @@ pub struct HarmOutcome {
     pub per_damage_type: Vec<(DamageTypeId, i32)>,
     /// The body part it landed on: none for a target without body parts.
     pub body_part: Option<String>,
+}
+
+/// What **Harm** landing on a monster did to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MonsterHarmOutcome {
+    /// The hit points it took off, after armour.
+    pub hit_points_lost: i32,
+    /// The effects Combat put on the monster as the Harm landed, each as it
+    /// stands on the monster after: Monsters keeps them as they are.
+    pub effects: Vec<Effect>,
 }
 
 /// What Combat needs to fire a monster's gun attack: the gun, the mode it
@@ -506,6 +568,12 @@ pub trait Combat {
         _dice: &mut dyn Dice,
     ) {
     }
+    /// The character `target` loses `effect` on every body part
+    /// (`Creature::remove_effect`), such as the grab a monster breaks free
+    /// of. When to take one off is Monsters' rule; writes to a character's
+    /// effects go through Combat, reads through [`Characters::has_effect`].
+    /// Unless an Adapter says otherwise, it does nothing.
+    fn remove_effect(&mut self, _target: CharacterId, _effect: &EffectId, _dice: &mut dyn Dice) {}
     /// `harm` from a special attack of the monster on `attacker` lands on
     /// `target` (`Creature::deal_damage`): on the body part `body_parts`
     /// names first, which Monsters picked by weight from the attack's parts,
@@ -563,15 +631,17 @@ pub trait Combat {
     ) -> Option<(Creature, Tile)> {
         None
     }
-    /// `harm` lands on the monster on `victim`, through `armour`. The hit
-    /// points it takes off.
+    /// `harm` lands on the monster on `victim`, through `armour`
+    /// (`Creature::deal_damage`): the hit points it takes off, and the
+    /// effects Combat puts on the monster as it lands, such as bleeding from
+    /// a deep cut, already processed as they were put on.
     fn harm_received(
         &mut self,
         victim: Tile,
         armour: &Armour,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> i32;
+    ) -> MonsterHarmOutcome;
 }
 
 /// What NPC society says about characters and the monsters they keep.
@@ -723,8 +793,9 @@ pub trait HandWrittenSpecials {
 /// context: it goes away once the pathfinder is ported.
 pub trait Pathfinding {
     /// The route the monster of `monster_type` walks from `from` to `to`,
-    /// with its type's pathfinding settings: the tiles after `from`, empty
-    /// when there is none. Choosing among equally good tiles draws.
+    /// with its type's pathfinding settings: its tiles in order, `from`
+    /// first and `to` last, as BN's monster keeps it, or empty when there
+    /// is none. Choosing among equally good tiles draws.
     fn route(
         &mut self,
         monster_type: &MonsterTypeId,

@@ -31,6 +31,13 @@ pub enum ItemsCall {
         /// Its type.
         item_type: ItemTypeId,
     },
+    /// An item already made was to be dropped.
+    DropItem {
+        /// Where.
+        tile: Tile,
+        /// Its type.
+        item_type: ItemTypeId,
+    },
     /// A clutch of eggs was to be laid.
     LayEggs {
         /// Where.
@@ -68,8 +75,15 @@ impl Items for StubItems {
         });
     }
 
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, _dice: &mut dyn Dice) {
         self.calls.push(ItemsCall::SpawnItem {
+            tile,
+            item_type: item_type.clone(),
+        });
+    }
+
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+        self.calls.push(ItemsCall::DropItem {
             tile,
             item_type: item_type.clone(),
         });

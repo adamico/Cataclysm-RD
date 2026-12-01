@@ -1,6 +1,25 @@
-# A bear trap on the straight line between a zombie and the player: the
-# zombie may step on it, get caught and try to break free.
+# A bear trap in a one-tile corridor between a zombie and the player, by
+# day: the zombie sees the player and walks up the corridor, its only step
+# closer onto the trap. It may avoid it (its dodge against the trap's
+# avoidance, Monsters' dice); the trap springs on it, puts `beartrap` on it
+# and deals its Harm through Combat, and is gone from the tile. A zombie is
+# too weak ever to break free.
+clock 43200
 ter all t_dirt
+ter 1 -1 t_wall
+ter 2 -1 t_wall
+ter 3 -1 t_wall
+ter 4 -1 t_wall
+ter 5 -1 t_wall
+ter 6 -1 t_wall
+ter 7 -1 t_wall
+ter 1 1 t_wall
+ter 2 1 t_wall
+ter 3 1 t_wall
+ter 4 1 t_wall
+ter 5 1 t_wall
+ter 6 1 t_wall
+ter 7 1 t_wall
 trap 3 0 tr_beartrap
 monster 6 0 mon_zombie
-turns 20
+turns 12

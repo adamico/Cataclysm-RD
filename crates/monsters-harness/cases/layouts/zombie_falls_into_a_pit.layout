@@ -1,0 +1,22 @@
+# A zombie up a one-tile corridor toward the player by day, an open pit
+# its only step closer: it falls in and hurts each leg (two Harms, each
+# through Combat), and is held in the pit.
+clock 43200
+ter all t_dirt
+ter 1 -1 t_wall
+ter 2 -1 t_wall
+ter 3 -1 t_wall
+ter 4 -1 t_wall
+ter 5 -1 t_wall
+ter 6 -1 t_wall
+ter 7 -1 t_wall
+ter 1 1 t_wall
+ter 2 1 t_wall
+ter 3 1 t_wall
+ter 4 1 t_wall
+ter 5 1 t_wall
+ter 6 1 t_wall
+ter 7 1 t_wall
+trap 4 0 tr_pit
+monster 7 0 mon_zombie
+turns 12

@@ -1,0 +1,19 @@
+# By day a zombie master (PATH_AVOID_DANGER_2, NO_BREATHE) walks toward
+# the player past columns of dangers, three tiles across its way: it
+# refuses acid, fire, electricity, lava and a trap it sees, and steps into
+# toxic gas, fungal haze, fungicidal and insecticidal gas, to which it is
+# immune. Each refused tile is a step it doesn't weigh.
+clock 43200
+ter all t_dirt
+field 10 -1 fd_acid
+field 10 0 fd_toxic_gas
+field 10 1 fd_acid
+field 8 -1 fd_fire
+field 8 1 fd_electricity
+trap 6 -1 tr_caltrops
+ter 6 1 t_lava
+field 4 -1 fd_fungal_haze
+field 4 0 fd_fungicidal_gas
+field 4 1 fd_insecticidal_gas
+monster 12 0 mon_zombie_master
+turns 8

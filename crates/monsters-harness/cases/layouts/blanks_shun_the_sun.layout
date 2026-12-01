@@ -1,0 +1,33 @@
+# At night a blank (SUNDEATH) under a roof and one far off in the open;
+# then the clock jumps to day: the one in the open burns for 100 in its
+# lifecycle and dies, the one under the roof hears a shout outside and
+# walks toward it, but won't step into the sun (`game::is_in_sunlight`).
+clock 21600
+clock_jump 21601 25200
+ter all t_dirt
+ter 4 -1 z=1 t_floor
+ter 5 -1 z=1 t_floor
+ter 6 -1 z=1 t_floor
+ter 4 0 z=1 t_floor
+ter 5 0 z=1 t_floor
+ter 6 0 z=1 t_floor
+ter 4 1 z=1 t_floor
+ter 5 1 z=1 t_floor
+ter 6 1 z=1 t_floor
+ter 4 -2 t_wall
+ter 5 -2 t_wall
+ter 6 -2 t_wall
+ter 7 -2 t_wall
+ter 7 -1 t_wall
+ter 7 0 t_wall
+ter 7 1 t_wall
+ter 4 2 t_wall
+ter 5 2 t_wall
+ter 6 2 t_wall
+ter 7 2 t_wall
+monster 5 0 mon_blank
+monster -40 -40 mon_blank
+sound 25200 0 0 90 alert a shout
+sound 25202 0 0 90 alert a shout
+sound 25204 0 0 90 alert a shout
+turns 7

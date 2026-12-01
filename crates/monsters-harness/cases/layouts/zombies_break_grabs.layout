@@ -1,0 +1,10 @@
+# By day, zombies held by a grab walk toward the player: one held by the
+# zombie next to it breaks free on dice(6, 3) against the grab and
+# one_in(4), and its grabber lets go; one with no grabber next to it is let
+# go at once. Far from each other and from the player.
+clock 43200
+ter all t_dirt
+monster 20 0 mon_zombie effect=grabbed:50:3
+monster 21 0 mon_zombie effect=grabbing:50
+monster 20 25 mon_zombie effect=grabbed:50:3
+turns 10

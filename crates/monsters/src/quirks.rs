@@ -45,6 +45,17 @@ pub(crate) fn wander_argument_order(dice: &mut dyn Dice, spread: i32) -> (i32, i
     (east, south)
 }
 
+pub(crate) fn trap_avoidance_operand_order(
+    dice: &mut dyn Dice,
+    number: i32,
+    dodge_sides: i32,
+    avoidance_sides: i32,
+) -> (i32, i32) {
+    let dodge = dice.dice(number, dodge_sides);
+    let avoidance = dice.dice(number, avoidance_sides);
+    (dodge, avoidance)
+}
+
 pub(crate) const fn reroll_reinserts(move_roll_passed: bool) -> bool {
     move_roll_passed
 }

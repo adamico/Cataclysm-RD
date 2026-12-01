@@ -3,8 +3,8 @@
 
 use dice::Dice;
 use monsters::ports::{
-    Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome, Neighbours,
-    Perception, Scent,
+    Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome, MonsterHarmOutcome,
+    Neighbours, Perception, Scent,
 };
 use monsters::{CharacterId, Creature, Monster, MonsterTypeId, MonsterTypes, Monsters};
 use monsters::{Tile, Turns};
@@ -36,9 +36,9 @@ const CONTENT: &str = r#"[
 mod helpers {
     use super::{
         Armour, AttackFacts, AttackOutcome, CharacterId, Combat, Creature, Dice, FireOutcome, Harm,
-        HarmOutcome, Neighbours, Perception, Scent, StubCharacters, StubFields, StubItems,
-        StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting, StubSpecials,
-        Tile, Turns,
+        HarmOutcome, MonsterHarmOutcome, Neighbours, Perception, Scent, StubCharacters, StubFields,
+        StubItems, StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting,
+        StubSpecials, Tile, Turns,
     };
     use super::{CONTENT, MonsterTypeId, MonsterTypes};
     use monsters::EffectId;
@@ -154,8 +154,8 @@ mod helpers {
             _armour: &Armour,
             _harm: &Harm,
             _dice: &mut dyn Dice,
-        ) -> i32 {
-            0
+        ) -> MonsterHarmOutcome {
+            MonsterHarmOutcome::default()
         }
     }
 
@@ -180,7 +180,7 @@ mod helpers {
                 characters: StubCharacters::default(),
                 items: StubItems::default(),
                 perception: SeesAll,
-                light: StubLight,
+                light: StubLight::default(),
                 combat: Lands { dealt },
                 npc_society: StubNpcSociety::default(),
                 fields: StubFields::default(),

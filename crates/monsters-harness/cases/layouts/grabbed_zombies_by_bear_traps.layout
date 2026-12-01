@@ -1,0 +1,34 @@
+# By day grabbed zombies with no grabber next to them, ringed by bear
+# traps, walk toward the player: let go, a zombie steps into a bear trap,
+# which holds it and cuts it, the cut bleeding, in the turn its grab was
+# let go. Far from each other and from the player.
+clock 43200
+ter all t_dirt
+trap 24 -31 tr_beartrap
+trap 24 -30 tr_beartrap
+trap 24 -29 tr_beartrap
+trap 25 -31 tr_beartrap
+trap 25 -29 tr_beartrap
+trap 26 -31 tr_beartrap
+trap 26 -30 tr_beartrap
+trap 26 -29 tr_beartrap
+monster 25 -30 mon_zombie effect=grabbed:50:3
+trap 24 29 tr_beartrap
+trap 24 30 tr_beartrap
+trap 24 31 tr_beartrap
+trap 25 29 tr_beartrap
+trap 25 31 tr_beartrap
+trap 26 29 tr_beartrap
+trap 26 30 tr_beartrap
+trap 26 31 tr_beartrap
+monster 25 30 mon_zombie effect=grabbed:50:3
+trap -26 29 tr_beartrap
+trap -26 30 tr_beartrap
+trap -26 31 tr_beartrap
+trap -25 29 tr_beartrap
+trap -25 31 tr_beartrap
+trap -24 29 tr_beartrap
+trap -24 30 tr_beartrap
+trap -24 31 tr_beartrap
+monster -25 30 mon_zombie effect=grabbed:50:3
+turns 6

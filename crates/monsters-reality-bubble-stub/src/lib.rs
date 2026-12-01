@@ -2,17 +2,21 @@
 //!
 //! [`StubRealityBubble`] answers every query with a fixed answer and makes no
 //! draws, and **records every call that would change the world, doing nothing
-//! else**: no door opens, nothing breaks, and a trap does nothing to the
-//! monster that springs it. The fixed answers:
+//! else**: no door opens and nothing breaks. The fixed answers:
 //!
 //! - every tile is inside the Reality bubble, outdoors, with a floor, no
-//!   flags, no vehicle and no trap, and every submap is uniform;
+//!   flags and no vehicle, and every submap is uniform;
+//! - only the tiles in [`StubRealityBubble::traps`] hold a trap, which does
+//!   what that list says to the monster that springs it;
 //! - every step costs 100 moves and is a valid move, and nothing can be climbed;
-//! - no door can be opened and nothing can be bashed.
+//! - no door can be opened and nothing can be bashed;
+//! - a sound made on a tile in [`StubRealityBubble::loudness`] is that loud
+//!   wherever it is heard, with no ambient noise; any other reaches no one;
+//! - only the tiles in [`StubRealityBubble::dangers`] hold any danger.
 
 use dice::Dice;
-use monsters::ports::{MapFlag, RealityBubble, TrapFacts, TrapOutcome};
-use monsters::{MonsterTypeId, SubmapPosition, Tile};
+use monsters::ports::{MapFlag, RealityBubble, TileDangers, TrapFacts, TrapOutcome};
+use monsters::{MonsterTypeId, Sound, SubmapPosition, Tile};
 
 /// What it costs to step onto any tile, in moves.
 pub const MOVE_COST: i32 = 100;
@@ -48,6 +52,14 @@ pub enum RealityBubbleCall {
 pub struct StubRealityBubble {
     /// Every call that would have changed the world, in order.
     pub calls: Vec<RealityBubbleCall>,
+    /// The tiles holding a danger, and what it is.
+    pub dangers: Vec<(Tile, TileDangers)>,
+    /// The tiles holding a trap, the trap, and what it does to the monster
+    /// that springs it.
+    pub traps: Vec<(Tile, TrapFacts, TrapOutcome)>,
+    /// The tiles a sound may come from, and how loud, in hundredths of a
+    /// decibel, it is wherever it is heard.
+    pub loudness: Vec<(Tile, i32)>,
 }
 
 impl RealityBubble for StubRealityBubble {
@@ -137,8 +149,10 @@ impl RealityBubble for StubRealityBubble {
         false
     }
 
-    fn trap(&self, _tile: Tile) -> Option<TrapFacts> {
-        None
+    fn trap(&self, tile: Tile) -> Option<TrapFacts> {
+        self.traps
+            .iter()
+            .find_map(|(at, trap, _)| (*at == tile).then_some(*trap))
     }
 
     fn spring_trap(
@@ -151,6 +165,25 @@ impl RealityBubble for StubRealityBubble {
             tile,
             monster_type: monster_type.clone(),
         });
-        TrapOutcome::default()
+        self.traps
+            .iter()
+            .find_map(|(at, _, outcome)| (*at == tile).then(|| outcome.clone()))
+            .unwrap_or_default()
+    }
+
+    fn sound_at(&self, sound: &Sound, _listener: Tile) -> (i32, i32) {
+        let heard = self
+            .loudness
+            .iter()
+            .find_map(|(at, loudness)| (*at == sound.source).then_some(*loudness))
+            .unwrap_or(0);
+        (heard, 0)
+    }
+
+    fn dangers(&self, tile: Tile) -> TileDangers {
+        self.dangers
+            .iter()
+            .find_map(|(at, dangers)| (*at == tile).then(|| dangers.clone()))
+            .unwrap_or_default()
     }
 }

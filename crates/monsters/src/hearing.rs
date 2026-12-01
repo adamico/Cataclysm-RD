@@ -28,7 +28,6 @@ const CATEGORIES: [&str; 12] = [
     "alert",
     "order",
 ];
-const MOVEMENT: usize = 3;
 const IGNORED_UP_TO: usize = 1;
 const DESTRUCTIVE_ACTIVITY: usize = 7;
 const ALARM: usize = 8;
@@ -61,6 +60,18 @@ impl fmt::Display for HearUnit {
     }
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct SoundMaker {
+    pub(crate) movement: bool,
+    pub(crate) faction: FactionId,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct HeardSound {
+    pub(crate) sound: Sound,
+    pub(crate) maker: SoundMaker,
+}
+
 struct TurnSound<'turn> {
     sound: &'turn Sound,
     category: usize,
@@ -68,36 +79,21 @@ struct TurnSound<'turn> {
     faction: FactionId,
 }
 
-fn turn_sounds<'turn>(
-    heard: &'turn [Sound],
-    made: &[Sound],
-    makers: &[FactionId],
-) -> Vec<TurnSound<'turn>> {
-    let mut unclaimed: Vec<(&Sound, &FactionId)> = made.iter().zip(makers).collect();
+fn category_of(sound: &Sound) -> usize {
+    CATEGORIES
+        .iter()
+        .position(|name| *name == sound.kind)
+        .unwrap_or(0)
+}
+
+fn turn_sounds(heard: &[HeardSound]) -> Vec<TurnSound<'_>> {
     heard
         .iter()
-        .map(|sound| {
-            let maker = unclaimed
-                .iter()
-                .position(|(made, _)| made.source == sound.source && made.volume == sound.volume)
-                .map(|found| unclaimed.remove(found).1.clone());
-            match maker {
-                Some(faction) => TurnSound {
-                    sound,
-                    category: MOVEMENT,
-                    movement: true,
-                    faction,
-                },
-                None => TurnSound {
-                    sound,
-                    category: CATEGORIES
-                        .iter()
-                        .position(|name| *name == sound.kind)
-                        .unwrap_or(0),
-                    movement: false,
-                    faction: FactionId::default(),
-                },
-            }
+        .map(|HeardSound { sound, maker }| TurnSound {
+            sound,
+            category: category_of(sound),
+            movement: maker.movement,
+            faction: maker.faction.clone(),
         })
         .collect()
 }
@@ -218,9 +214,7 @@ fn answer_of(listener: &Listener, monster: &Monster, sound: &TurnSound<'_>) -> A
 
 pub(crate) struct Hearing<'turn> {
     pub(crate) turn: Turns,
-    pub(crate) heard: &'turn [Sound],
-    pub(crate) made: &'turn [Sound],
-    pub(crate) makers: &'turn [FactionId],
+    pub(crate) heard: &'turn [HeardSound],
 }
 
 impl Hearing<'_> {
@@ -230,7 +224,7 @@ impl Hearing<'_> {
         reality_bubble: &dyn RealityBubble,
         dice: &mut dyn Dice,
     ) {
-        let sounds = turn_sounds(self.heard, self.made, self.makers);
+        let sounds = turn_sounds(self.heard);
         for monster in monsters.iter_mut() {
             let can_hear = monster.has_flag(HEARS) && !monster.has_effect(DEAF);
             if monster.is_dead() || !can_hear || !reality_bubble.is_inside(monster.tile) {

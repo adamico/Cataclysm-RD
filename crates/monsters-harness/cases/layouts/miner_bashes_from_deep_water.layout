@@ -1,0 +1,25 @@
+# By day a zombie miner (GROUP_BASH, it can go under) standing in deep
+# water sees the player through a window in a wall: it bashes the window
+# with half its strength, since it stands in deep water. Far from the
+# player, so it never reaches them.
+clock 43200
+ter all t_dirt
+ter 8 -3 t_wall
+ter 8 -2 t_wall
+ter 8 -1 t_wall
+ter 8 0 t_window
+ter 8 1 t_wall
+ter 8 2 t_wall
+ter 8 3 t_wall
+ter 9 -2 t_water_dp
+ter 9 -1 t_water_dp
+ter 9 0 t_water_dp
+ter 9 1 t_water_dp
+ter 9 2 t_water_dp
+ter 10 -2 t_water_dp
+ter 10 -1 t_water_dp
+ter 10 0 t_water_dp
+ter 10 1 t_water_dp
+ter 10 2 t_water_dp
+monster 9 0 mon_zombie_miner
+turns 8

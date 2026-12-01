@@ -1,0 +1,36 @@
+# By day giant worms (DIGS) dig toward a loud bang by the player, each
+# turn: one through dirt, which it can dig; one ringed by pavement, which
+# it can't, so it stays; one ringed by a chain-link fence, which it burrows
+# under.
+clock 43200
+ter all t_dirt
+ter -11 -11 t_pavement
+ter -11 -10 t_pavement
+ter -11 -9 t_pavement
+ter -10 -11 t_pavement
+ter -10 -9 t_pavement
+ter -9 -11 t_pavement
+ter -9 -10 t_pavement
+ter -9 -9 t_pavement
+ter 9 9 t_chainfence
+ter 9 10 t_chainfence
+ter 9 11 t_chainfence
+ter 10 9 t_chainfence
+ter 10 11 t_chainfence
+ter 11 9 t_chainfence
+ter 11 10 t_chainfence
+ter 11 11 t_chainfence
+monster 10 -10 mon_worm
+monster -10 -10 mon_worm
+monster 10 10 mon_worm
+sound 43200 0 0 80 combat a loud bang
+sound 43201 0 0 80 combat a loud bang
+sound 43202 0 0 80 combat a loud bang
+sound 43203 0 0 80 combat a loud bang
+sound 43204 0 0 80 combat a loud bang
+sound 43205 0 0 80 combat a loud bang
+sound 43206 0 0 80 combat a loud bang
+sound 43207 0 0 80 combat a loud bang
+sound 43208 0 0 80 combat a loud bang
+sound 43209 0 0 80 combat a loud bang
+turns 10

@@ -13,6 +13,7 @@ crate monsters
     struct EffectId
     struct EmitId
     struct FactionId
+    struct FieldTypeId
     struct HordeBehaviourId
     struct ItemGroupId
     struct ItemTypeId
@@ -68,6 +69,8 @@ crate monsters
     trait Combat
     struct Corpse
     enum CorpseMark
+    struct DangerousField
+    enum FieldDanger
     struct FieldOutcome
     trait Fields
     struct FireOutcome
@@ -80,6 +83,7 @@ crate monsters
     trait Light
     enum MapFlag
     struct MonsterHarm
+    struct MonsterHarmOutcome
     struct Neighbours
     trait NpcSociety
     trait Pathfinding
@@ -87,6 +91,7 @@ crate monsters
     trait RealityBubble
     struct Scent
     trait Scripting
+    struct TileDangers
     struct TrapFacts
     struct TrapOutcome
     trait WorldGeneration
@@ -104,7 +109,7 @@ crate monsters
       fn add_horde
       fn arrive
       fn daily_step
-      fn hear_sound
+      fn hear_sound_from
       fn move_hordes
       fn observables
       fn rejoining_hordes
@@ -154,6 +159,7 @@ pub trait RealityBubble {
         dice: &mut dyn Dice,
     ) -> TrapOutcome;
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32);
+    fn dangers(&self, tile: Tile) -> TileDangers;
     fn vehicle_rotation_obstructs(&self, _from: Tile, _to: Tile) -> bool;
     fn clear_path(&self, _from: Tile, _to: Tile) -> Vec<Tile>;
     fn moving_vehicle_aim(&self, _from: Tile, _range: i32) -> Option<Tile>;
@@ -171,7 +177,8 @@ pub trait Characters {
 pub trait Items {
     fn leave_corpse(&mut self, tile: Tile, corpse: &Corpse, dice: &mut dyn Dice);
     fn drop_death_drops(&mut self, tile: Tile, group: &ItemGroupId, dice: &mut dyn Dice);
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId);
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice);
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId);
     fn lay_eggs(
         &mut self,
         tile: Tile,
@@ -192,7 +199,7 @@ pub trait Perception: Sync {
 pub trait Light: Sync {
     fn level(&self, tile: Tile) -> f32;
     fn is_lit(&self, _tile: Tile) -> bool;
-    fn in_sunlight(&self, _tile: Tile) -> bool;
+    fn in_sunlight(&self, tile: Tile) -> bool;
 }
 
 pub trait Combat {
@@ -218,6 +225,12 @@ pub trait Combat {
         _effect: &EffectId,
         _duration: Turns,
         _body_part: Option<&str>,
+        _dice: &mut dyn Dice,
+    );
+    fn remove_effect(
+        &mut self,
+        _target: CharacterId,
+        _effect: &EffectId,
         _dice: &mut dyn Dice,
     );
     fn harm(
@@ -256,7 +269,7 @@ pub trait Combat {
         armour: &Armour,
         harm: &Harm,
         dice: &mut dyn Dice,
-    ) -> i32;
+    ) -> MonsterHarmOutcome;
 }
 
 pub trait NpcSociety {

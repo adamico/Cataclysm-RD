@@ -3,49 +3,51 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Armour, AttackFacts, AttackOutcome, Characters, City, Combat, Corpse, FieldOutcome, Fields,
-    FireOutcome, HandWrittenSpecials, Harm, HarmOutcome, HordeTarget, Items, Light, MapFlag,
-    MonsterHarm, Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
+    Armour, AttackFacts, AttackOutcome, Characters, City, Combat, Corpse, DangerousField,
+    FieldDanger, FieldOutcome, Fields, FireOutcome, HandWrittenSpecials, Harm, HarmOutcome,
+    HarmUnit, HordeTarget, Items, Light, MapFlag, MonsterHarm, MonsterHarmOutcome, Neighbours,
+    Pathfinding, Perception, RealityBubble, Scent, Scripting, TileDangers, TrapFacts, TrapOutcome,
     WorldGeneration,
 };
 use monsters::{
     Attitude, CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId,
-    EmitId, HordeBehaviourId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId, Sound,
-    SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
+    EmitId, FieldTypeId, HordeBehaviourId, ItemGroupId, ItemTypeId, MonsterTypeId, ScentTypeId,
+    Sound, SpecialAttackId, SubmapPosition, TerrainId, Tile, Turns,
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_items_stub::StubItems;
 use monsters_npc_society_stub::StubNpcSociety;
-use monsters_pathfinding_stub::StubPathfinding;
 use monsters_scripting_stub::{ScriptingCall, StubScripting};
 use monsters_world_generation_stub::StubWorldGeneration;
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 
-use crate::case::{Case, Definition, Event, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, RecordedCall};
+use crate::case::{
+    Case, Definition, Event, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, RecordedCall, RecordedField,
+};
 
 const NO_FURNITURE: &str = "f_null";
 const TERRAIN_READ: &str = "overmap::ter";
 
-fn flag_name(flag: MapFlag) -> &'static str {
+fn flag_names(flag: MapFlag) -> &'static [&'static str] {
     match flag {
-        MapFlag::Sharp => "SHARP",
-        MapFlag::Rough => "ROUGH",
-        MapFlag::NoFloor => "NO_FLOOR",
-        MapFlag::Swimmable => "SWIMMABLE",
-        MapFlag::DeepWater => "DEEP_WATER",
-        MapFlag::Climbable => "CLIMBABLE",
-        MapFlag::Burrowable => "BURROWABLE",
-        MapFlag::Diggable => "DIGGABLE",
-        MapFlag::RampUp => "RAMP_UP",
-        MapFlag::RampDown => "RAMP_DOWN",
-        MapFlag::GoesUp => "GOES_UP",
-        MapFlag::GoesDown => "GOES_DOWN",
-        MapFlag::WaterCube => "WATER_CUBE",
-        MapFlag::Liquid => "LIQUID",
-        MapFlag::FlatGround => "FLAT",
-        MapFlag::Unstable => "UNSTABLE",
-        MapFlag::NoSight => "NO_SIGHT",
-        MapFlag::SmallPassage => "SMALL_PASSAGE",
+        MapFlag::Sharp => &["SHARP"],
+        MapFlag::Rough => &["ROUGH"],
+        MapFlag::NoFloor => &["NO_FLOOR"],
+        MapFlag::Swimmable => &["SWIMMABLE"],
+        MapFlag::DeepWater => &["DEEP_WATER"],
+        MapFlag::Climbable => &["CLIMBABLE"],
+        MapFlag::Burrowable => &["BURROWABLE"],
+        MapFlag::Diggable => &["DIGGABLE"],
+        MapFlag::RampUp => &["RAMP_UP"],
+        MapFlag::RampDown => &["RAMP_DOWN"],
+        MapFlag::GoesUp => &["GOES_UP"],
+        MapFlag::GoesDown => &["GOES_DOWN"],
+        MapFlag::WaterCube => &["WATER_CUBE"],
+        MapFlag::Liquid => &["LIQUID"],
+        MapFlag::FlatGround => &["FLAT", "ROAD"],
+        MapFlag::Unstable => &["UNSTABLE"],
+        MapFlag::NoSight => &["NO_SIGHT"],
+        MapFlag::SmallPassage => &["SMALL_PASSAGE"],
     }
 }
 
@@ -98,14 +100,20 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// `tile` marks over the default terrain.
 ///
 /// - inside: between the bubble's corners, any level;
-/// - flags: the terrain's and the furniture's, BN's flag names;
+/// - flags: the terrain's and the furniture's, BN's flag names (flat
+///   ground: `FLAT` or `ROAD`, as BN's `bash_at` asks);
 /// - move cost: BN's `map::move_cost`, the terrain's and the furniture's
 ///   `movecost` added (2 on dirt), 0 when the terrain's is 0 or the
 ///   furniture's below 0;
 /// - valid move: to a next tile on the same level that has a move cost,
 ///   or that the creature may bash; never off the level, since the case
 ///   records no level above or below;
-/// - traps: the `tile` marks' traps;
+/// - traps: a terrain's own trap first (an open pit's), then the `tile`
+///   marks' traps; a trap a springing took off the tile (a bear trap) is
+///   gone from then on;
+/// - dangers: lava and an open pit from the terrain's definition, fire,
+///   electricity and the dangerous fields from the layout's fields (the
+///   recorder runs no field processing, so they stay as laid);
 /// - inside: within the `area` mark's corners, or a `bubble` mark's once
 ///   the player moved ([`CaseRealityBubble::shift`]);
 /// - uniform: as the `submap` mark of the submap BN spawned into says; a
@@ -113,17 +121,41 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// - outdoors: as BN's map answered where the case records it (the tiles
 ///   of a submap BN spawned into, a monster that may join a Horde), else
 ///   outdoors;
-/// - fixed: a floor unless `NO_FLOOR`, nothing to climb, no vehicle, no
-///   door opens, nothing bashes.
+/// - fixed: a floor unless `NO_FLOOR`, no vehicle.
 ///
-/// Springing a trap answers from the case's `map::creature_on_trap` call,
-/// through [`Dice::foreign`]; its outcome is not read yet (nothing).
+/// What a monster reads of the map that depends on more than one tile's
+/// definition answers from BN's reads in the turn (a `call` mark with its
+/// answer `r`): whether a tile can be bashed (`map::is_bashable`), its
+/// terrain bashed (`map::is_bashable_ter`), how hard it is to bash for a
+/// strength (`map::bash_rating`), to climb (`map::climb_difficulty`),
+/// whether a door can be opened from inside or out (`map::can_open_door`),
+/// and whether the sun shines on it. Asked more
+/// than once, a read answers BN's answers in order, the last again. A
+/// read BN didn't make that turn is a mismatch, and so is one BN made that
+/// Rust never asked ([`CaseRealityBubble::end_turn`]).
+///
+/// Opening a door answers BN's `map::open_door` of the turn on that tile,
+/// from inside or out, and the tile then has the terrain and furniture BN
+/// left there; one BN opened that Rust didn't is a mismatch. Bashing
+/// answers the case's `map::bash` through [`Dice::foreign`], checked for
+/// the tile and the strength, and the tile then has what BN left there.
+///
+/// Springing a trap answers from the case's `trap::trigger` call through
+/// [`Dice::foreign`] (which serves the trap's own draws): checked for the
+/// tile, the outcome is the effects the trap's own code put on the monster
+/// (BN's are Monsters' own, so the case files their draws after the
+/// trap), every Harm it dealt, in order (each lands through Combat's
+/// `Creature::deal_damage`, filed after the trap too), the moves it took
+/// and the tile it left the monster on, if another. Whether it holds the
+/// monster is not recorded: the effects hold it.
 ///
 /// How loud one of the turn's sounds is where a monster stands, and the
 /// ambient noise there, is what BN passed to `monster::hear_sound` (the
 /// `hears` mark of the `hear` unit for that sound and that monster's
 /// tile): the sound is found among the turn's sounds by its source, volume
-/// and category. A sound BN's monster on that tile didn't hear answers
+/// and category, and when several of them are alike (a door's swish and
+/// footsteps on its tile), a monster asking about them again is answered
+/// for the next of them, in BN's order. A sound BN's monster on that tile didn't hear answers
 /// silence (0 heard, 0 ambient), below any monster's threshold. Asking
 /// about a sound BN's monster there didn't weigh (its `heeds` mark: the
 /// sounds its kind doesn't ignore) is a mismatch.
@@ -131,7 +163,7 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// The clearest line between two tiles is BN's `map::find_clear_path`
 /// read of that turn between them (a leap's look at its landing); asking
 /// for one BN didn't read that turn is a mismatch.
-#[derive(Clone, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct CaseRealityBubble {
     turn: Turns,
     clear_paths: HashMap<(Turns, Tile, Tile), Vec<Tile>>,
@@ -144,8 +176,56 @@ pub struct CaseRealityBubble {
     terrain: HashMap<Tile, String>,
     furniture: HashMap<Tile, String>,
     traps: HashMap<Tile, TrapFacts>,
+    fields: HashMap<Tile, Vec<RecordedField>>,
     uniform: HashMap<SubmapPosition, bool>,
     outdoors: HashMap<Tile, bool>,
+    reads: HashMap<(Turns, String), Vec<f64>>,
+    reads_served: Mutex<HashMap<(Turns, String), usize>>,
+    doors: HashMap<Turns, Vec<RecordedDoor>>,
+    sounds_asked: Mutex<HashMap<(Turns, Tile, u32), usize>>,
+}
+
+#[derive(Clone, Debug)]
+struct RecordedDoor {
+    tile: Tile,
+    from_inside: bool,
+    opened: bool,
+    terrain: Option<String>,
+    furniture: Option<String>,
+    used: bool,
+}
+
+const MAP_READS: [&str; 5] = [
+    "map::is_bashable",
+    "map::is_bashable_ter",
+    "map::bash_rating",
+    "map::climb_difficulty",
+    "map::can_open_door",
+];
+const OPEN_DOOR: &str = "map::open_door";
+const NO_TRAP: &str = "tr_null";
+const FIRE: &str = "fd_fire";
+const ELECTRICITY: &str = "fd_electricity";
+
+fn map_read(function: &str, inputs: &Map<String, Value>) -> String {
+    let mut named: Vec<String> = inputs
+        .iter()
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect();
+    named.sort_unstable();
+    format!("{function} {}", named.join(" "))
+}
+
+fn tile_value(tile: Tile) -> Value {
+    json!([tile.x, tile.y, tile.z])
+}
+
+fn recorded_text(call: &RecordedCall, name: &str) -> Option<String> {
+    call.outputs
+        .as_ref()
+        .and_then(|outputs| outputs.get(name))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
 }
 
 impl CaseRealityBubble {
@@ -210,8 +290,56 @@ impl CaseRealityBubble {
                     },
                 );
             }
+            if let Some(field) = &tile.field {
+                bubble
+                    .fields
+                    .entry(tile.tile)
+                    .or_default()
+                    .push(field.clone());
+            }
+        }
+        for recorded in &case.recorded_turns {
+            for call in case.own_calls_in_turn(recorded.turn) {
+                bubble.note(recorded.turn, call);
+            }
         }
         bubble
+    }
+
+    fn note(&mut self, turn: Turns, call: &RecordedCall) {
+        if MAP_READS.contains(&call.function.as_str()) {
+            let mut inputs = call.inputs.clone();
+            let Some(answer) = inputs.remove("r").as_ref().and_then(answer_of) else {
+                return;
+            };
+            self.reads
+                .entry((turn, map_read(&call.function, &inputs)))
+                .or_default()
+                .push(answer);
+            return;
+        }
+        if call.function != OPEN_DOOR {
+            return;
+        }
+        let (Some(tile), Some(from_inside)) = (
+            call.input_tile("at"),
+            call.inputs.get("inside").and_then(Value::as_bool),
+        ) else {
+            return;
+        };
+        self.doors.entry(turn).or_default().push(RecordedDoor {
+            tile,
+            from_inside,
+            opened: call
+                .outputs
+                .as_ref()
+                .and_then(|outputs| outputs.get("r"))
+                .and_then(Value::as_bool)
+                == Some(true),
+            terrain: recorded_text(call, "ter"),
+            furniture: recorded_text(call, "furn"),
+            used: false,
+        });
     }
 
     fn terrain_of(&self, tile: Tile) -> Option<&Definition> {
@@ -226,6 +354,109 @@ impl CaseRealityBubble {
                 .map_or(NO_FURNITURE, String::as_str),
         )
     }
+
+    fn becomes(&mut self, tile: Tile, terrain: Option<String>, furniture: Option<String>) {
+        if let Some(terrain) = terrain {
+            self.terrain.insert(tile, terrain);
+        }
+        if let Some(furniture) = furniture {
+            self.furniture.insert(tile, furniture);
+        }
+    }
+
+    fn read(&self, function: &str, inputs: &Value) -> f64 {
+        let key = (
+            self.turn,
+            map_read(function, inputs.as_object().unwrap_or(&Map::new())),
+        );
+        let answers = self.reads.get(&key).unwrap_or_else(|| {
+            panic!(
+                "replay mismatch in turn {}: Rust read {}; BN's monsters never read it that turn",
+                self.turn, key.1
+            )
+        });
+        let mut served = self
+            .reads_served
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let count = served.entry(key).or_insert(0);
+        let answer = answers
+            .get(*count)
+            .or_else(|| answers.last())
+            .copied()
+            .unwrap_or_default();
+        *count += 1;
+        answer
+    }
+
+    /// The turn is over: Rust read what BN's monsters read of the map this
+    /// turn, and opened the doors they opened.
+    ///
+    /// # Panics
+    ///
+    /// When BN made a read Rust didn't, or opened a door Rust didn't,
+    /// naming them.
+    pub fn end_turn(&self) {
+        let served = self
+            .reads_served
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut unasked: Vec<&str> = self
+            .reads
+            .keys()
+            .filter(|key| key.0 == self.turn && !served.contains_key(*key))
+            .map(|key| key.1.as_str())
+            .collect();
+        unasked.sort_unstable();
+        assert!(
+            unasked.is_empty(),
+            "replay mismatch in turn {}: BN's monsters read what Rust's never did: {}",
+            self.turn,
+            unasked.join("; ")
+        );
+        let unopened: Vec<Tile> = self
+            .doors
+            .get(&self.turn)
+            .into_iter()
+            .flatten()
+            .filter(|door| !door.used)
+            .map(|door| door.tile)
+            .collect();
+        assert!(
+            unopened.is_empty(),
+            "replay mismatch in turn {}: BN's monsters opened the doors on {unopened:?} and \
+             Rust's never did",
+            self.turn
+        );
+    }
+}
+
+fn answer_of(value: &Value) -> Option<f64> {
+    value
+        .as_f64()
+        .or_else(|| value.as_bool().map(|truth| f64::from(u8::from(truth))))
+}
+
+fn field_dangers(field: &RecordedField) -> Vec<FieldDanger> {
+    field
+        .dangers
+        .iter()
+        .filter_map(|danger| match danger.as_str() {
+            "fume" => Some(FieldDanger::Fume),
+            "acid" => Some(FieldDanger::Acid),
+            "fire" => Some(FieldDanger::Fire),
+            "elec" => Some(FieldDanger::Electricity),
+            _ => None,
+        })
+        .collect()
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes durations, intensities and moves as integers"
+)]
+fn whole(value: f64) -> i32 {
+    value as i32
 }
 
 fn tile_list(value: Option<&Value>) -> Vec<Tile> {
@@ -290,11 +521,16 @@ impl RealityBubble for CaseRealityBubble {
     }
 
     fn has_flag(&self, tile: Tile, flag: MapFlag) -> bool {
-        let name = flag_name(flag);
+        let names = flag_names(flag);
         [self.terrain_of(tile), self.furniture_of(tile)]
             .into_iter()
             .flatten()
-            .any(|definition| definition.flags.iter().any(|has| has == name))
+            .any(|definition| {
+                definition
+                    .flags
+                    .iter()
+                    .any(|has| names.contains(&has.as_str()))
+            })
     }
 
     fn move_cost(&self, tile: Tile) -> i32 {
@@ -328,8 +564,11 @@ impl RealityBubble for CaseRealityBubble {
         self.has_floor(tile)
     }
 
-    fn climb_difficulty(&self, _tile: Tile) -> i32 {
-        0
+    /// # Panics
+    ///
+    /// When BN's monsters didn't read it this turn.
+    fn climb_difficulty(&self, tile: Tile) -> i32 {
+        whole(self.read("map::climb_difficulty", &json!({ "at": tile_value(tile) })))
     }
 
     fn has_boardable_part(&self, _tile: Tile) -> bool {
@@ -357,36 +596,134 @@ impl RealityBubble for CaseRealityBubble {
         })
     }
 
-    fn can_open_door(&self, _tile: Tile, _from_inside: bool) -> bool {
-        false
+    /// # Panics
+    ///
+    /// When BN's monsters didn't read it this turn.
+    fn can_open_door(&self, tile: Tile, from_inside: bool) -> bool {
+        self.read(
+            "map::can_open_door",
+            &json!({ "at": tile_value(tile), "inside": from_inside }),
+        ) != 0.0
     }
 
-    fn open_door(&mut self, _tile: Tile, _from_inside: bool) -> bool {
-        false
+    /// # Panics
+    ///
+    /// When BN's monsters didn't open that door this turn.
+    fn open_door(&mut self, tile: Tile, from_inside: bool) -> bool {
+        let turn = self.turn;
+        let door = self
+            .doors
+            .get_mut(&turn)
+            .into_iter()
+            .flatten()
+            .find(|door| door.tile == tile && door.from_inside == from_inside && !door.used)
+            .unwrap_or_else(|| {
+                panic!(
+                    "replay mismatch in turn {turn}: Rust opened the door on {tile:?} (from \
+                     inside: {from_inside}); BN's monsters didn't"
+                )
+            });
+        door.used = true;
+        let (opened, terrain, furniture) =
+            (door.opened, door.terrain.clone(), door.furniture.clone());
+        self.becomes(tile, terrain, furniture);
+        opened
     }
 
-    fn is_bashable(&self, _tile: Tile) -> bool {
-        false
+    /// # Panics
+    ///
+    /// When BN's monsters didn't read it this turn.
+    fn is_bashable(&self, tile: Tile) -> bool {
+        self.read(
+            "map::is_bashable",
+            &json!({ "allow_floor": false, "at": tile_value(tile) }),
+        ) != 0.0
     }
 
-    fn is_bashable_terrain(&self, _tile: Tile) -> bool {
-        false
+    /// # Panics
+    ///
+    /// When BN's monsters didn't read it this turn.
+    fn is_bashable_terrain(&self, tile: Tile) -> bool {
+        self.read(
+            "map::is_bashable_ter",
+            &json!({ "allow_floor": false, "at": tile_value(tile) }),
+        ) != 0.0
     }
 
-    fn bash_rating(&self, _tile: Tile, _strength: i32) -> i32 {
-        0
+    /// # Panics
+    ///
+    /// When BN's monsters didn't read it this turn, for that strength.
+    fn bash_rating(&self, tile: Tile, strength: i32) -> i32 {
+        whole(self.read(
+            "map::bash_rating",
+            &json!({ "allow_floor": false, "at": tile_value(tile), "strength": strength }),
+        ))
     }
 
-    fn bash(&mut self, _tile: Tile, _strength: i32, dice: &mut dyn Dice) -> bool {
-        dice.foreign("map::bash").is_some_and(|call| {
-            call.ret
-                .iter()
-                .any(|(name, value)| name == "r" && *value != 0.0)
-        })
+    fn bash(&mut self, tile: Tile, strength: i32, dice: &mut dyn Dice) -> bool {
+        let Some(call) = dice.foreign("map::bash") else {
+            return false;
+        };
+        check_tile(&call, "at", tile);
+        check_integer(&call, "strength", strength);
+        let left = |name: &str| named_text(&call, name).map(str::to_owned);
+        self.becomes(tile, left("ter"), left("furn"));
+        named_number(&call, "success") == Some(1.0)
     }
 
     fn trap(&self, tile: Tile) -> Option<TrapFacts> {
-        self.traps.get(&tile).copied()
+        let own = self
+            .terrain_of(tile)
+            .and_then(|terrain| terrain.trap.as_ref())
+            .map(|trap| TrapFacts {
+                benign: trap.benign,
+                avoidance: trap.avoidance,
+            });
+        own.or_else(|| self.traps.get(&tile).copied())
+    }
+
+    fn spring_trap(
+        &mut self,
+        tile: Tile,
+        _monster_type: &MonsterTypeId,
+        dice: &mut dyn Dice,
+    ) -> TrapOutcome {
+        let Some(call) = dice.foreign("trap::trigger") else {
+            return TrapOutcome::default();
+        };
+        check_tile(&call, "at", tile);
+        if named_text(&call, "trap_left") == Some(NO_TRAP) {
+            self.traps.remove(&tile);
+        }
+        let effects = recorded_effects(&call, "effects");
+        let mut harms = Vec::new();
+        for index in 0.. {
+            let units = recorded_harm(&call, &format!("harms.{index}"));
+            if units.is_empty() {
+                break;
+            }
+            harms.push(Harm {
+                units: units
+                    .into_iter()
+                    .map(
+                        |(damage_type, amount, penetration, scale, armour_multiplier)| HarmUnit {
+                            damage_type: DamageTypeId(damage_type),
+                            amount: narrow(amount),
+                            armour_penetration: narrow(penetration),
+                            scale: narrow(scale),
+                            armour_multiplier: narrow(armour_multiplier),
+                        },
+                    )
+                    .collect(),
+            });
+        }
+        let moved_to = tile_argument(&call, "moved_to");
+        TrapOutcome {
+            harms,
+            effects,
+            moved_to: (moved_to != tile).then_some(moved_to),
+            moves_lost: whole(call.arg("moves") - call.ret("moves")),
+        }
     }
 
     fn sound_at(&self, sound: &Sound, listener: Tile) -> (i32, i32) {
@@ -407,24 +744,56 @@ impl RealityBubble for CaseRealityBubble {
              turn's sounds {indices:?}); BN's there weighs {heeded:?}",
             self.turn
         );
-        indices
-            .iter()
-            .find_map(|index| self.hearings.get(&(self.turn, listener, *index)))
+        let Some(&first) = indices.first() else {
+            return (0, 0);
+        };
+        let mut asked = self
+            .sounds_asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let count = asked.entry((self.turn, listener, first)).or_insert(0);
+        let index = indices.get(*count).or_else(|| indices.last()).copied();
+        *count += 1;
+        index
+            .and_then(|index| self.hearings.get(&(self.turn, listener, index)))
             .copied()
             .unwrap_or((0, 0))
     }
 
-    fn spring_trap(
-        &mut self,
-        tile: Tile,
-        _monster_type: &MonsterTypeId,
-        dice: &mut dyn Dice,
-    ) -> TrapOutcome {
-        if let Some(call) = dice.foreign("map::creature_on_trap") {
-            check_tile(&call, "at", tile);
+    fn dangers(&self, tile: Tile) -> TileDangers {
+        let terrain = self.terrain_of(tile);
+        let fields = self.fields.get(&tile).map_or(&[][..], Vec::as_slice);
+        TileDangers {
+            lava: terrain.is_some_and(|terrain| terrain.lava),
+            open_pit: terrain.is_some_and(|terrain| terrain.open_pit),
+            fire_intensity: fields
+                .iter()
+                .find(|field| field.id == FIRE)
+                .map_or(0, |field| field.intensity),
+            electricity: fields.iter().any(|field| field.id == ELECTRICITY),
+            dangerous_fields: fields
+                .iter()
+                .filter(|field| field.dangerous)
+                .map(|field| DangerousField {
+                    field_type: FieldTypeId(field.id.clone()),
+                    dangers: field_dangers(field),
+                    harmless_to: field
+                        .harmless_to
+                        .iter()
+                        .map(|id| MonsterTypeId(id.clone()))
+                        .collect(),
+                })
+                .collect(),
         }
-        TrapOutcome::default()
     }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes BN's float damage as a double"
+)]
+fn narrow(value: f64) -> f32 {
+    value as f32
 }
 
 #[derive(Clone, Debug, Default)]
@@ -689,7 +1058,15 @@ const SPAWN_RATE_MOST: f64 = 1.0;
 /// - a corpse: BN's recorded corpse call. BN makes the corpse inside the
 ///   normal death effect, so in the recorded cases it is answered with that
 ///   hand-written special, and Monsters doesn't call this;
-/// - an item left on a tile: no call is recorded;
+/// - an item left on a tile (a bear trap a monster broke free of): BN's
+///   `map::spawn_item` call, whose tile and item must be Rust's, and which
+///   serves the draw Items makes inside it (whether a variable-sized item
+///   fits, `one_in(3)`); and, over the turn, as a multiset of tile and
+///   item: one Rust left that BN didn't, or one BN left that Rust didn't,
+///   is a mismatch ([`CaseItems::end_turn`]);
+/// - an item a dying monster drops (the bear trap it died in): BN's
+///   `map::add_item_or_charges` from `monster::die`, which draws nothing,
+///   counted with the items left over the turn;
 /// - a clutch of eggs: BN's recorded call adding the egg stack to the map
 ///   from `monster::reproduce`, whose tile, egg, count (`charges`), day
 ///   laid (`birthday`) and friendliness must be Rust's.
@@ -699,6 +1076,32 @@ const SPAWN_RATE_MOST: f64 = 1.0;
 pub struct CaseItems {
     /// The items calls, in order, as the stub keeps them.
     pub calls: StubItems,
+    turn: Turns,
+    left_by_bn: Vec<(Tile, String)>,
+    left_by_rust: Vec<(Tile, String)>,
+}
+
+const ITEM_LEFT: &str = "map::spawn_item";
+const DYING: &str = "monster::die";
+
+impl CaseItems {
+    /// The turn is over: Rust left the items BN's monsters left.
+    ///
+    /// # Panics
+    ///
+    /// When they differ.
+    pub fn end_turn(&mut self) {
+        let mut rust = std::mem::take(&mut self.left_by_rust);
+        let mut bn = self.left_by_bn.clone();
+        rust.sort();
+        bn.sort();
+        assert_eq!(
+            rust, bn,
+            "replay mismatch in turn {}: the items monsters left (tile, item) differ (left: \
+             Rust, right: BN)",
+            self.turn
+        );
+    }
 }
 
 impl Items for CaseItems {
@@ -735,8 +1138,25 @@ impl Items for CaseItems {
         }
     }
 
-    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
-        self.calls.spawn_item(tile, item_type);
+    fn drop_item(&mut self, tile: Tile, item_type: &ItemTypeId) {
+        self.calls.drop_item(tile, item_type);
+        self.left_by_rust.push((tile, item_type.0.clone()));
+    }
+
+    fn spawn_item(&mut self, tile: Tile, item_type: &ItemTypeId, dice: &mut dyn Dice) {
+        self.calls.spawn_item(tile, item_type, dice);
+        self.left_by_rust.push((tile, item_type.0.clone()));
+        let Some(call) = dice.foreign(ITEM_LEFT) else {
+            return;
+        };
+        check_tile(&call, "at", tile);
+        let recorded = call.string_argument("item");
+        assert!(
+            recorded == item_type.0,
+            "replay mismatch in {}: Rust leaves {:?} on {tile:?}, BN {recorded:?}",
+            site_of(&call),
+            item_type.0
+        );
     }
 
     fn lay_eggs(
@@ -966,6 +1386,41 @@ fn recorded_harm(call: &ForeignCall, name: &str) -> Vec<HarmTuple> {
     units
 }
 
+fn recorded_effects(call: &ForeignCall, name: &str) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    for index in 0.. {
+        let prefix = format!("{name}.{index}");
+        let Some(effect) = named_text(call, &format!("{prefix}.0")) else {
+            break;
+        };
+        let number = |part: usize| whole(call.ret(&format!("{prefix}.{part}")));
+        effects.push(Effect {
+            effect: EffectId(effect.to_owned()),
+            duration: number(1),
+            intensity: number(2),
+        });
+    }
+    effects
+}
+
+fn check_armour(call: &ForeignCall, armour: &Armour) {
+    for damage_type in ARMOUR_TYPES {
+        let recorded = call.arg(&format!("armour.{damage_type}"));
+        let rust = armour
+            .per_damage_type
+            .iter()
+            .find(|(id, _)| id.0 == damage_type)
+            .map_or(0.0, |(_, value)| f64::from(*value));
+        assert!(
+            close(rust, recorded),
+            "replay mismatch in {}: Rust's monster has {rust} {damage_type} armour, BN's {recorded}",
+            site_of(call)
+        );
+    }
+}
+
+const ARMOUR_TYPES: [&str; 6] = ["bash", "cut", "stab", "bullet", "acid", "heat"];
+
 fn check_harm(call: &ForeignCall, name: &str, harm: &Harm) {
     let mut recorded = recorded_harm(call, name);
     let mut rust: Vec<HarmTuple> = harm
@@ -1047,9 +1502,17 @@ fn integer_argument(call: &ForeignCall, name: &str) -> i32 {
 ///   put on, with their durations and intensities), in the order they
 ///   landed. The monster's own part of each hit (the effects' processing,
 ///   its death, its reaction to the hit) follows the shot.
+/// - Harm a sprung trap deals a monster: each `Creature::deal_damage`
+///   (filed after the trap's call, one per Harm, a call even on a monster
+///   the last one killed), the monster, its armour per damage type
+///   (`armour`) and the Harm; it answers the hit points the Harm took off
+///   (its `hp` before less after, so a bleed taking hit points as it is put
+///   on counts too) and the effects Combat put on the monster as the Harm
+///   landed, as they stand after the call (`effects`);
+/// - a character's grab a monster breaks free of: `Creature::remove_effect`
+///   on the character, the effect.
 ///
 /// Live dice answer that every attack misses and Harm takes nothing off.
-/// Harm received is not recorded yet: it takes nothing off.
 #[derive(Copy, Clone, Debug, Default)]
 pub struct CaseCombat;
 
@@ -1393,12 +1856,69 @@ impl Combat for CaseCombat {
 
     fn harm_received(
         &mut self,
-        _victim: Tile,
-        _armour: &Armour,
-        _harm: &Harm,
-        _dice: &mut dyn Dice,
-    ) -> i32 {
-        0
+        victim: Tile,
+        armour: &Armour,
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> MonsterHarmOutcome {
+        let Some(call) = dice.foreign("Creature::deal_damage") else {
+            return MonsterHarmOutcome::default();
+        };
+        check_creature(&call, "victim", Creature::Monster(victim));
+        check_harm(&call, "harm", harm);
+        check_armour(&call, armour);
+        MonsterHarmOutcome {
+            hit_points_lost: whole(call.arg("hp") - call.ret("hp")),
+            effects: recorded_effects(&call, "effects"),
+        }
+    }
+
+    fn remove_effect(&mut self, target: CharacterId, effect: &EffectId, dice: &mut dyn Dice) {
+        let Some(call) = dice.foreign(REMOVE_EFFECT) else {
+            return;
+        };
+        check_creature(&call, "target", Creature::Character(target));
+        let recorded = call.string_argument("eff");
+        assert!(
+            recorded == effect.0,
+            "replay mismatch in {}: Rust takes `{}` off the character, BN `{recorded}`",
+            site_of(&call),
+            effect.0
+        );
+    }
+}
+
+const REMOVE_EFFECT: &str = "Creature::remove_effect";
+
+/// The pathfinder, answered from the case's `Pathfinding::route` calls
+/// through [`Dice::foreign`] (which serves the draws BN made inside it),
+/// checked for where the route starts and ends: the route BN's pathfinder
+/// gave (`ret`'s `route`), as BN's monster keeps it, its own tile first.
+/// Live dice answer no route.
+#[derive(Copy, Clone, Debug, Default)]
+pub struct CasePathfinding;
+
+impl Pathfinding for CasePathfinding {
+    fn route(
+        &mut self,
+        _monster_type: &MonsterTypeId,
+        from: Tile,
+        to: Tile,
+        dice: &mut dyn Dice,
+    ) -> Vec<Tile> {
+        let Some(call) = dice.foreign("Pathfinding::route") else {
+            return Vec::new();
+        };
+        check_tile(&call, "from", from);
+        check_tile(&call, "to", to);
+        (0..)
+            .map_while(|index| {
+                let step = format!("route.{index}");
+                named_number(&call, &format!("{step}.0"))
+                    .is_some()
+                    .then(|| tile_argument(&call, &step))
+            })
+            .collect()
     }
 }
 
@@ -1714,8 +2234,9 @@ impl Scripting for CaseScripting {
 ///   recorded but no Content registers one, so they change nothing;
 ///   Monsters' `monster_does_turn` and `monster_died`, which BN doesn't
 ///   record as Monsters', are accepted;
-/// - NPC society, the pathfinder and World generation: the plain
-///   stubs, until a ticket ports a rule that calls them.
+/// - the pathfinder: [`CasePathfinding`], from the case's routes;
+/// - NPC society and World generation: the plain stubs, until a ticket
+///   ports a rule that calls them.
 ///
 /// Call [`CaseNeighbours::end_placing`] once the layout's monsters are
 /// placed, [`CaseNeighbours::begin_turn`] before each turn and
@@ -1743,13 +2264,14 @@ pub struct CaseNeighbours {
     /// The hand-written specials.
     pub specials: CaseSpecials,
     /// The pathfinder.
-    pub pathfinding: StubPathfinding,
+    pub pathfinding: CasePathfinding,
     /// World generation.
     pub world_generation: StubWorldGeneration,
     reads: HashMap<Turns, TurnReads>,
     players: HashMap<Turns, Tile>,
     sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>>,
     effects: HashMap<Turns, HashMap<String, bool>>,
+    items_left: HashMap<Turns, Vec<(Tile, String)>>,
 }
 
 impl CaseNeighbours {
@@ -1809,6 +2331,26 @@ impl CaseNeighbours {
                 .iter()
                 .map(|recorded| (recorded.turn, recorded.player))
                 .collect(),
+            items_left: case
+                .recorded_turns
+                .iter()
+                .map(|recorded| {
+                    let left = case
+                        .own_calls_in_turn(recorded.turn)
+                        .into_iter()
+                        .filter(|call| {
+                            call.function == ITEM_LEFT
+                                || (call.function == EGG_LAYING
+                                    && call.inputs.get("by").and_then(Value::as_str) == Some(DYING))
+                        })
+                        .filter_map(|call| {
+                            let item = call.inputs.get("item").and_then(Value::as_str)?;
+                            Some((call.input_tile("at")?, item.to_owned()))
+                        })
+                        .collect();
+                    (recorded.turn, left)
+                })
+                .collect(),
             ..Self::default()
         }
     }
@@ -1824,6 +2366,8 @@ impl CaseNeighbours {
         self.characters.sights = self.sights.get(&turn).cloned().unwrap_or_default();
         self.characters.effects = self.effects.get(&turn).cloned().unwrap_or_default();
         self.characters.effects_asked = Mutex::new(BTreeSet::new());
+        self.items.turn = turn;
+        self.items.left_by_bn = self.items_left.get(&turn).cloned().unwrap_or_default();
         let reads = self.reads.get(&turn).cloned().unwrap_or_default();
         self.light = CaseLight {
             turn,
@@ -1839,15 +2383,19 @@ impl CaseNeighbours {
         };
     }
 
-    /// The turn is over: Rust asked Perception every read BN made in it.
-    /// BN's reads of the light are not checked: the case records the
-    /// player's too.
+    /// The turn is over: Rust asked Perception every read BN made in it,
+    /// read of the map what BN's monsters read and opened their doors
+    /// ([`CaseRealityBubble::end_turn`]), and left the items they left
+    /// ([`CaseItems::end_turn`]). BN's reads of the light are not checked:
+    /// the case records the player's too.
     ///
     /// # Panics
     ///
     /// When BN made a read Rust didn't, naming it.
     pub fn end_turn(&mut self) {
         self.scripting.check(Some(self.perception.turn));
+        self.reality_bubble.end_turn();
+        self.items.end_turn();
         let unasked = self.perception.unasked();
         assert!(
             unasked.is_empty(),
