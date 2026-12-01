@@ -21,6 +21,8 @@ On **changes**, the conductor starts a fresh session of the named role with the 
 | reviewer    | nothing; it reports                                      | any file                                            |
 | conductor   | files outside the crates: the log, notes                 | any crate                                           |
 
+When a translator changes a Port's signature, it may edit a harness crate's `src/` only as far as keeping it compiling, with no change to what the harness checks. Its commit message names that edit, and the next test-writer round takes it over.
+
 Recorded cases come only from the Reference build. No role edits a case file by hand: the test-writer adds a case by writing a layout and recording it with the recorder.
 
 Every commit a role makes ends with an `Agent-Role:` trailer naming it, above the `Co-Authored-By:` line:
