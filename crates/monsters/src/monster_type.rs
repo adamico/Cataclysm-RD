@@ -11,6 +11,7 @@ use crate::content::{
     DeathEffectId, DefenceId, EffectId, FactionId, ItemGroupId, ItemTypeId, MonsterGroupId,
     MonsterTypeId, SpecialAttackId,
 };
+use crate::damage_types::CUT_DAMAGE;
 use crate::effect_type::{EffectTypeJson, EffectTypes};
 use crate::faction::{FactionJson, MonsterFactions};
 
@@ -30,7 +31,6 @@ const UNSET_ARMOUR: i32 = -1;
 const STAB_ARMOUR_SHARE_OF_CUT: f64 = 0.8;
 const ACID_ARMOUR_SHARE_OF_CUT: f64 = 0.5;
 const NO_DEFENCE: &str = "NONE";
-const CUT_DAMAGE: &str = "cut";
 const BASHES: &str = "BASHES";
 const BORES: &str = "BORES";
 const DESTROYS: &str = "DESTROYS";

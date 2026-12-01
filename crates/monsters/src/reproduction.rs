@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use dice::Dice;
 
 use crate::content::{EffectId, MonsterTypeId};
-use crate::monster::Monster;
+use crate::monster::{FRIENDLY, Monster};
 use crate::monster_type::{Baby, Reproduction};
 use crate::ports::Items;
 use crate::position::{SubmapPosition, Tile, Turns};
@@ -18,7 +18,6 @@ const WELL_FED_LITTER: f32 = 1.3;
 const PERCENT: f64 = 100.0;
 const PERCENT_F32: f32 = 100.0;
 const LEAST_ANIMAL_LIFE_CYCLE_DAYS: i32 = 1;
-const FRIENDLY: i32 = -1;
 const PET_EFFECT_TURNS: Turns = 1;
 
 const ANIMAL: &str = "ANIMAL";

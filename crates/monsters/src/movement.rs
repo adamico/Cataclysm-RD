@@ -4,6 +4,7 @@ use dice::{Dice, random_entry_removed, random_index};
 
 use crate::attitude::{Toward, attitude};
 use crate::content::EffectId;
+use crate::flags::{AQUATIC, DIGS, FLIES};
 use crate::monster::{Attitude, Monster};
 use crate::monster_type::{MonsterType, Size};
 use crate::observables::{Death, Sound};
@@ -36,11 +37,8 @@ const SIDES_OF_A_STEP: i32 = 2;
 
 const NO_BREATHE: &str = "NO_BREATHE";
 const SWIMS: &str = "SWIMS";
-const AQUATIC: &str = "AQUATIC";
-const FLIES: &str = "FLIES";
 const CLIMBS: &str = "CLIMBS";
 const ELECTRONIC: &str = "ELECTRONIC";
-const DIGS: &str = "DIGS";
 const SEES: &str = "SEES";
 const LOUD_MOVES: &str = "LOUDMOVES";
 const STATIONARY: &str = "STATIONARY";

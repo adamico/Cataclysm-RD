@@ -1,6 +1,7 @@
 use dice::Dice;
 
 use crate::content::{EffectId, ItemTypeId, MonsterTypeId, SpecialAttackId};
+use crate::flags::AQUATIC;
 use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
@@ -8,11 +9,10 @@ use crate::replay_unit::PlacedUnit;
 pub(crate) const START_OF_CATACLYSM: Turns = 0;
 pub(crate) const NO_UPGRADE_TIME: i32 = -1;
 const NO_BREED: &str = "NO_BREED";
-const AQUATIC: &str = "AQUATIC";
 const FISH_POPULATION_DICE: (i32, i32) = (1, 20);
 const HURT: &str = "HURT";
 const HURT_PER_ANGER: i32 = 3;
-const FRIENDLY: i32 = -1;
+pub(crate) const FRIENDLY: i32 = -1;
 const PET: &str = "pet";
 
 /// Which way a monster faces: tiles draw it flipped when it faces left.

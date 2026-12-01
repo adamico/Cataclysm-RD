@@ -1,14 +1,12 @@
 use serde::Deserialize;
 
 use crate::content::{DamageTypeId, EffectId, ItemTypeId};
+use crate::damage_types::{BASH_DAMAGE, CUT_DAMAGE, STAB_DAMAGE};
 
 const MELEE: &str = "melee";
 const BITE: &str = "bite";
 const LEAP: &str = "leap";
 const GUN: &str = "gun";
-const BASH_DAMAGE: &str = "bash";
-const CUT_DAMAGE: &str = "cut";
-const STAB_DAMAGE: &str = "stab";
 const DEFAULT_MELEE_BASH: f32 = 9.0;
 const DEFAULT_MELEE_MOST_SCALE: f32 = 1.0;
 const DEFAULT_MELEE_MOVE_COST: i32 = 100;

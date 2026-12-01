@@ -2,6 +2,7 @@ use dice::Dice;
 
 use crate::attitude::Disposition;
 use crate::distance::distance;
+use crate::flags::AQUATIC;
 use crate::line::{continue_line, line_to, squares_in_direction};
 use crate::melee::disposition_to;
 use crate::monster::Monster;
@@ -11,7 +12,6 @@ use crate::position::Tile;
 use crate::scene::{Occupant, Scene};
 
 const GROUP_BASH: &str = "GROUP_BASH";
-const AQUATIC: &str = "AQUATIC";
 const HELPERS_DEEPEST: i32 = 5;
 const NEEDLESS_BASH_CHANCE: i32 = 3;
 const FLAT_GROUND_BASH_CHANCE: i32 = 50;
