@@ -101,7 +101,7 @@ pub(crate) fn bash_at(
         return false;
     }
     let reality_bubble = &*neighbours.reality_bubble;
-    if !reality_bubble.is_bashable(to) || me.facts.bash_skill <= 0 || me.is_pet() {
+    if !reality_bubble.is_bashable(to) || me.is_pet() {
         return false;
     }
     let obstructed = reality_bubble.move_cost(to) == 0 || reality_bubble.has_vehicle_obstacle(to);

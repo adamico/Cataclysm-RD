@@ -563,9 +563,6 @@ fn head_for(monster: &mut Monster, action: &Action) {
 }
 
 fn opens_door(monster: &Monster, to: Tile, neighbours: &mut Neighbours<'_>) -> bool {
-    if monster.has_effect(PACIFIED) || !monster.has_flag(CAN_OPEN_DOORS) {
-        return false;
-    }
     let from_inside = !neighbours.reality_bubble.is_outside(monster.tile);
     neighbours.reality_bubble.open_door(to, from_inside)
 }
