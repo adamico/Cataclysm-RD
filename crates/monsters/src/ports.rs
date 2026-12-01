@@ -117,11 +117,11 @@ pub struct TrapOutcome {
 pub enum FieldDanger {
     /// A fume, harmless to what does not breathe.
     Fume,
-    /// Acid.
+    /// Acid, harmless to an acid-proof monster and to one that flies.
     Acid,
-    /// Fire.
+    /// Fire, harmless to a fire-proof monster.
     Fire,
-    /// Electricity.
+    /// Electricity, harmless to an electric monster.
     Electricity,
 }
 
@@ -394,9 +394,9 @@ pub trait Light: Sync {
 /// **Harm** of one damage type.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HarmUnit {
-    /// The damage type.
+    /// The damage type, which says which of the target's armour meets it.
     pub damage_type: DamageTypeId,
-    /// How much.
+    /// How much damage, before armour and `scale`.
     pub amount: f32,
     /// How much armour it ignores.
     pub armour_penetration: f32,
@@ -444,7 +444,7 @@ pub struct AttackFacts {
     pub attacker: Tile,
     /// The tile it aims at.
     pub aim: Tile,
-    /// The gun.
+    /// The gun it fires, by its item type.
     pub gun: ItemTypeId,
     /// The gun's mode for the range it fires at: empty for its default.
     pub mode: String,
@@ -807,23 +807,24 @@ pub trait Pathfinding {
 
 /// Every Port a monster's turn reaches, lent for the turn.
 pub struct Neighbours<'world> {
-    /// The Reality bubble.
+    /// The tiles monsters stand on, step onto, bash and spring traps on.
     pub reality_bubble: &'world mut dyn RealityBubble,
-    /// Characters.
+    /// Where the player and NPCs are, how strong they look, and their effects.
     pub characters: &'world dyn Characters,
-    /// Items.
+    /// Where the items a monster leaves behind go.
     pub items: &'world mut dyn Items,
-    /// Perception.
+    /// What each monster sees and smells.
     pub perception: &'world dyn Perception,
-    /// Light.
+    /// How lit each tile is, which bounds how far a monster sees.
     pub light: &'world dyn Light,
-    /// Combat.
+    /// What a monster's attacks do to their targets.
     pub combat: &'world mut dyn Combat,
-    /// NPC society.
+    /// The faction a character counts as, and the pets, mounts and leashed
+    /// monsters characters keep.
     pub npc_society: &'world mut dyn NpcSociety,
-    /// Fields.
+    /// The fields on a monster's tile, and the fields it gives off.
     pub fields: &'world mut dyn Fields,
-    /// Scripting.
+    /// The scripts' hooks on monsters.
     pub scripting: &'world mut dyn Scripting,
     /// The specials not yet ported.
     pub specials: &'world mut dyn HandWrittenSpecials,

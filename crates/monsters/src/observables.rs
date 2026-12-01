@@ -43,9 +43,9 @@ pub struct MonsterObservable {
 /// An effect and its intensity, as a monster's description shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EffectIntensity {
-    /// The effect.
+    /// Which effect it is, by its effect type.
     pub effect: EffectId,
-    /// Its intensity.
+    /// How strong it is, from 1 up to its effect type's most.
     pub intensity: i32,
 }
 

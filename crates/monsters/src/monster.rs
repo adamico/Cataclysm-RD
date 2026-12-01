@@ -18,31 +18,45 @@ const PET: &str = "pet";
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Facing {
-    /// Left.
+    /// Facing left: the last of its steps that went east or west went west.
+    /// Tiles draw it flipped.
     Left,
-    /// Right, the way every monster starts.
+    /// Facing right: the way every monster starts, and after a step east.
     #[default]
     Right,
 }
 
 /// What a monster means to do about a creature, as its description shows it
-/// for the player. Monsters works it out each time it is asked, from the
-/// monster's friendliness, anger, morale and effects, as BN does.
+/// to the player ("Hostile!", "Tracking.", ...). It is never stored: Monsters
+/// works it out each time it is asked, from the monster's friendliness, anger,
+/// morale, hit points and effects, and its faction's attitude to the
+/// creature's.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Attitude {
-    /// Friendly.
+    /// On the creature's side: a tamed monster toward the player, and toward
+    /// an NPC unless it is a zombie; or a monster whose faction is friendly to
+    /// the creature's and whose anger is below attacking.
     Friendly,
-    /// Passive.
+    /// A tamed monster made docile, whatever the creature: it counts as on
+    /// the creature's side.
     Passive,
-    /// Fleeing.
+    /// Runs from the creature: it is afraid this turn, has lost its morale
+    /// and isn't angry or healthy enough to follow, is badly hurt and not
+    /// angry, or keeps its distance and is too close to its goal.
     Fleeing,
-    /// Tracking the player.
+    /// Follows the creature but is not angry enough to attack it yet. A
+    /// monster that isn't fearless flees instead when the creature is close.
     Tracking,
-    /// Ignoring the player.
+    /// Leaves the creature alone: its faction is neutral to the creature's and
+    /// it is not angry enough to attack, it is not angry at all and is
+    /// healthy, or it is angry but doesn't attack characters.
     Ignoring,
-    /// A zombie slave.
+    /// A pacified monster that is neither on the creature's side already nor
+    /// afraid this turn: it counts as on the creature's side, like a tamed
+    /// one.
     ZombieSlave,
-    /// Hostile.
+    /// Attacks the creature: its faction hates the creature's, or it is angry
+    /// enough, its morale holds and nothing above holds it back.
     Hostile,
 }
 
@@ -51,9 +65,9 @@ pub enum Attitude {
 /// after they run out, unless its type is permanent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Effect {
-    /// The effect.
+    /// Which effect it is, by its effect type.
     pub effect: EffectId,
-    /// Its intensity.
+    /// How strong it is, from 1 up to its effect type's most.
     pub intensity: i32,
     /// How long it still lasts.
     pub duration: Turns,

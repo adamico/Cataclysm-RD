@@ -54,7 +54,7 @@ pub struct ReplayUnit {
     pub turn: Turns,
     /// The monster's tile when the turn began.
     pub tile: Tile,
-    /// The phase.
+    /// Which phase of the turn draws in this unit.
     pub phase: Phase,
     /// The pass of the move loop.
     pub iteration: u32,
