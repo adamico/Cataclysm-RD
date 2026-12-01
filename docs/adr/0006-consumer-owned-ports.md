@@ -15,11 +15,12 @@ Decided while grilling the coding standards before [Month 1](https://github.com/
 
   | Layer       | May depend on          | External crates               |
   | ----------- | ---------------------- | ----------------------------- |
-  | `context`   | `machinery`            | `serde`                       |
+  | `context`   | `machinery`            | `log`, `serde`                |
   | `machinery` | `machinery`            | per crate, in the layer table |
   | `adapter`   | `context`, `machinery` | per crate, in the layer table |
   | `app`       | anything               | anything                      |
 
 - **The same need can be declared twice.** Monsters and Characters may each declare a Port onto Combat. Two narrow Ports are preferred to one shared one, and an **Adapter** may serve both.
 - **Content belongs to the context that speaks it.** A context crate owns its Content types and may derive `serde::Deserialize` on them. A Machinery `content` crate finds files, orders mods and assigns int ids, and a context never reads raw JSON.
+- **A context may log through the `log` crate.** Where BN logs a debugmsg and carries on, a context names the fallback and logs it ([coding standards](../../CODING_STANDARDS.md), Errors). The context only emits; the harness or the game installs the logger, so logging changes no Observable. Added during the Monsters code review.
 - **A new external crate changes the layer table,** so it shows up in the pull request.

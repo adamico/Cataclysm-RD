@@ -172,7 +172,7 @@ impl MonsterFactions {
             }
             let base = self.base_of(&other);
             if base == other || !visited.insert(other.clone()) {
-                return unrelated_factions_fallback();
+                return unrelated_factions_fallback(of, &other);
             }
             other = base;
         }
@@ -187,6 +187,11 @@ impl MonsterFactions {
     }
 }
 
-const fn unrelated_factions_fallback() -> FactionAttitude {
+fn unrelated_factions_fallback(of: &FactionId, toward: &FactionId) -> FactionAttitude {
+    log::warn!(
+        "Invalid faction relations (no relation found): {} -> {}",
+        of.0,
+        toward.0
+    );
     FactionAttitude::Friendly
 }

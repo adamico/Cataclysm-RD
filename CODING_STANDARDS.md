@@ -26,7 +26,7 @@ Don't restate these. Follow the source.
 ## Errors
 
 - **Machinery** that reads input it doesn't control (loading **Content**, save/load, recorded cases) returns `Result`.
-- A rule never panics on game state. Where BN logs a debugmsg and carries on, give the fallback a name and log it.
+- A rule never panics on game state. Where BN logs a debugmsg and carries on, give the fallback a name and log it with `log::warn!`, in BN's words.
 - `panic!` belongs in tests and harnesses, and in code guarding an invariant that the types can't express. An `#[allow(clippy::unwrap_used)]` or `expect_used` outside tests needs the same reason.
 
 ## Quirks
