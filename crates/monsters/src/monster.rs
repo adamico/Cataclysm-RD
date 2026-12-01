@@ -8,6 +8,8 @@ use crate::replay_unit::PlacedUnit;
 pub(crate) const START_OF_CATACLYSM: Turns = 0;
 pub(crate) const NO_UPGRADE_TIME: i32 = -1;
 const NO_BREED: &str = "NO_BREED";
+const AQUATIC: &str = "AQUATIC";
+const FISH_POPULATION_DICE: (i32, i32) = (1, 20);
 const HURT: &str = "HURT";
 const HURT_PER_ANGER: i32 = 3;
 const FRIENDLY: i32 = -1;
@@ -164,7 +166,8 @@ impl Monster {
     /// with its type's hit points, anger and morale, a turn's worth of moves
     /// at its type's speed, wandering where it stands, and each special
     /// attack ready after a random part of its cooldown, drawn in the order
-    /// of the attacks' names.
+    /// of the attacks' names. An AQUATIC monster then rolls its fish
+    /// population, as BN does, though nothing in Monsters reads it.
     ///
     /// Placing is a replay unit of its own (ADR 0007): this starts the unit
     /// `placed tile (x,y,z)` of `tile` before it draws. Scripting's spawn
@@ -183,6 +186,10 @@ impl Monster {
                 turns_left: dice.rng(0, attack.cooldown),
             })
             .collect();
+        if monster_type.has_flag(AQUATIC) {
+            let (number, sides) = FISH_POPULATION_DICE;
+            dice.dice(number, sides);
+        }
         Self {
             kind: monster_type.id.clone(),
             tile,

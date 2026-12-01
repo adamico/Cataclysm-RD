@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use dice::Dice;
+use dice::{Dice, LoggingDice};
 use monsters::{Effect, EffectId, Monster, MonsterTypeId, MonsterTypes, Tile};
 
 #[cfg(test)]
@@ -91,6 +91,30 @@ fn placing_a_monster_draws_its_cooldowns_in_the_placed_unit_of_its_tile() {
 
     assert_eq!(dice.units, vec!["placed tile (3,4,0)"]);
     assert_eq!(dice.rng_units, vec!["placed tile (3,4,0)"; 2]);
+}
+
+#[test]
+fn placing_an_aquatic_monster_rolls_its_fish_population_after_its_cooldowns() {
+    let document = r#"[
+        { "type": "MONSTER", "id": "carp", "flags": [ "AQUATIC" ], "special_attacks": [ [ "BITE", 3 ] ] },
+        { "type": "MONSTER", "id": "rabbit", "special_attacks": [ [ "BITE", 3 ] ] }
+    ]"#;
+    let types = MonsterTypes::load_json(&[document]).unwrap();
+    let mut calls = Calls::default();
+    let mut dice = LoggingDice::new(&mut calls);
+
+    Monster::of_type(
+        types.get(&MonsterTypeId("carp".to_owned())).unwrap(),
+        TILE,
+        &mut dice,
+    );
+    Monster::of_type(
+        types.get(&MonsterTypeId("rabbit".to_owned())).unwrap(),
+        TILE,
+        &mut dice,
+    );
+
+    assert_eq!(dice.log, vec!["rng(0,3)=0", "dice(1,20)=1", "rng(0,3)=0"]);
 }
 
 #[test]
