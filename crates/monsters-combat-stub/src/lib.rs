@@ -5,7 +5,7 @@
 //! effect taken off a character, doing
 //! nothing else**, and makes no draws. Every hit roll is 0, so every melee
 //! attack misses, a gun fires no shot, and Harm landing on a monster does
-//! what [`StubCombat::harm_landing`] says: by default, nothing.
+//! nothing.
 
 use dice::Dice;
 use monsters::ports::{
@@ -86,14 +86,12 @@ pub enum CombatCall {
     },
 }
 
-/// Combat, faked: attacks miss, Harm on a monster does what it is told, every
-/// call is recorded.
+/// Combat, faked: attacks miss, Harm on a monster does nothing, every call is
+/// recorded.
 #[derive(Clone, Debug, Default)]
 pub struct StubCombat {
     /// Every call, in order.
     pub calls: Vec<CombatCall>,
-    /// What every Harm landing on a monster does to it: by default, nothing.
-    pub harm_landing: MonsterHarmOutcome,
 }
 
 impl Combat for StubCombat {
@@ -189,6 +187,6 @@ impl Combat for StubCombat {
             armour: armour.clone(),
             harm: harm.clone(),
         });
-        self.harm_landing.clone()
+        MonsterHarmOutcome::default()
     }
 }
