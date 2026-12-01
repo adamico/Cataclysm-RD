@@ -2,7 +2,8 @@
 //! of a bear trap, which leaves the trap on its tile through Items, only
 //! when it is strong enough, a grabbed monster let go when nothing
 //! grabbing stands next to it, and a monster breaking a character's grab,
-//! which Combat takes off the character. Through Monsters' public interface, every
+//! which Combat takes off the character, and a tied snake or blob slipping
+//! its bonds with no struggle. Through Monsters' public interface, every
 //! Port stubbed.
 
 use dice::Dice;
@@ -32,10 +33,14 @@ const TURNS: i32 = 2;
 const CONTENT: &str = r#"[
     { "type": "effect_type", "id": "beartrap", "show_in_info": true },
     { "type": "effect_type", "id": "grabbed", "show_in_info": true },
+    { "type": "effect_type", "id": "tied", "show_in_info": true },
     { "type": "MONSTER", "id": "strong", "hp": 80, "speed": 100,
       "melee_dice": 3, "melee_dice_sides": 6 },
     { "type": "MONSTER", "id": "weak", "hp": 80, "speed": 100,
-      "melee_dice": 2, "melee_dice_sides": 4 }
+      "melee_dice": 2, "melee_dice_sides": 4 },
+    { "type": "MONSTER", "id": "snake", "copy-from": "weak", "bodytype": "snake" },
+    { "type": "MONSTER", "id": "blob", "copy-from": "weak", "bodytype": "blob" },
+    { "type": "MONSTER", "id": "young_snake", "copy-from": "snake" }
 ]"#;
 
 #[cfg(test)]
@@ -72,6 +77,31 @@ mod helpers {
         }
     }
 
+    /// Dice under which no chance to break free comes up: every roll its
+    /// high bound, every chance failed.
+    pub(super) struct HeldFast;
+
+    impl Dice for HeldFast {
+        fn rng(&mut self, _low: i32, high: i32) -> i32 {
+            high
+        }
+        fn rng_float(&mut self, _low: f64, high: f64) -> f64 {
+            high
+        }
+        fn one_in(&mut self, _chance: i32) -> bool {
+            false
+        }
+        fn x_in_y(&mut self, _x: f64, _y: f64) -> bool {
+            false
+        }
+        fn dice(&mut self, number: i32, _sides: i32) -> i32 {
+            number
+        }
+        fn roll_remainder(&mut self, _value: f64) -> i32 {
+            0
+        }
+    }
+
     /// Two turns of the lone monster of type `name` on `TILE`, held by
     /// `effect`: the effects it still shows, and what it left through
     /// Items. An effect removed in a turn shows until the next turn's
@@ -81,11 +111,25 @@ mod helpers {
         (shown, items)
     }
 
+    /// As [`one_turn`], under [`HeldFast`]: only the effects it still shows.
+    pub(super) fn held_fast_turns(name: &str, effect: &str) -> Vec<String> {
+        turns_under(name, effect, &StubCharacters::default(), &mut HeldFast).0
+    }
+
     /// As [`one_turn`], beside `characters`: also every call into Combat.
     pub(super) fn turns_beside(
         name: &str,
         effect: &str,
         characters: &dyn Characters,
+    ) -> (Vec<String>, Vec<ItemsCall>, Vec<CombatCall>) {
+        turns_under(name, effect, characters, &mut BreaksFree)
+    }
+
+    fn turns_under(
+        name: &str,
+        effect: &str,
+        characters: &dyn Characters,
+        dice: &mut dyn Dice,
     ) -> (Vec<String>, Vec<ItemsCall>, Vec<CombatCall>) {
         let types = MonsterTypes::load_json(&[CONTENT]).unwrap();
         let monster_type = types.get(&MonsterTypeId(name.to_owned())).unwrap();
@@ -96,7 +140,7 @@ mod helpers {
         };
         let mut monsters = Monsters::default();
         monsters.arrive(
-            Monster::of_type_with(monster_type, TILE, 80, &[held], &mut BreaksFree),
+            Monster::of_type_with(monster_type, TILE, 80, &[held], dice),
             &mut StubScripting::default(),
         );
         let mut reality_bubble = StubRealityBubble::default();
@@ -121,7 +165,7 @@ mod helpers {
             pathfinding: &mut pathfinding,
         };
         for turn in TURN..TURN + TURNS {
-            monsters.take_turn(turn, &mut neighbours, &SingleThread, &mut BreaksFree);
+            monsters.take_turn(turn, &mut neighbours, &SingleThread, dice);
         }
         let shown = monsters
             .observables(&neighbours)
@@ -156,7 +200,7 @@ mod helpers {
     }
 }
 
-use helpers::{GrabbingPlayer, one_turn, turns_beside};
+use helpers::{GrabbingPlayer, held_fast_turns, one_turn, turns_beside};
 
 const PLAYER: CharacterId = CharacterId(7);
 
@@ -205,4 +249,30 @@ fn a_monster_breaking_a_characters_grab_has_combat_take_the_grab_off_the_charact
         }),
         "Combat got {combat:?}"
     );
+}
+
+#[test]
+fn a_tied_monster_that_fails_its_struggle_stays_tied() {
+    assert_eq!(held_fast_turns("weak", "tied"), vec!["tied".to_owned()]);
+}
+
+#[test]
+fn a_tied_snake_slips_its_bonds_without_a_struggle() {
+    let shown = held_fast_turns("snake", "tied");
+
+    assert!(shown.is_empty(), "still shows {shown:?}");
+}
+
+#[test]
+fn a_tied_blob_slips_its_bonds_without_a_struggle() {
+    let shown = held_fast_turns("blob", "tied");
+
+    assert!(shown.is_empty(), "still shows {shown:?}");
+}
+
+#[test]
+fn a_snake_copied_from_another_keeps_its_body_and_slips_its_bonds() {
+    let shown = held_fast_turns("young_snake", "tied");
+
+    assert!(shown.is_empty(), "still shows {shown:?}");
 }

@@ -74,6 +74,7 @@ pub struct MonsterType {
     pub(crate) flags: BTreeSet<String>,
     pub(crate) size: Size,
     pub(crate) species: Vec<SpeciesFacts>,
+    pub(crate) body_type: String,
     pub(crate) special_attacks: Vec<SpecialAttack>,
     pub(crate) factions: Arc<MonsterFactions>,
     pub(crate) aggro_character: bool,
@@ -542,6 +543,7 @@ struct MonsterJson {
     volume: Option<String>,
     flags: Option<OneOrMany>,
     species: Option<OneOrMany>,
+    bodytype: Option<String>,
     special_attacks: Option<Vec<SpecialAttackJson>>,
     material: Option<OneOrMany>,
     phase: Option<String>,
@@ -599,6 +601,7 @@ struct Resolved {
     volume_millilitres: i64,
     flags: BTreeSet<String>,
     species: BTreeSet<String>,
+    body_type: String,
     special_attacks: BTreeMap<String, SpecialAttack>,
     materials: Vec<String>,
     liquid: bool,
@@ -645,6 +648,7 @@ impl Default for Resolved {
             volume_millilitres: 0,
             flags: BTreeSet::new(),
             species: BTreeSet::new(),
+            body_type: String::new(),
             special_attacks: BTreeMap::new(),
             materials: Vec::new(),
             liquid: false,
@@ -736,6 +740,9 @@ impl<'json> Catalogue<'json> {
         }
         if let Some(species) = &object.species {
             resolved.species = species.names().into_iter().collect();
+        }
+        if let Some(body_type) = &object.bodytype {
+            resolved.body_type.clone_from(body_type);
         }
         apply_upgrades(object.upgrades.as_ref(), &mut resolved.upgrade);
         if let Some(reproduction) = &object.reproduction {
@@ -999,6 +1006,7 @@ impl<'json> Catalogue<'json> {
             flags,
             size: Size::of_volume(resolved.volume_millilitres),
             species: species_facts,
+            body_type: resolved.body_type.clone(),
             special_attacks: resolved.special_attacks.values().cloned().collect(),
             materials: resolved.materials.clone(),
             liquid: resolved.liquid,

@@ -17,7 +17,8 @@ const CRUSHED: &str = "crushed";
 const IN_PIT: &str = "in_pit";
 const GRABBED: &str = "grabbed";
 const GRABBING: &str = "grabbing";
-const SLIPS_ANY_BONDS: [&str; 3] = ["FISH", "MOLLUSK", "ROBOT"];
+const SPECIES_SLIPPING_ANY_BONDS: [&str; 3] = ["FISH", "MOLLUSK", "ROBOT"];
+const BODIES_SLIPPING_ANY_BONDS: [&str; 2] = ["snake", "blob"];
 const LIGHT_SNARE_ITEMS: [&str; 2] = ["string_36", "snare_trigger"];
 const HEAVY_SNARE_ITEMS: [&str; 2] = ["rope_6", "snare_trigger"];
 const BEAR_TRAP_ITEMS: [&str; 1] = ["beartrap"];
@@ -68,9 +69,10 @@ fn struggles_with_bonds(monster: &mut Monster, dice: &mut dyn Dice) {
     if monster.friendly == PET_FRIENDLINESS {
         return;
     }
-    let slips_out = SLIPS_ANY_BONDS
+    let slips_out = SPECIES_SLIPPING_ANY_BONDS
         .iter()
-        .any(|species| monster.facts.in_species(species));
+        .any(|species| monster.facts.in_species(species))
+        || BODIES_SLIPPING_ANY_BONDS.contains(&monster.facts.body_type.as_str());
     let threshold = f64::from(strength(monster)) * STRUGGLE_STRENGTH;
     if !slips_out && f64::from(dice.rng(0, STRUGGLE_ROLL_MOST)) > threshold {
         return;
