@@ -48,15 +48,19 @@ pub enum Attitude {
     /// monster that isn't fearless flees instead when the creature is close.
     Tracking,
     /// Leaves the creature alone: its faction is neutral to the creature's and
-    /// it is not angry enough to attack, it is not angry at all and is
-    /// healthy, or it is angry but doesn't attack characters.
+    /// it is not angry enough to attack; or its morale holds and either it is
+    /// not angry at all and is healthy, or it is angry enough but doesn't
+    /// attack characters.
     Ignoring,
     /// A pacified monster that is neither on the creature's side already nor
     /// afraid this turn: it counts as on the creature's side, like a tamed
     /// one.
     ZombieSlave,
-    /// Attacks the creature: its faction hates the creature's, or it is angry
-    /// enough, its morale holds and nothing above holds it back.
+    /// Attacks the creature. A monster that is not tamed (or is a tamed
+    /// zombie facing an NPC), not afraid this turn and not pacified attacks
+    /// when its faction hates the creature's, or when its morale holds, it is
+    /// angry enough, it attacks characters or faces no creature, and it isn't
+    /// keeping its distance too close to its goal.
     Hostile,
 }
 

@@ -442,7 +442,8 @@ pub struct MonsterHarmOutcome {
 pub struct AttackFacts {
     /// The monster that fires, by its identity.
     pub attacker: Tile,
-    /// The tile it aims at.
+    /// The tile it shoots at: its target creature's, or a moving vehicle's
+    /// within the gun's range.
     pub aim: Tile,
     /// The gun it fires, by its item type.
     pub gun: ItemTypeId,
@@ -807,7 +808,8 @@ pub trait Pathfinding {
 
 /// Every Port a monster's turn reaches, lent for the turn.
 pub struct Neighbours<'world> {
-    /// The tiles monsters stand on, step onto, bash and spring traps on.
+    /// The Reality bubble: the tiles monsters stand on, step onto, bash and
+    /// spring traps on.
     pub reality_bubble: &'world mut dyn RealityBubble,
     /// Where the player and NPCs are, how strong they look, and their effects.
     pub characters: &'world dyn Characters,
@@ -824,9 +826,11 @@ pub struct Neighbours<'world> {
     pub npc_society: &'world mut dyn NpcSociety,
     /// The fields on a monster's tile, and the fields it gives off.
     pub fields: &'world mut dyn Fields,
-    /// The scripts' hooks on monsters.
+    /// The Lua hooks Content's scripts set on monsters: on their turns,
+    /// moves, attitudes, effects and deaths.
     pub scripting: &'world mut dyn Scripting,
-    /// The specials not yet ported.
+    /// The special attacks, death effects and defences that are code, not
+    /// **Content**, and that Monsters has not ported yet.
     pub specials: &'world mut dyn HandWrittenSpecials,
     /// The pathfinder not yet ported.
     pub pathfinding: &'world mut dyn Pathfinding,
