@@ -121,7 +121,12 @@ impl MonsterFactions {
                 faction.base = Some(root.clone());
             }
         }
-        let mut queue = VecDeque::from([root.clone()]);
+        let mut queue: VecDeque<FactionId> = self
+            .by_id
+            .iter()
+            .filter(|(id, faction)| faction.base.as_ref() == Some(*id))
+            .map(|(id, _)| id.clone())
+            .collect();
         let mut done = BTreeSet::new();
         while let Some(current) = queue.pop_front() {
             if !done.insert(current.clone()) {
@@ -145,6 +150,23 @@ impl MonsterFactions {
                 }
                 queue.push_back(child);
             }
+        }
+        self.looping_factions_fallback(&done, &root);
+    }
+
+    fn looping_factions_fallback(&mut self, reached: &BTreeSet<FactionId>, root: &FactionId) {
+        let mut names = String::new();
+        for (id, faction) in &mut self.by_id {
+            if !reached.contains(id) {
+                names.push_str(&id.0);
+                names.push(' ');
+                faction.base = Some(root.clone());
+            }
+        }
+        if !names.is_empty() {
+            log::warn!(
+                "Cycle encountered when processing monster factions.  Bad factions:\n {names}"
+            );
         }
     }
 
