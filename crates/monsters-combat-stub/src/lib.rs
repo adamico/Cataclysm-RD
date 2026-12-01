@@ -3,11 +3,11 @@
 //!
 //! [`StubCombat`] **records every attack, every hit and every Harm, doing
 //! nothing else**, and makes no draws. Every hit roll is 0, so every melee
-//! attack misses, and Harm takes no hit points off.
+//! attack misses, Harm takes no hit points off, and a gun fires no shot.
 
 use dice::Dice;
-use monsters::ports::{Armour, Combat, Harm, HarmOutcome};
-use monsters::{CharacterId, Creature, ItemTypeId, Tile};
+use monsters::ports::{Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome};
+use monsters::{CharacterId, Creature, Tile};
 
 const MISSED: i32 = -1;
 
@@ -59,14 +59,10 @@ pub enum CombatCall {
         /// The character hit.
         target: CharacterId,
     },
-    /// A ranged attack.
-    RangedAttack {
-        /// The attacking monster's tile.
-        attacker: Tile,
-        /// Where it aimed.
-        aim: Tile,
-        /// What it fired.
-        gun: ItemTypeId,
+    /// A monster firing its gun attack.
+    GunFired {
+        /// What Combat was given to fire it.
+        attack: AttackFacts,
     },
     /// Harm landing on a monster.
     HarmReceived {
@@ -147,12 +143,17 @@ impl Combat for StubCombat {
         self.calls.push(CombatCall::HitLanded { attacker, target });
     }
 
-    fn ranged_attack(&mut self, attacker: Tile, aim: Tile, gun: &ItemTypeId, _dice: &mut dyn Dice) {
-        self.calls.push(CombatCall::RangedAttack {
-            attacker,
-            aim,
-            gun: gun.clone(),
+    fn fire_gun_attack(&mut self, attack: &AttackFacts, _dice: &mut dyn Dice) -> FireOutcome {
+        self.calls.push(CombatCall::GunFired {
+            attack: attack.clone(),
         });
+        FireOutcome {
+            outcome: AttackOutcome::Fired {
+                ammunition: None,
+                rounds: 0,
+            },
+            monsters_harmed: Vec::new(),
+        }
     }
 
     fn harm_received(

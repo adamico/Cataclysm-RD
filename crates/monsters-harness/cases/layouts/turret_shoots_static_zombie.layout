@@ -1,0 +1,10 @@
+# A light turret by day, out of sight of the player, with a static zombie
+# 6 tiles off: its rounds hit a monster whose defence (ZAPBACK) a hit sets
+# off at a chance of 100, yet the monster's own reaction to a round rolls
+# for it and never sets it off. The zombie is placed first, so the monster
+# a round hits isn't the second monster.
+clock 43200
+ter all t_dirt
+monster 46 0 mon_zombie_static
+monster 40 0 mon_turret_light
+turns 10

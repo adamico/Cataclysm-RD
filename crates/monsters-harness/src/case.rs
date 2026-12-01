@@ -14,7 +14,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/7";
+pub const CASE_FORMAT: &str = "bn-monsters/8";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -294,7 +294,9 @@ pub struct RecordedUnit {
     /// Its draws and calls. A call back into Monsters from inside another
     /// context's call (`"port":"Monsters"`, such as `monster::on_hit` inside
     /// Combat's melee hit) is not a call: its draws and calls are
-    /// Monsters' own, so they follow the call they were made inside.
+    /// Monsters' own, so they follow the call they were made inside, or the
+    /// enclosing call it names (`after`: a monster's gun's shot, for the rules
+    /// a round runs on the monster it hit).
     pub events: Vec<Event>,
     /// The faction orders the unit walks (`order` marks with a `u`), by
     /// their `what` (`plan_factions`, `live_factions`) and then by the
@@ -399,7 +401,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/7`.
+/// A recorded Monsters case, `bn-monsters/8`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -633,6 +635,7 @@ fn definition(line: &Value) -> Result<Definition, CaseError> {
 }
 
 const MONSTERS_PORT: &str = "Monsters";
+const LIFTED_AFTER: &str = "after";
 
 fn identity_text(member: &Value) -> Option<String> {
     if let Some(tile) = member.get("monster").and_then(tile_of) {
@@ -833,7 +836,17 @@ impl Reader {
         }
         let depth = self.open_calls.get(&unit).map_or(0, Vec::len);
         if call.port == MONSTERS_PORT {
-            if let Some(enclosing) = depth.checked_sub(1) {
+            let named = call
+                .inputs
+                .get(LIFTED_AFTER)
+                .and_then(Value::as_str)
+                .and_then(|after| {
+                    self.open_calls
+                        .get(&unit)?
+                        .iter()
+                        .rposition(|open| open.function == after)
+                });
+            if let Some(enclosing) = named.or_else(|| depth.checked_sub(1)) {
                 self.after_calls
                     .entry((unit, enclosing))
                     .or_default()

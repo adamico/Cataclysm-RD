@@ -180,6 +180,27 @@ pub trait RealityBubble {
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32) {
         (0, 0)
     }
+    /// Whether a rotated vehicle's frame stands across the diagonal step from
+    /// `from` to the next tile `to`, so a creature can't squeeze through
+    /// (`map::obstructed_by_vehicle_rotation`). Unless an Adapter says
+    /// otherwise, nothing does.
+    fn vehicle_rotation_obstructs(&self, _from: Tile, _to: Tile) -> bool {
+        false
+    }
+    /// The tiles of the clearest straight line from `from` to `to`, after
+    /// `from` and up to `to`, as BN's map finds it (`map::find_clear_path`):
+    /// of the lines between them, the first the map sees through, else the
+    /// ideal one. Unless an Adapter says otherwise, none: the way is open.
+    fn clear_path(&self, _from: Tile, _to: Tile) -> Vec<Tile> {
+        Vec::new()
+    }
+    /// The tile of a moving vehicle that a monster on `from` sees within
+    /// `range` tiles and would aim at, its controls first and else the
+    /// nearest part on the line to it, as BN's gun attack finds it. Unless
+    /// an Adapter says otherwise, none moves.
+    fn moving_vehicle_aim(&self, _from: Tile, _range: i32) -> Option<Tile> {
+        None
+    }
 }
 
 /// The characters, the player and NPCs, as far as monsters find them.
@@ -201,6 +222,12 @@ pub trait Characters {
     /// grabbed creature stands next to it. Unless an Adapter says
     /// otherwise, no character has any effect: `false`.
     fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool {
+        false
+    }
+    /// Whether `character` has the trait `trait_name`, such as toxic flesh,
+    /// which poisons a monster that bites it. Unless an Adapter says
+    /// otherwise, no character has any trait: `false`.
+    fn has_trait(&self, _character: CharacterId, _trait_name: &str) -> bool {
         false
     }
 }
@@ -284,6 +311,13 @@ pub trait Perception: Sync {
     fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool;
     /// The scent a monster smells on `tile`, if any.
     fn smells(&self, tile: Tile) -> Option<Scent>;
+    /// Whether there is a line of sight from `viewer` to the tile `target`
+    /// within `range` tiles, whatever stands there: a monster looking where
+    /// it might leap. Unless an Adapter says otherwise, it is answered as
+    /// [`Perception::sees`] a monster standing on `target`.
+    fn sees_tile(&self, viewer: Tile, range: i32, target: Tile) -> bool {
+        self.sees(viewer, range, Creature::Monster(target))
+    }
 }
 
 /// The light on the tiles of the Reality bubble. Planning asks it from many
@@ -297,6 +331,12 @@ pub trait Light: Sync {
     fn is_lit(&self, _tile: Tile) -> bool {
         false
     }
+    /// Whether `tile` is in sunlight: outdoors, by day, under a sky the
+    /// weather lets the sun through. Unless an
+    /// Adapter says otherwise, no tile is.
+    fn in_sunlight(&self, _tile: Tile) -> bool {
+        false
+    }
 }
 
 /// **Harm** of one damage type.
@@ -308,6 +348,8 @@ pub struct HarmUnit {
     pub amount: f32,
     /// How much armour it ignores.
     pub armour_penetration: f32,
+    /// How much the armour it meets counts: 1 for all of it.
+    pub armour_multiplier: f32,
     /// The share of `amount` that lands, from how well the attack went: 1
     /// for all of it.
     pub scale: f32,
@@ -329,6 +371,84 @@ pub struct HarmOutcome {
     pub per_damage_type: Vec<(DamageTypeId, i32)>,
     /// The body part it landed on: none for a target without body parts.
     pub body_part: Option<String>,
+}
+
+/// What Combat needs to fire a monster's gun attack: the gun, the mode it
+/// fires in, and the stand-in shooter BN gives it, with the attack's stats
+/// and skills.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AttackFacts {
+    /// The monster that fires, by its identity.
+    pub attacker: Tile,
+    /// The tile it aims at.
+    pub aim: Tile,
+    /// The gun.
+    pub gun: ItemTypeId,
+    /// The gun's mode for the range it fires at: empty for its default.
+    pub mode: String,
+    /// The ammunition the attack loads first, if it names any: else the
+    /// gun's default.
+    pub ammunition_slot: Option<ItemTypeId>,
+    /// The ammunition the monster carries, and how much of each: Combat
+    /// loads what fits the slot, the kind it has most of.
+    pub ammunition: Vec<(ItemTypeId, i32)>,
+    /// The monster type's gun attacks, each gun with the ammunition it
+    /// names, which say what else fits the slot.
+    pub guns: Vec<(ItemTypeId, Vec<ItemTypeId>)>,
+    /// The shooter's skills and their levels.
+    pub skills: Vec<(String, i32)>,
+    /// The shooter's strength.
+    pub strength: i32,
+    /// The shooter's dexterity.
+    pub dexterity: i32,
+    /// The shooter's intelligence.
+    pub intelligence: i32,
+    /// The shooter's perception.
+    pub perception: i32,
+    /// Whether its shots never land critical hits.
+    pub no_critical_hits: bool,
+    /// Whether the monster is the player's friend, so the shooter follows
+    /// the player.
+    pub friendly: bool,
+}
+
+/// What came of a monster's gun attack.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AttackOutcome {
+    /// The gun didn't have the ammunition to fire.
+    OutOfAmmunition,
+    /// The gun fired `rounds` shots of `ammunition`, if it loads any.
+    Fired {
+        /// The ammunition it loaded.
+        ammunition: Option<ItemTypeId>,
+        /// How many shots it fired, each a round spent.
+        rounds: i32,
+    },
+}
+
+/// The **Harm** one shot of a monster's gun landed on a monster, as Combat
+/// dealt it: Monsters puts the effects on, takes the hit points off, and
+/// the monster dies of it or reacts to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MonsterHarm {
+    /// The monster the shot hit, by its identity.
+    pub monster: Tile,
+    /// The effects the shot's Harm put on it, in the order Combat gave
+    /// them, before it took the hit points off: a bullet or a cut deep
+    /// enough makes it bleed.
+    pub effects: Vec<Effect>,
+    /// The hit points the shot took off.
+    pub hit_points_lost: i32,
+}
+
+/// What came of a monster firing its gun attack: the shots fired, and what
+/// each shot that hit a monster did to it, in the order the shots landed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FireOutcome {
+    /// The shots fired, and the ammunition they spent.
+    pub outcome: AttackOutcome,
+    /// What each shot that hit a monster did to it, in the order they landed.
+    pub monsters_harmed: Vec<MonsterHarm>,
 }
 
 /// A monster's armour against each damage type.
@@ -400,11 +520,49 @@ pub trait Combat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> i32;
+    /// [`Combat::harm`], answering what it dealt: the hit points it took
+    /// off, and the body part it landed on, the one `body_parts` names first
+    /// or the one Combat picked. Unless an Adapter says otherwise, it is
+    /// [`Combat::harm`]'s total, on the part Monsters picked.
+    fn special_harm(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        body_parts: &[(String, f32)],
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> HarmOutcome {
+        let total = self.harm(attacker, target, hit_spread, body_parts, harm, dice);
+        HarmOutcome {
+            total,
+            per_damage_type: Vec::new(),
+            body_part: body_parts.first().map(|(part, _)| part.clone()),
+        }
+    }
     /// The character `target` reacts to a hit from the monster on
     /// `attacker` (`Character::on_hit`).
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
-    /// The monster on `attacker` fires `gun` at `aim`.
-    fn ranged_attack(&mut self, attacker: Tile, aim: Tile, gun: &ItemTypeId, dice: &mut dyn Dice);
+    /// A monster fires its gun attack, as `attack` says through the
+    /// stand-in shooter: Combat loads the ammunition, checks the gun has
+    /// enough, and fires. What came of it, and the Harm each shot landed
+    /// on a monster (`Creature::deal_projectile_attack`), in the order the
+    /// shots landed: Monsters applies each in that order.
+    fn fire_gun_attack(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> FireOutcome;
+    /// The creature a monster friendly to the player, on `attacker`, aims
+    /// its gun at, within `range` tiles, and the tile it stands on: the most
+    /// dangerous hostile it sees for its distance, none that would put the
+    /// player's friends in the line of fire
+    /// as BN aims a friendly turret. Unless an Adapter
+    /// says otherwise, there is none.
+    fn hostile_target_for_ally(
+        &mut self,
+        _attacker: Tile,
+        _range: i32,
+        _gun: &ItemTypeId,
+    ) -> Option<(Creature, Tile)> {
+        None
+    }
     /// `harm` lands on the monster on `victim`, through `armour`. The hit
     /// points it takes off.
     fn harm_received(

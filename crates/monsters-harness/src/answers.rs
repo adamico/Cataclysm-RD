@@ -3,9 +3,10 @@ use std::sync::Mutex;
 
 use dice::{Dice, ForeignCall};
 use monsters::ports::{
-    Armour, Characters, City, Combat, Corpse, FieldOutcome, Fields, HandWrittenSpecials, Harm,
-    HarmOutcome, HordeTarget, Items, Light, MapFlag, Neighbours, Perception, RealityBubble, Scent,
-    Scripting, TrapFacts, TrapOutcome, WorldGeneration,
+    Armour, AttackFacts, AttackOutcome, Characters, City, Combat, Corpse, FieldOutcome, Fields,
+    FireOutcome, HandWrittenSpecials, Harm, HarmOutcome, HordeTarget, Items, Light, MapFlag,
+    MonsterHarm, Neighbours, Perception, RealityBubble, Scent, Scripting, TrapFacts, TrapOutcome,
+    WorldGeneration,
 };
 use monsters::{
     Attitude, CharacterId, Creature, DamageTypeId, DeathEffectId, DefenceId, Effect, EffectId,
@@ -126,9 +127,14 @@ fn check_tile(call: &ForeignCall, name: &str, rust: Tile) {
 /// silence (0 heard, 0 ambient), below any monster's threshold. Asking
 /// about a sound BN's monster there didn't weigh (its `heeds` mark: the
 /// sounds its kind doesn't ignore) is a mismatch.
+///
+/// The clearest line between two tiles is BN's `map::find_clear_path`
+/// read of that turn between them (a leap's look at its landing); asking
+/// for one BN didn't read that turn is a mismatch.
 #[derive(Clone, Debug, Default)]
 pub struct CaseRealityBubble {
     turn: Turns,
+    clear_paths: HashMap<(Turns, Tile, Tile), Vec<Tile>>,
     sounds: HashMap<Turns, Vec<(u32, Tile, i32, String)>>,
     hearings: HashMap<(Turns, Tile, u32), (i32, i32)>,
     heedings: HashMap<(Turns, Tile), Vec<u32>>,
@@ -177,6 +183,7 @@ impl CaseRealityBubble {
                 .collect(),
             uniform: case.uniform_submaps.clone(),
             outdoors: case.outdoors.clone(),
+            clear_paths: clear_paths_of(case),
             ..Self::default()
         };
         for sound in &case.sounds {
@@ -221,7 +228,56 @@ impl CaseRealityBubble {
     }
 }
 
+fn tile_list(value: Option<&Value>) -> Vec<Tile> {
+    let coordinate = |tile: &Value, index: usize| {
+        tile.get(index)
+            .and_then(Value::as_i64)
+            .and_then(|value| i32::try_from(value).ok())
+            .unwrap_or_default()
+    };
+    value.and_then(Value::as_array).map_or_default(|tiles| {
+        tiles
+            .iter()
+            .map(|tile| Tile {
+                x: coordinate(tile, 0),
+                y: coordinate(tile, 1),
+                z: coordinate(tile, 2),
+            })
+            .collect()
+    })
+}
+
+fn clear_paths_of(case: &Case) -> HashMap<(Turns, Tile, Tile), Vec<Tile>> {
+    let mut paths = HashMap::new();
+    for recorded in &case.recorded_turns {
+        for call in case.calls_in_turn(recorded.turn) {
+            if call.function != CLEAR_PATH {
+                continue;
+            }
+            if let (Some(from), Some(to)) = (call.input_tile("from"), call.input_tile("to")) {
+                paths.insert((recorded.turn, from, to), tile_list(call.inputs.get("r")));
+            }
+        }
+    }
+    paths
+}
+
+const CLEAR_PATH: &str = "map::find_clear_path";
+
 impl RealityBubble for CaseRealityBubble {
+    fn clear_path(&self, from: Tile, to: Tile) -> Vec<Tile> {
+        self.clear_paths
+            .get(&(self.turn, from, to))
+            .cloned()
+            .unwrap_or_else(|| {
+                panic!(
+                    "replay mismatch in turn {}: Rust asked for the clear path from {from:?} to \
+                     {to:?}; BN never read {CLEAR_PATH} between them that turn",
+                    self.turn
+                )
+            })
+    }
+
     fn is_inside(&self, tile: Tile) -> bool {
         let (least, most) = self.corners;
         (least.x..=most.x).contains(&tile.x) && (least.y..=most.y).contains(&tile.y)
@@ -376,6 +432,7 @@ struct TurnReads {
     sightings: HashMap<(Tile, Tile, i32), bool>,
     scents: HashMap<Tile, i32>,
     light: HashMap<Tile, f32>,
+    sunlight: HashMap<Tile, bool>,
 }
 
 fn read_result(call: &RecordedCall) -> Option<f64> {
@@ -413,6 +470,11 @@ impl TurnReads {
                         )]
                         let strength = result as i32;
                         reads.scents.insert(at, strength);
+                    }
+                }
+                "game::is_in_sunlight" => {
+                    if let Some(at) = call.input_tile("at") {
+                        reads.sunlight.insert(at, result != 0.0);
                     }
                 }
                 "map::ambient_light_at" => {
@@ -525,12 +587,34 @@ impl Perception for CasePerception {
     }
 }
 
-/// The light on a tile, as BN read it in the turn (`map::ambient_light_at`).
-/// A read BN didn't make that turn is a mismatch.
-#[derive(Clone, Debug, Default)]
+/// The light on a tile, as BN read it in the turn (`map::ambient_light_at`),
+/// and whether a tile is in sunlight, as a gun attack that needs the sun
+/// read it (the case's sunlight reads). A read BN didn't make that turn is a
+/// mismatch, and so is a sunlight read BN made that Rust never asks
+/// ([`CaseNeighbours::end_turn`]).
+#[derive(Debug, Default)]
 pub struct CaseLight {
     turn: Turns,
     reads: HashMap<Tile, f32>,
+    sunlight: HashMap<Tile, bool>,
+    sunlight_asked: Mutex<BTreeSet<Tile>>,
+}
+
+impl CaseLight {
+    fn sunlight_unasked(&self) -> Vec<String> {
+        let asked = self
+            .sunlight_asked
+            .lock()
+            .map_or_default(|asked| asked.clone());
+        let mut unasked: Vec<String> = self
+            .sunlight
+            .keys()
+            .filter(|tile| !asked.contains(tile))
+            .map(|tile| format!("game::is_in_sunlight at {tile:?}"))
+            .collect();
+        unasked.sort();
+        unasked
+    }
 }
 
 impl Light for CaseLight {
@@ -539,6 +623,19 @@ impl Light for CaseLight {
             panic!(
                 "replay mismatch in turn {}: Rust read the light on {tile:?}; BN never read \
                  map::ambient_light_at there that turn",
+                self.turn
+            )
+        })
+    }
+
+    fn in_sunlight(&self, tile: Tile) -> bool {
+        if let Ok(mut asked) = self.sunlight_asked.lock() {
+            asked.insert(tile);
+        }
+        self.sunlight.get(&tile).copied().unwrap_or_else(|| {
+            panic!(
+                "replay mismatch in turn {}: Rust asked whether {tile:?} is in sunlight; BN's \
+                 gun attacks never read game::is_in_sunlight there that turn",
                 self.turn
             )
         })
@@ -854,7 +951,9 @@ fn close(rust: f64, recorded: f64) -> bool {
     (rust - recorded).abs() <= FLOAT_TOLERANCE * recorded.abs().max(1.0)
 }
 
-fn recorded_harm(call: &ForeignCall, name: &str) -> Vec<(String, f64, f64, f64)> {
+type HarmTuple = (String, f64, f64, f64, f64);
+
+fn recorded_harm(call: &ForeignCall, name: &str) -> Vec<HarmTuple> {
     let mut units = Vec::new();
     for index in 0.. {
         let unit = format!("{name}.{index}");
@@ -862,14 +961,14 @@ fn recorded_harm(call: &ForeignCall, name: &str) -> Vec<(String, f64, f64, f64)>
             break;
         };
         let part = |part: usize| named_number(call, &format!("{unit}.{part}")).unwrap_or(f64::NAN);
-        units.push((damage_type.to_owned(), part(1), part(2), part(3)));
+        units.push((damage_type.to_owned(), part(1), part(2), part(3), part(4)));
     }
     units
 }
 
 fn check_harm(call: &ForeignCall, name: &str, harm: &Harm) {
     let mut recorded = recorded_harm(call, name);
-    let mut rust: Vec<(String, f64, f64, f64)> = harm
+    let mut rust: Vec<HarmTuple> = harm
         .units
         .iter()
         .map(|unit| {
@@ -878,6 +977,7 @@ fn check_harm(call: &ForeignCall, name: &str, harm: &Harm) {
                 f64::from(unit.amount),
                 f64::from(unit.armour_penetration),
                 f64::from(unit.scale),
+                f64::from(unit.armour_multiplier),
             )
         })
         .collect();
@@ -889,11 +989,12 @@ fn check_harm(call: &ForeignCall, name: &str, harm: &Harm) {
                 && close(mine.1, theirs.1)
                 && close(mine.2, theirs.2)
                 && close(mine.3, theirs.3)
+                && close(mine.4, theirs.4)
         });
     assert!(
         same,
         "replay mismatch in {}: Rust's {} deals {rust:?}, BN's {recorded:?} \
-         (type, amount, armour penetration, multiplier)",
+         (type, amount, armour penetration, multiplier, armour multiplier)",
         site_of(call),
         call.name
     );
@@ -930,12 +1031,22 @@ fn integer_argument(call: &ForeignCall, name: &str) -> i32 {
 /// - Harm from a special attack: `Creature::select_body_part` (the hit
 ///   spread) when Monsters picked no body part, then `Creature::deal_damage`,
 ///   on the part Monsters picked if it did, the Harm, and the damage it
-///   dealt (`total`);
+///   dealt (`total`) on the part it landed on (the call's `bp`);
 /// - an effect a hit gives a character: `Creature::add_effect`, the effect,
 ///   its duration and its body part (when Rust names none, BN's part for the
 ///   whole creature);
 /// - a character's reaction to a hit: `Character::on_hit`;
-/// - a ranged attack: the recorded projectile attack.
+/// - a monster's gun attack: `item::ammo_sufficient` (the gun, and the
+///   ammunition loaded, which must be as much as the monster carries of
+///   it, up to the gun's capacity, each kind carried once), then, if the
+///   gun had enough, the recorded shot (the attacker, the aim, the gun and
+///   its mode, and the stand-in shooter's stats, skills, critical hits and
+///   friendliness), answering the rounds it fired (`r`) of that
+///   ammunition, and what each round did to each monster it hit (its
+///   `harmed`: the monster, the hit points it took off, and the effects it
+///   put on, with their durations and intensities), in the order they
+///   landed. The monster's own part of each hit (the effects' processing,
+///   its death, its reaction to the hit) follows the shot.
 ///
 /// Live dice answer that every attack misses and Harm takes nothing off.
 /// Harm received is not recorded yet: it takes nothing off.
@@ -946,6 +1057,99 @@ const ADD_EFFECT: &str = "Creature::add_effect";
 const WHOLE_BODY: &str = "num_bp";
 const NO_BODY_PART: &str = "bp_null";
 const DEALT: &str = "dealt.";
+const AMMUNITION_CHECK: &str = "item::ammo_sufficient";
+const FIRE_GUN: &str = "ranged::fire_gun";
+const NO_ITEM: &str = "null";
+const DEFAULT_GUN_MODE: &str = "DEFAULT";
+const INSIDE: &str = "inside";
+const ROUND: &str = "projectile_attack";
+const HARMED: &str = "harmed";
+
+const STAND_IN_SKILL_LEVEL: i32 = 8;
+const SKILLS: &str = "shooter.skills.";
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes skill levels as exact integers"
+)]
+fn check_shooter(call: &ForeignCall, attack: &AttackFacts) {
+    check_integer(call, "shooter.str", attack.strength);
+    check_integer(call, "shooter.dex", attack.dexterity);
+    check_integer(call, "shooter.int", attack.intelligence);
+    check_integer(call, "shooter.per", attack.perception);
+    check_integer(call, "shooter.no_crits", i32::from(attack.no_critical_hits));
+    check_integer(call, "shooter.follows", i32::from(attack.friendly));
+    let mut recorded: Vec<(String, i32)> = call
+        .args
+        .iter()
+        .filter_map(|(name, level)| Some((name.strip_prefix(SKILLS)?.to_owned(), *level as i32)))
+        .collect();
+    let mut rust: Vec<(String, i32)> = attack
+        .skills
+        .iter()
+        .filter(|(_, level)| *level != STAND_IN_SKILL_LEVEL)
+        .cloned()
+        .collect();
+    recorded.sort();
+    rust.sort();
+    assert!(
+        recorded == rust,
+        "replay mismatch in {}: Rust's stand-in shooter has the skills {rust:?} (beyond level \
+         {STAND_IN_SKILL_LEVEL}), BN's {recorded:?}",
+        site_of(call)
+    );
+}
+
+fn check_text(call: &ForeignCall, name: &str, rust: &str) {
+    let recorded = named_text(call, name);
+    assert!(
+        recorded == Some(rust),
+        "replay mismatch in {}: Rust called {} with {name} {rust:?}, BN with {recorded:?}",
+        site_of(call),
+        call.name
+    );
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the recorder writes damage, durations and intensities as exact integers"
+)]
+fn monsters_harmed(shot: &ForeignCall) -> Vec<MonsterHarm> {
+    let mut harmed = Vec::new();
+    for round in 0.. {
+        let Some(function) = named_text(shot, &format!("{INSIDE}.{round}.fn")) else {
+            break;
+        };
+        if function != ROUND {
+            continue;
+        }
+        for hit in 0.. {
+            let landed = format!("{INSIDE}.{round}.{HARMED}.{hit}");
+            if named_number(shot, &format!("{landed}.0.monster.0")).is_none() {
+                break;
+            }
+            let mut effects = Vec::new();
+            for index in 0.. {
+                let effect = format!("{landed}.2.{index}");
+                let Some(id) = named_text(shot, &format!("{effect}.0")) else {
+                    break;
+                };
+                let part = |part: usize| shot.ret(&format!("{effect}.{part}")) as i32;
+                effects.push(Effect {
+                    effect: EffectId(id.to_owned()),
+                    duration: part(1),
+                    intensity: part(2),
+                });
+            }
+            harmed.push(MonsterHarm {
+                monster: tile_argument(shot, &format!("{landed}.0.monster")),
+                effects,
+                hit_points_lost: shot.ret(&format!("{landed}.1")) as i32,
+            });
+        }
+    }
+    harmed
+}
 
 impl Combat for CaseCombat {
     fn hit_roll(&mut self, accuracy: f32, dice: &mut dyn Dice) -> f32 {
@@ -1055,6 +1259,19 @@ impl Combat for CaseCombat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> i32 {
+        self.special_harm(attacker, target, hit_spread, body_parts, harm, dice)
+            .total
+    }
+
+    fn special_harm(
+        &mut self,
+        attacker: Tile,
+        target: Creature,
+        hit_spread: i32,
+        body_parts: &[(String, f32)],
+        harm: &Harm,
+        dice: &mut dyn Dice,
+    ) -> HarmOutcome {
         let picked = body_parts.first().map(|(part, _)| part.as_str());
         if picked.is_none()
             && let Some(call) = dice.foreign("Creature::select_body_part")
@@ -1064,7 +1281,7 @@ impl Combat for CaseCombat {
             check_integer(&call, "hit_roll", hit_spread);
         }
         let Some(call) = dice.foreign("Creature::deal_damage") else {
-            return 0;
+            return HarmOutcome::default();
         };
         check_attacker(&call, "source", attacker);
         check_creature(&call, "victim", target);
@@ -1078,7 +1295,13 @@ impl Combat for CaseCombat {
                 site_of(&call)
             );
         }
-        integer_result(&call, "total")
+        HarmOutcome {
+            total: integer_result(&call, "total"),
+            per_damage_type: Vec::new(),
+            body_part: named_text(&call, "bp")
+                .filter(|part| !part.is_empty() && *part != NO_BODY_PART)
+                .map(str::to_owned),
+        }
     }
 
     fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice) {
@@ -1088,14 +1311,84 @@ impl Combat for CaseCombat {
         }
     }
 
-    fn ranged_attack(
-        &mut self,
-        _attacker: Tile,
-        _aim: Tile,
-        _gun: &ItemTypeId,
-        dice: &mut dyn Dice,
-    ) {
-        dice.foreign("projectile_attack");
+    fn fire_gun_attack(&mut self, attack: &AttackFacts, dice: &mut dyn Dice) -> FireOutcome {
+        let Some(check) = dice.foreign(AMMUNITION_CHECK) else {
+            return FireOutcome {
+                outcome: AttackOutcome::Fired {
+                    ammunition: None,
+                    rounds: 0,
+                },
+                monsters_harmed: Vec::new(),
+            };
+        };
+        check_text(&check, "gun", &attack.gun.0);
+        let firing = attack.guns.iter().any(|(gun, ammunition)| {
+            *gun == attack.gun && ammunition.first() == attack.ammunition_slot.as_ref()
+        });
+        assert!(
+            firing,
+            "replay mismatch in {}: Rust's monster fires {:?} loading {:?} first, which isn't \
+             among its type's gun attacks {:?}",
+            site_of(&check),
+            attack.gun,
+            attack.ammunition_slot,
+            attack.guns
+        );
+        let ammunition = named_text(&check, "ammo")
+            .filter(|ammunition| !ammunition.is_empty() && *ammunition != NO_ITEM)
+            .map(|ammunition| ItemTypeId(ammunition.to_owned()));
+        let carried = ammunition.as_ref().map_or(0, |loaded| {
+            attack
+                .ammunition
+                .iter()
+                .filter(|(kind, _)| kind == loaded)
+                .map(|(_, count)| *count)
+                .sum()
+        });
+        let capacity = integer_argument(&check, "capacity");
+        let loaded = if capacity > 0 {
+            carried.min(capacity)
+        } else {
+            carried
+        };
+        check_integer(&check, "charges", loaded);
+        let mut kinds: Vec<&ItemTypeId> = attack.ammunition.iter().map(|(kind, _)| kind).collect();
+        kinds.sort_by(|left, right| left.0.cmp(&right.0));
+        kinds.dedup();
+        assert!(
+            kinds.len() == attack.ammunition.len(),
+            "replay mismatch in {}: Rust's monster carries one kind of ammunition twice: {:?} \
+             (BN keeps one count of each)",
+            site_of(&check),
+            attack.ammunition
+        );
+        let out_of_ammunition = FireOutcome {
+            outcome: AttackOutcome::OutOfAmmunition,
+            monsters_harmed: Vec::new(),
+        };
+        if check.ret("r") == 0.0 {
+            return out_of_ammunition;
+        }
+        let Some(shot) = dice.foreign(FIRE_GUN) else {
+            return out_of_ammunition;
+        };
+        check_attacker(&shot, "attacker", attack.attacker);
+        check_tile(&shot, "aim", attack.aim);
+        check_text(&shot, "gun", &attack.gun.0);
+        let mode = if attack.mode.is_empty() {
+            DEFAULT_GUN_MODE
+        } else {
+            attack.mode.as_str()
+        };
+        check_text(&shot, "mode", mode);
+        check_shooter(&shot, attack);
+        FireOutcome {
+            outcome: AttackOutcome::Fired {
+                ammunition,
+                rounds: integer_result(&shot, "r"),
+            },
+            monsters_harmed: monsters_harmed(&shot),
+        }
     }
 
     fn harm_received(
@@ -1535,6 +1828,8 @@ impl CaseNeighbours {
         self.light = CaseLight {
             turn,
             reads: reads.light.clone(),
+            sunlight: reads.sunlight.clone(),
+            sunlight_asked: Mutex::new(BTreeSet::new()),
         };
         self.perception = CasePerception {
             turn,
@@ -1557,6 +1852,13 @@ impl CaseNeighbours {
         assert!(
             unasked.is_empty(),
             "replay mismatch in turn {}: BN read what Rust never asked: {}",
+            self.perception.turn,
+            unasked.join("; ")
+        );
+        let unasked = self.light.sunlight_unasked();
+        assert!(
+            unasked.is_empty(),
+            "replay mismatch in turn {}: BN's gun attacks read what Rust never asked: {}",
             self.perception.turn,
             unasked.join("; ")
         );

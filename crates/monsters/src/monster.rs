@@ -1,6 +1,6 @@
 use dice::Dice;
 
-use crate::content::{EffectId, MonsterTypeId, SpecialAttackId};
+use crate::content::{EffectId, ItemTypeId, MonsterTypeId, SpecialAttackId};
 use crate::monster_type::MonsterType;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
@@ -110,6 +110,7 @@ pub struct Monster {
     pub(crate) baby_timer: Option<Turns>,
     pub(crate) horde_attraction: Option<HordeAttraction>,
     pub(crate) dead: bool,
+    pub(crate) ammunition: Vec<(ItemTypeId, i32)>,
 }
 
 impl Monster {
@@ -152,6 +153,7 @@ impl Monster {
             baby_timer: None,
             horde_attraction: None,
             dead: false,
+            ammunition: Vec::new(),
         }
     }
 
@@ -209,6 +211,7 @@ impl Monster {
             baby_timer: None,
             horde_attraction: None,
             dead: false,
+            ammunition: monster_type.starting_ammunition.clone(),
         }
     }
 

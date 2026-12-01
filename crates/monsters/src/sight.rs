@@ -11,6 +11,7 @@ const DARKNESS: i32 = 0;
 const IMPAIRED_SIGHT: i32 = 1;
 const ALWAYS_SEEN_WITHIN: i32 = 1;
 const LIT_VIEW_DISTANCE: i32 = 60;
+const NO_SIGHT: &str = "no_sight";
 
 pub(crate) const TERRAIN_ONLY: i32 = -1;
 
@@ -91,5 +92,31 @@ impl Senses<'_> {
         }
         let range = if lit { LIT_VIEW_DISTANCE } else { range_least };
         self.perception.sees(viewer.tile, range, target.creature)
+    }
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "BN passes the float light level to an int parameter"
+    )]
+    pub(crate) fn sees_tile(&self, viewer: &Monster, target: Tile) -> bool {
+        let wanted = distance(viewer.tile, target);
+        let range_most = farthest_sight(viewer);
+        if wanted > range_most {
+            return false;
+        }
+        let ambient = self.light.level(target);
+        let range_least = sight_range(viewer, ambient as i32).min(range_most);
+        let lit = self.light.is_lit(target);
+        if wanted > range_least && !lit {
+            return false;
+        }
+        let range = if viewer.has_effect(NO_SIGHT) {
+            IMPAIRED_SIGHT
+        } else if lit {
+            LIT_VIEW_DISTANCE
+        } else {
+            range_least
+        };
+        self.perception.sees_tile(viewer.tile, range, target)
     }
 }
