@@ -1,0 +1,11 @@
+# A zougar 6 tiles from the player at night, walls across some of the lines
+# to the tiles it could land on: a blocked line (map::find_clear_path
+# through a wall) rules the tile out.
+ter all t_dirt
+ter 2 1 t_wall
+ter 2 2 t_wall
+ter 3 1 t_wall
+ter 3 2 t_wall
+ter 2 -1 t_wall
+monster 6 0 mon_zougar
+turns 8

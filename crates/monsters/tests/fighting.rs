@@ -3,9 +3,10 @@
 
 use dice::Dice;
 use monsters::ports::{
-    Armour, Combat, Harm, HarmOutcome, MonsterHarmOutcome, Neighbours, Perception, Scent,
+    Armour, AttackFacts, AttackOutcome, Combat, FireOutcome, Harm, HarmOutcome, MonsterHarmOutcome,
+    Neighbours, Perception, Scent,
 };
-use monsters::{CharacterId, Creature, ItemTypeId, Monster, MonsterTypeId, MonsterTypes, Monsters};
+use monsters::{CharacterId, Creature, Monster, MonsterTypeId, MonsterTypes, Monsters};
 use monsters::{Tile, Turns};
 use monsters_characters_stub::StubCharacters;
 use monsters_fields_stub::StubFields;
@@ -34,10 +35,10 @@ const CONTENT: &str = r#"[
 #[cfg(test)]
 mod helpers {
     use super::{
-        Armour, CharacterId, Combat, Creature, Dice, Harm, HarmOutcome, ItemTypeId,
-        MonsterHarmOutcome, Neighbours, Perception, Scent, StubCharacters, StubFields, StubItems,
-        StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting, StubSpecials,
-        Tile, Turns,
+        Armour, AttackFacts, AttackOutcome, CharacterId, Combat, Creature, Dice, FireOutcome, Harm,
+        HarmOutcome, MonsterHarmOutcome, Neighbours, Perception, Scent, StubCharacters, StubFields,
+        StubItems, StubLight, StubNpcSociety, StubPathfinding, StubRealityBubble, StubScripting,
+        StubSpecials, Tile, Turns,
     };
     use super::{CONTENT, MonsterTypeId, MonsterTypes};
     use monsters::EffectId;
@@ -138,13 +139,14 @@ mod helpers {
             self.dealt
         }
         fn hit_landed(&mut self, _attacker: Tile, _target: CharacterId, _dice: &mut dyn Dice) {}
-        fn ranged_attack(
-            &mut self,
-            _attacker: Tile,
-            _aim: Tile,
-            _gun: &ItemTypeId,
-            _dice: &mut dyn Dice,
-        ) {
+        fn fire_gun_attack(&mut self, _attack: &AttackFacts, _dice: &mut dyn Dice) -> FireOutcome {
+            FireOutcome {
+                outcome: AttackOutcome::Fired {
+                    ammunition: None,
+                    rounds: 0,
+                },
+                monsters_harmed: Vec::new(),
+            }
         }
         fn harm_received(
             &mut self,
@@ -178,7 +180,7 @@ mod helpers {
                 characters: StubCharacters::default(),
                 items: StubItems::default(),
                 perception: SeesAll,
-                light: StubLight,
+                light: StubLight::default(),
                 combat: Lands { dealt },
                 npc_society: StubNpcSociety::default(),
                 fields: StubFields::default(),

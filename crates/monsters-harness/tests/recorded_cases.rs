@@ -1,4 +1,4 @@
-//! The Monsters recorder's cases (`bn-monsters/8`, issues #36, #38, #39,
+//! The Monsters recorder's cases (`bn-monsters/9`, issues #36, #38, #39,
 //! #41, #43, #44 and #45): every draw is filed under ADR 0007's key (a
 //! layout's placing under `placed`, with the layout's own settings), Hordes
 //! under the Horde key, each monster type's species order is recorded, so
@@ -77,7 +77,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/8", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/9", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -365,9 +365,22 @@ mod recorded_cases {
         assert_eq!(corpses, 2, "each death leaves its corpse through Items");
     }
 
-    /// The calls back into Monsters: a monster hit reacting, and an effect a
-    /// sprung trap's own code puts on a monster.
-    const MONSTERS_CALL_BACKS: [&str; 2] = ["monster::on_hit", "Creature::add_effect"];
+    /// The calls back into Monsters: a monster hit reacting, an effect a
+    /// sprung trap's own code puts on a monster, and, inside a round of a
+    /// monster's gun, the monster it hit processing an effect the round put
+    /// on it and dying of the round.
+    const MONSTERS_CALLS_BACK: [&str; 4] = [
+        ON_HIT,
+        TRAP_ADDS_EFFECT,
+        "monster::add_effect",
+        "monster::die",
+    ];
+    /// A monster hit reacting.
+    const ON_HIT: &str = "monster::on_hit";
+    /// An effect a sprung trap's own code puts on a monster.
+    const TRAP_ADDS_EFFECT: &str = "Creature::add_effect";
+    /// The call a gun's round's calls back into Monsters are lifted after.
+    const LIFTED_AFTER: &str = "ranged::fire_gun";
 
     #[test]
     fn every_call_out_of_monsters_is_on_one_of_its_ports() {
@@ -377,11 +390,15 @@ mod recorded_cases {
                 if label(line) == "call" {
                     let port = line["port"].as_str().unwrap();
                     if port == "Monsters" {
+                        let function = line["fn"].as_str().unwrap();
                         assert!(
-                            MONSTERS_CALL_BACKS.contains(&line["fn"].as_str().unwrap_or("")),
+                            MONSTERS_CALLS_BACK.contains(&function),
                             "{}: {line}",
                             path.display()
                         );
+                        if function != ON_HIT && function != TRAP_ADDS_EFFECT {
+                            assert_eq!(line["after"], LIFTED_AFTER, "{}: {line}", path.display());
+                        }
                         continue;
                     }
                     assert!(PORTS.contains(&port), "{}: {line}", path.display());
@@ -424,7 +441,7 @@ mod recorded_cases {
         let inside = &lines[hit..ret];
         let reaction = inside
             .iter()
-            .position(|line| label(line) == "call" && line["fn"] == "monster::on_hit")
+            .position(|line| label(line) == "call" && line["fn"] == ON_HIT)
             .expect("the dog's reaction inside the hit");
         assert_eq!(inside[reaction]["port"], "Monsters");
         assert!(

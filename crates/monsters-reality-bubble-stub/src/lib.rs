@@ -12,8 +12,7 @@
 //! - no door can be opened and nothing can be bashed;
 //! - a sound made on a tile in [`StubRealityBubble::loudness`] is that loud
 //!   wherever it is heard, with no ambient noise; any other reaches no one;
-//! - only the tiles in [`StubRealityBubble::sunlit`] are in sunlight, and
-//!   only those in [`StubRealityBubble::dangers`] hold any danger.
+//! - only the tiles in [`StubRealityBubble::dangers`] hold any danger.
 
 use dice::Dice;
 use monsters::ports::{MapFlag, RealityBubble, TileDangers, TrapFacts, TrapOutcome};
@@ -53,8 +52,6 @@ pub enum RealityBubbleCall {
 pub struct StubRealityBubble {
     /// Every call that would have changed the world, in order.
     pub calls: Vec<RealityBubbleCall>,
-    /// The tiles in sunlight.
-    pub sunlit: Vec<Tile>,
     /// The tiles holding a danger, and what it is.
     pub dangers: Vec<(Tile, TileDangers)>,
     /// The tiles holding a trap, the trap, and what it does to the monster
@@ -188,9 +185,5 @@ impl RealityBubble for StubRealityBubble {
             .iter()
             .find_map(|(at, dangers)| (*at == tile).then(|| dangers.clone()))
             .unwrap_or_default()
-    }
-
-    fn is_in_sunlight(&self, tile: Tile) -> bool {
-        self.sunlit.contains(&tile)
     }
 }

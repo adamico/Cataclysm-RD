@@ -29,6 +29,7 @@
 //! it is read.
 
 mod acting;
+mod actors;
 mod attitude;
 mod bashing;
 mod content;
@@ -39,9 +40,11 @@ mod effect_type;
 mod effects;
 mod escaping;
 mod faction;
+mod gun;
 mod hearing;
 mod horde;
 mod horde_rules;
+mod leap;
 mod line;
 mod loading;
 mod melee;
@@ -62,6 +65,7 @@ mod rules;
 mod scene;
 mod sight;
 mod spawning;
+mod special_attacks;
 mod store;
 mod traps;
 

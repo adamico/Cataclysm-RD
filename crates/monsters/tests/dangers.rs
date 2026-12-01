@@ -3,7 +3,7 @@
 //! sunlight won't step into the sun and burns when it stands in it, and one
 //! angered by fire turns on the player at a fire burning near it. Through
 //! Monsters' public interface, every Port stubbed but the Reality bubble's
-//! dangers and sunlight.
+//! dangers and the Light's sunlight.
 
 use dice::Dice;
 use monsters::ports::{Neighbours, TileDangers};
@@ -82,8 +82,12 @@ mod helpers {
     }
 
     /// One turn of the lone monster of type `name` on `TILE`, in
-    /// `reality_bubble`: how it looks after.
-    pub(super) fn one_turn(name: &str, mut reality_bubble: StubRealityBubble) -> MonsterObservable {
+    /// `reality_bubble` under `light`: how it looks after.
+    pub(super) fn one_turn(
+        name: &str,
+        mut reality_bubble: StubRealityBubble,
+        light: &StubLight,
+    ) -> MonsterObservable {
         let types = MonsterTypes::load_json(&[CONTENT]).unwrap();
         let monster_type = types.get(&MonsterTypeId(name.to_owned())).unwrap();
         let mut monsters = Monsters::default();
@@ -103,7 +107,7 @@ mod helpers {
             characters: &StubCharacters::default(),
             items: &mut items,
             perception: &StubPerception,
-            light: &StubLight,
+            light,
             combat: &mut combat,
             npc_society: &mut npc_society,
             fields: &mut fields,
@@ -134,38 +138,32 @@ fn burning_around() -> StubRealityBubble {
 
 #[test]
 fn a_monster_that_fears_fire_never_stumbles_into_a_burning_tile() {
-    let after = one_turn("careful", burning_around());
+    let after = one_turn("careful", burning_around(), &StubLight::default());
 
     assert_eq!(after.tile, TILE);
 }
 
 #[test]
 fn a_monster_with_no_fear_of_fire_stumbles_into_one() {
-    let after = one_turn("plain", burning_around());
+    let after = one_turn("plain", burning_around(), &StubLight::default());
 
     assert_ne!(after.tile, TILE);
 }
 
 #[test]
 fn a_monster_that_dies_in_sunlight_never_stumbles_into_the_sun() {
-    let sunny = StubRealityBubble {
-        sunlit: around(),
-        ..StubRealityBubble::default()
-    };
+    let sunny = StubLight { sunlit: around() };
 
-    let after = one_turn("nocturnal", sunny);
+    let after = one_turn("nocturnal", StubRealityBubble::default(), &sunny);
 
     assert_eq!(after.tile, TILE);
 }
 
 #[test]
 fn a_monster_that_dies_in_sunlight_burns_for_a_hundred_hit_points_standing_in_it() {
-    let sunny = StubRealityBubble {
-        sunlit: vec![TILE],
-        ..StubRealityBubble::default()
-    };
+    let sunny = StubLight { sunlit: vec![TILE] };
 
-    let after = one_turn("nocturnal", sunny);
+    let after = one_turn("nocturnal", StubRealityBubble::default(), &sunny);
 
     assert_eq!(after.hit_points, 50);
 }
@@ -187,14 +185,14 @@ fn burning_beside() -> StubRealityBubble {
 
 #[test]
 fn a_monster_angered_by_fire_turns_hostile_at_a_fire_burning_beside() {
-    let after = one_turn("fire-hater", burning_beside());
+    let after = one_turn("fire-hater", burning_beside(), &StubLight::default());
 
     assert_eq!(after.attitude, Attitude::Hostile);
 }
 
 #[test]
 fn a_monster_indifferent_to_fire_stays_friendly_beside_one() {
-    let after = one_turn("plain", burning_beside());
+    let after = one_turn("plain", burning_beside(), &StubLight::default());
 
     assert_eq!(after.attitude, Attitude::Friendly);
 }

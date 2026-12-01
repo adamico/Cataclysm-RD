@@ -103,7 +103,7 @@ mod helpers {
             characters: &StubCharacters::default(),
             items: &mut items,
             perception: &StubPerception,
-            light: &StubLight,
+            light: &StubLight::default(),
             combat: &mut combat,
             npc_society: &mut npc_society,
             fields: &mut fields,
@@ -125,6 +125,7 @@ fn harm_of(damage_type: &str, amount: f32) -> Harm {
             damage_type: DamageTypeId(damage_type.to_owned()),
             amount,
             armour_penetration: 0.0,
+            armour_multiplier: 1.0,
             scale: 1.0,
         }],
     }

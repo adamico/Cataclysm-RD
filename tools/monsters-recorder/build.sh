@@ -109,7 +109,6 @@ WRAPS+=(
     _ZNK3map11bash_ratingEiRKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEEb
     _ZNK3map16climb_difficultyERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE
     _ZNK3map13can_open_doorERKSt7variantIJPK7monsterPK9CharacterEERKN6coords11coord_pointI8tripointLNSA_6originE2ELNSA_5scaleE0EEEb
-    _ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE
     # Perception and Light
     _ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_i
     _ZNK3map4seesERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_iRi
@@ -130,6 +129,14 @@ WRAPS+=(
     _ZN5melee15melee_hit_rangeEf
     _ZNK8Creature16select_body_partEPS_i
     _Z17projectile_attackRK10projectileRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEES9_RK18dispersion_sourcesP8CreatureP4itemPK7vehicleb
+    # a round of a monster's gun hitting a monster: Combat's part, then the monster's reaction
+    _ZN7monster22deal_projectile_attackEP8CreatureP4itemR23dealt_projectile_attackb
+    _ZN8Creature22deal_projectile_attackEPS_P4itemR23dealt_projectile_attack
+    # the gun and leap actors (#42): a gun's ammunition and shot, the line to a leap's landing, the sun
+    _ZNK4item15ammo_sufficientEi
+    _ZN6ranged8fire_gunER9CharacterRKN6coords11coord_pointI8tripointLNS2_6originE2ELNS2_5scaleE0EEEi
+    _ZNK3map15find_clear_pathERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEES7_
+    _ZN4game14is_in_sunlightERKN6coords11coord_pointI8tripointLNS0_6originE2ELNS0_5scaleE0EEE
     # Characters: a monster asking whether a character next to it is grabbed
     _ZNK8Creature10has_effectERK9string_idI11effect_typeE
     # NPC society

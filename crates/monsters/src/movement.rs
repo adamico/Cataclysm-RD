@@ -7,7 +7,7 @@ use crate::content::EffectId;
 use crate::monster::{Attitude, Monster};
 use crate::monster_type::{MonsterType, Size};
 use crate::observables::{Death, Sound};
-use crate::ports::{DangerousField, FieldDanger, MapFlag, Neighbours, RealityBubble};
+use crate::ports::{DangerousField, FieldDanger, Light, MapFlag, Neighbours, RealityBubble};
 use crate::position::Tile;
 use crate::scene::Scene;
 use crate::traps::creature_on_trap;
@@ -166,7 +166,12 @@ impl Avoidance {
     }
 }
 
-fn can_stand_on(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble) -> bool {
+fn can_stand_on(
+    monster: &Monster,
+    to: Tile,
+    reality_bubble: &dyn RealityBubble,
+    light: &dyn Light,
+) -> bool {
     if reality_bubble.move_cost(to) == 0 {
         if digs(monster) {
             if !reality_bubble.has_flag(to, MapFlag::Burrowable) {
@@ -195,7 +200,7 @@ fn can_stand_on(monster: &Monster, to: Tile, reality_bubble: &dyn RealityBubble)
     {
         return false;
     }
-    if monster.has_flag(DIES_IN_SUNLIGHT) && reality_bubble.is_in_sunlight(to) {
+    if monster.has_flag(DIES_IN_SUNLIGHT) && light.in_sunlight(to) {
         return false;
     }
     !(monster.facts.size > Size::Medium && reality_bubble.has_flag(to, MapFlag::SmallPassage))
@@ -273,7 +278,8 @@ pub(crate) fn chooses_to_step(
     neighbours: &Neighbours<'_>,
 ) -> bool {
     let reality_bubble = &*neighbours.reality_bubble;
-    can_stand_on(monster, to, reality_bubble) && !avoids_danger_on(monster, to, reality_bubble)
+    can_stand_on(monster, to, reality_bubble, neighbours.light)
+        && !avoids_danger_on(monster, to, reality_bubble)
 }
 
 fn move_cost(monster: &Monster, from: Tile, to: Tile, reality_bubble: &dyn RealityBubble) -> i32 {

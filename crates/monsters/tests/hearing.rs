@@ -110,7 +110,7 @@ mod helpers {
             characters: &StubCharacters::default(),
             items: &mut items,
             perception: &StubPerception,
-            light: &StubLight,
+            light: &StubLight::default(),
             combat: &mut combat,
             npc_society: &mut npc_society,
             fields: &mut fields,

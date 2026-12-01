@@ -759,6 +759,191 @@ mod replay {
         replay_layout("zombie_sees_dog_die", Arrival::Recorded);
     }
 
+    /// A light turret by day, 5 tiles from the player (#42): its gun attack
+    /// targets the player first (its targeting sound, `targeted` on itself,
+    /// the targeting cost), then, its cooldown over, checks its ammunition
+    /// and fires its AUTO mode through Combat.
+    #[test]
+    fn turret_targets_player() {
+        replay_layout("turret_targets_player", Arrival::Recorded);
+    }
+
+    /// A riot control platform by day fires its six rounds of starting
+    /// ammunition at the player, each shot taking a round off what it
+    /// carries, then makes its no-ammunition sound each time it tries.
+    #[test]
+    fn riot_turret_runs_dry() {
+        replay_layout("riot_turret_runs_dry", Arrival::Recorded);
+    }
+
+    /// A light turret by day with a zombie 6 tiles off and the player out of
+    /// sight: it targets the zombie first, then fires at it. Its burst makes
+    /// the zombie bleed and takes its hit points off round by round; the
+    /// round that kills it kills it inside the turret's act, and the zombie
+    /// still reacts to that hit.
+    #[test]
+    fn turret_shoots_zombie() {
+        replay_layout("turret_shoots_zombie", Arrival::Recorded);
+    }
+
+    /// A light turret by day shoots a static zombie, whose defence
+    /// (ZAPBACK) a hit sets off at a chance of 100: the zombie reacts to
+    /// every round that hits it and rolls for its defence, but a round's
+    /// hit never sets the defence off from the zombie's reaction.
+    #[test]
+    fn turret_shoots_static_zombie() {
+        replay_layout("turret_shoots_static_zombie", Arrival::Recorded);
+    }
+
+    /// A laser turret next to the player at night: its gun needs the sun,
+    /// so each try only draws for the failure message.
+    #[test]
+    fn laser_turret_needs_the_sun() {
+        replay_layout("laser_turret_needs_the_sun", Arrival::Recorded);
+    }
+
+    /// A laser turret 3 tiles from the player by day, in the sun: it
+    /// targets the player, then fires.
+    #[test]
+    fn laser_turret_by_day() {
+        replay_layout("laser_turret_by_day", Arrival::Recorded);
+    }
+
+    /// A zougar 6 tiles from the player at night leaps to one of the tiles
+    /// nearest the player it sees and can reach, picked by `random_entry`,
+    /// then takes the step it had planned from its old tile.
+    #[test]
+    fn zougar_leaps() {
+        replay_layout("zougar_leaps", Arrival::Recorded);
+    }
+
+    /// A zougar leaps with walls across the lines to some of its landing
+    /// tiles: a line through a wall (the Reality bubble's clear path) rules
+    /// the tile out.
+    #[test]
+    fn zougar_leaps_around_walls() {
+        replay_layout("zougar_leaps_around_walls", Arrival::Recorded);
+    }
+
+    /// A zougar leaps with deep water around the player: a zombie doesn't
+    /// breathe, so it lands in the water.
+    #[test]
+    fn zougar_leaps_by_deep_water() {
+        replay_layout("zougar_leaps_by_deep_water", Arrival::Recorded);
+    }
+
+    /// A cougar leaps at the player across deep water: it won't land where
+    /// it could drown, so it picks among the dry tiles nearest the player,
+    /// then scratches.
+    #[test]
+    fn cougar_leaps_by_deep_water() {
+        replay_layout("cougar_leaps_by_deep_water", Arrival::Recorded);
+    }
+
+    /// Ichor stalkers boxed in glass by day, 2, 3, 7 and 10 tiles from the
+    /// player: only those 3 to 7 tiles off weigh their leap, looking at
+    /// every landing tile, each line blocked by the glass.
+    #[test]
+    fn ichor_stalkers_weigh_a_leap() {
+        replay_layout("ichor_stalkers_weigh_a_leap", Arrival::Recorded);
+    }
+
+    /// A winged brute at night: its leap reaches farther than it sees in
+    /// the dark, so it looks only at the landing tiles within its sight.
+    #[test]
+    fn winged_brute_leaps_at_night() {
+        replay_layout("winged_brute_leaps_at_night", Arrival::Recorded);
+    }
+
+    /// A feral human (a monster with a weapon) throws a rock at the player:
+    /// a gun attack that loads the ammunition it names, as much as its gun
+    /// holds.
+    #[test]
+    fn feral_human_throws_rocks() {
+        replay_seeds("feral_human_throws_rocks", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// Seed 3 of the feral human: on turn 1 its speech, a hand-written
+    /// special, makes a sound (`mattack` through `parrot_common`), which the
+    /// special's seam doesn't answer, so Rust's Observables lack it (#54).
+    #[test]
+    #[ignore = "#54: a sound made inside a hand-written special (the feral human's speech, monattack.cpp:5119 parrot_common) isn't in Rust's Observables: the seam answers no sounds"]
+    fn feral_human_speaks_inside_its_special() {
+        replay_seeds("feral_human_throws_rocks", Arrival::Recorded, &[3]);
+    }
+
+    /// A SWAT zombie boss throws its one tear gas grenade at the player
+    /// without targeting it first, then has none left.
+    #[test]
+    fn swat_boss_throws_teargas() {
+        replay_layout("swat_boss_throws_teargas", Arrival::Recorded);
+    }
+
+    /// Winged brutes 2 tiles from the player leap onto the tile next to
+    /// them nearest the player, 1 tile away, the least a leap goes.
+    #[test]
+    fn winged_brutes_leap_close() {
+        replay_layout("winged_brutes_leap_close", Arrival::Recorded);
+    }
+
+    /// Zombie dogs bite a downed, walled-in dog: the bite lands on a monster
+    /// that isn't grabbed, so it never infects.
+    #[test]
+    fn zombie_dogs_bite_dog() {
+        replay_seeds("zombie_dogs_bite_dog", Arrival::Recorded, &[1, 2]);
+    }
+
+    /// Seed 3 of the zombie dogs: the dog flees along a route on turn 2 (3601),
+    /// which Pathfinding's seam doesn't answer from the case yet (#40).
+    #[test]
+    #[ignore = "#40: seed 3, turn 3601, the dog flees and BN asks Pathfinding::route for its way (monmove.cpp:1659 monster::execute_action); Pathfinding's seam doesn't answer a route from the case yet"]
+    fn zombie_dog_flees_along_an_unanswered_route() {
+        replay_seeds("zombie_dogs_bite_dog", Arrival::Recorded, &[3]);
+    }
+
+    /// Zombie children next to the player, stunned, downed and webbed: their
+    /// scratch does nothing until they can act.
+    #[test]
+    fn zombie_children_cannot_act() {
+        replay_layout("zombie_children_cannot_act", Arrival::Recorded);
+    }
+
+    /// A stunned zougar can't act, so it doesn't leap while stunned.
+    #[test]
+    fn stunned_zougar_does_not_leap() {
+        replay_layout("stunned_zougar_does_not_leap", Arrival::Recorded);
+    }
+
+    /// A giant jumping spider near the player at night: its leap needs no
+    /// target.
+    #[test]
+    fn jumping_spider_leaps() {
+        replay_layout("jumping_spider_leaps", Arrival::Recorded);
+    }
+
+    /// A SWAT zombie next to the player: its slam names Content's `slam` by
+    /// id, which reloads over the definition (the multipliers back to their
+    /// defaults).
+    #[test]
+    fn swat_zombie_slams() {
+        replay_layout("swat_zombie_slams", Arrival::Recorded);
+    }
+
+    /// A zombie surgeon next to the player: its scratch makes the part it
+    /// hit bleed, and its inject poisons the torso.
+    #[test]
+    fn surgeon_cuts_player() {
+        replay_layout("surgeon_cuts_player", Arrival::Recorded);
+    }
+
+    /// A giant centipede next to the player: its bite's venom goes on the
+    /// part it hit.
+    #[test]
+    #[ignore = "#52: every seed, the centipede's GRAB holds the player before it bites, so BN's bite draws one_in(no_infection_chance - dealt) at mattack_actors.cpp:486 (bite_actor::on_damage on a grabbed character); Rust's bite asks nothing about a character's grab. The venom on the part hit replays up to there"]
+    fn centipede_bites_player() {
+        replay_layout("centipede_bites_player", Arrival::Recorded);
+    }
+
     /// ADR 0004: order between replay units is free. With the monsters
     /// arriving the other way round, every turn begins their units in
     /// another order than BN ran them, and the replay still matches BN draw

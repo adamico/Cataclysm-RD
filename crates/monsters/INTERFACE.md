@@ -62,6 +62,8 @@ crate monsters
     struct Sound
   mod ports
     struct Armour
+    struct AttackFacts
+    enum AttackOutcome
     trait Characters
     struct City
     trait Combat
@@ -71,6 +73,7 @@ crate monsters
     enum FieldDanger
     struct FieldOutcome
     trait Fields
+    struct FireOutcome
     trait HandWrittenSpecials
     struct Harm
     struct HarmOutcome
@@ -79,6 +82,7 @@ crate monsters
     trait Items
     trait Light
     enum MapFlag
+    struct MonsterHarm
     struct MonsterHarmOutcome
     struct Neighbours
     trait NpcSociety
@@ -156,7 +160,9 @@ pub trait RealityBubble {
     ) -> TrapOutcome;
     fn sound_at(&self, _sound: &Sound, _listener: Tile) -> (i32, i32);
     fn dangers(&self, tile: Tile) -> TileDangers;
-    fn is_in_sunlight(&self, tile: Tile) -> bool;
+    fn vehicle_rotation_obstructs(&self, _from: Tile, _to: Tile) -> bool;
+    fn clear_path(&self, _from: Tile, _to: Tile) -> Vec<Tile>;
+    fn moving_vehicle_aim(&self, _from: Tile, _range: i32) -> Option<Tile>;
 }
 
 pub trait Characters {
@@ -165,6 +171,7 @@ pub trait Characters {
     fn power_rating(&self, character: CharacterId) -> f32;
     fn player_sees_for_spawning(&self, tile: Tile) -> bool;
     fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool;
+    fn has_trait(&self, _character: CharacterId, _trait_name: &str) -> bool;
 }
 
 pub trait Items {
@@ -186,11 +193,13 @@ pub trait Items {
 pub trait Perception: Sync {
     fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool;
     fn smells(&self, tile: Tile) -> Option<Scent>;
+    fn sees_tile(&self, viewer: Tile, range: i32, target: Tile) -> bool;
 }
 
 pub trait Light: Sync {
     fn level(&self, tile: Tile) -> f32;
     fn is_lit(&self, _tile: Tile) -> bool;
+    fn in_sunlight(&self, _tile: Tile) -> bool;
 }
 
 pub trait Combat {
@@ -233,14 +242,27 @@ pub trait Combat {
         harm: &Harm,
         dice: &mut dyn Dice,
     ) -> i32;
-    fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
-    fn ranged_attack(
+    fn special_harm(
         &mut self,
         attacker: Tile,
-        aim: Tile,
-        gun: &ItemTypeId,
+        target: Creature,
+        hit_spread: i32,
+        body_parts: &[(String, f32)],
+        harm: &Harm,
         dice: &mut dyn Dice,
-    );
+    ) -> HarmOutcome;
+    fn hit_landed(&mut self, attacker: Tile, target: CharacterId, dice: &mut dyn Dice);
+    fn fire_gun_attack(
+        &mut self,
+        attack: &AttackFacts,
+        dice: &mut dyn Dice,
+    ) -> FireOutcome;
+    fn hostile_target_for_ally(
+        &mut self,
+        _attacker: Tile,
+        _range: i32,
+        _gun: &ItemTypeId,
+    ) -> Option<(Creature, Tile)>;
     fn harm_received(
         &mut self,
         victim: Tile,

@@ -175,9 +175,6 @@ mod helpers {
         fn dangers(&self, _tile: Tile) -> TileDangers {
             TileDangers::default()
         }
-        fn is_in_sunlight(&self, _tile: Tile) -> bool {
-            false
-        }
     }
 
     /// No script runs.

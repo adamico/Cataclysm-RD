@@ -6,7 +6,7 @@ use crate::content::EffectId;
 use crate::effect_type::{EffectType, ModValue, Mods};
 use crate::monster::{Effect, EffectsThisTurn, Monster};
 use crate::monster_type::{MonsterType, RegenerationModifier};
-use crate::ports::{Light, RealityBubble};
+use crate::ports::Light;
 use crate::position::{Tile, Turns};
 use crate::replay_unit::PlacedUnit;
 
@@ -298,10 +298,9 @@ impl Monster {
 pub(crate) fn process_effects(
     monster: &mut Monster,
     turn: Turns,
-    world: (&dyn Light, &dyn RealityBubble),
+    light: &dyn Light,
     dice: &mut dyn Dice,
 ) -> i32 {
-    let (light, reality_bubble) = world;
     monster.effects_this_turn = EffectsThisTurn::default();
     let mut speed = 0;
     for index in effects_in_arbitrary_order(monster, dice) {
@@ -314,7 +313,7 @@ pub(crate) fn process_effects(
         }
     }
     regenerate(monster, light, dice);
-    burn_in_sunlight(monster, reality_bubble);
+    burn_in_sunlight(monster, light);
     monster.wear_off_effects(turn);
     monster.removed_effects.clear();
     speed
@@ -393,8 +392,8 @@ fn regenerate(monster: &mut Monster, light: &dyn Light, dice: &mut dyn Dice) {
     }
 }
 
-fn burn_in_sunlight(monster: &mut Monster, reality_bubble: &dyn RealityBubble) {
-    if monster.has_flag(DIES_IN_SUNLIGHT) && reality_bubble.is_in_sunlight(monster.tile) {
+fn burn_in_sunlight(monster: &mut Monster, light: &dyn Light) {
+    if monster.has_flag(DIES_IN_SUNLIGHT) && light.in_sunlight(monster.tile) {
         monster.apply_damage(SUNLIGHT_BURN);
         monster.hit_points = monster.hit_points.max(0);
     }

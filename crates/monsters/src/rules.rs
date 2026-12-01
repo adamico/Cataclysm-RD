@@ -52,12 +52,7 @@ pub(crate) fn lifecycle(
             }
             None => {}
         }
-        let added_speed = process_effects(
-            monster,
-            turn,
-            (neighbours.light, &*neighbours.reality_bubble),
-            dice,
-        );
+        let added_speed = process_effects(monster, turn, neighbours.light, dice);
         monster.moves += speed_with(monster.facts.speed, added_speed);
     }
     fields_act_on(monster, neighbours, dice);

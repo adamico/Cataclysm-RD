@@ -5,7 +5,7 @@ use monsters::{LoadError, MonsterGroups, MonsterTypes};
 /// The Content files that define the monster types of the recorded cases:
 /// the species, the special attacks, the monster factions, the effects
 /// (which of them show), and the files of the types.
-pub const RECORDED_MONSTER_CONTENT: [&str; 17] = [
+pub const RECORDED_MONSTER_CONTENT: [&str; 22] = [
     "json/species.json",
     "json/monster_attacks.json",
     "json/monster_factions.json",
@@ -23,6 +23,11 @@ pub const RECORDED_MONSTER_CONTENT: [&str; 17] = [
     "json/monsters/zed_burned.json",
     "json/monsters/zed_explosive.json",
     "json/monsters/zed_command.json",
+    "json/monsters/zed_medical.json",
+    "json/monsters/turrets.json",
+    "json/monsters/zed_acid.json",
+    "json/monsters/zed-winged.json",
+    "json/monsters/zed_electric.json",
 ];
 
 /// The Content files that define the recorded cases' Horde groups and every
