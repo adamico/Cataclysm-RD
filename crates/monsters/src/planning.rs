@@ -236,7 +236,7 @@ impl Planning<'_> {
     fn lists(&self, monster: &Monster) -> bool {
         match self.table {
             FactionTable::Snapshot => !monster.is_dead(),
-            FactionTable::Live => DeadListedUntilCleanup::LISTS_DEAD || !monster.is_dead(),
+            FactionTable::Live => DeadListedUntilCleanup::LISTS_EVERY_MONSTER,
         }
     }
 

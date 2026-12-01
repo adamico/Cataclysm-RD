@@ -36,7 +36,7 @@ impl LatePlanOverwrite {
 pub(crate) struct DeadListedUntilCleanup;
 
 impl DeadListedUntilCleanup {
-    pub(crate) const LISTS_DEAD: bool = true;
+    pub(crate) const LISTS_EVERY_MONSTER: bool = true;
 }
 
 pub(crate) fn wander_argument_order(dice: &mut dyn Dice, spread: i32) -> (i32, i32) {
