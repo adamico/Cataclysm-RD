@@ -8,7 +8,7 @@ failed a replay test, and **not replayed** when one survived or timed out.
 lists in this crate's `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the
 crates named implement them.
 
-Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
+Mutants: 2972 tested: 2175 caught, 691 survived, 10 timed out, 96 unviable.
 
 ## Replayed
 
@@ -65,7 +65,7 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `escaping.rs` | `escapes` | 6 |
 | `escaping.rs` | `grabber_at` | 3 |
 | `escaping.rs` | `strength` | 5 |
-| `escaping.rs` | `struggles_with_bonds` | 9 |
+| `escaping.rs` | `struggles_with_bonds` | 10 |
 | `faction.rs` | `FactionAttitude::is_hostile` | 2 |
 | `faction.rs` | `MonsterFactions::base_of` | 1 |
 | `faction.rs` | `MonsterFactions::inherit_from_bases` | 5 |
@@ -111,7 +111,6 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `horde_rules.rs` | `wander` | 8 |
 | `leap.rs` | `Fight<'_, '_>::is_empty` | 5 |
 | `leap.rs` | `Fight<'_, '_>::leap` | 24 |
-| `leap.rs` | `can_drown` | 9 |
 | `leap.rs` | `drowns_in` | 6 |
 | `leap.rs` | `path_blocked` | 4 |
 | `line.rs` | `axis` | 3 |
@@ -178,6 +177,7 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `movement.rs` | `Avoidance::of` | 3 |
 | `movement.rs` | `add_effect_for_a_turn` | 1 |
 | `movement.rs` | `can_climb` | 3 |
+| `movement.rs` | `can_drown` | 9 |
 | `movement.rs` | `can_move_to` | 9 |
 | `movement.rs` | `chooses_to_step` | 4 |
 | `movement.rs` | `climbs` | 2 |
@@ -216,6 +216,7 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `quirks.rs` | `copy_forgets_last_update` | 1 |
 | `quirks.rs` | `empty_horde_lingers_until_cleanup` | 2 |
 | `quirks.rs` | `reroll_reinserts` | 2 |
+| `quirks.rs` | `trap_avoidance_operand_order` | 9 |
 | `quirks.rs` | `wander_argument_order` | 11 |
 | `replay_unit.rs` | `<impl fmt::Display for Cleanup>::fmt` | 1 |
 | `replay_unit.rs` | `<impl fmt::Display for DeathUnit>::fmt` | 1 |
@@ -376,7 +377,6 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `monster_type.rs` | `bash_skill_of` | 4 | 0 | 5 |
 | `movement.rs` | `above` | 3 | 0 | 0 |
 | `movement.rs` | `avoids_danger_on` | 1 | 0 | 31 |
-| `movement.rs` | `can_drown` | 4 | 0 | 5 |
 | `movement.rs` | `can_reach` | 13 | 0 | 2 |
 | `movement.rs` | `can_stand_on` | 4 | 0 | 21 |
 | `movement.rs` | `can_submerge` | 3 | 0 | 3 |
@@ -411,7 +411,6 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `planning.rs` | `whole_rating` | 3 | 0 | 0 |
 | `ports.rs` | `Characters::has_effect` | 1 | 0 | 0 |
 | `ports.rs` | `Combat::special_harm` | 1 | 0 | 0 |
-| `ports.rs` | `Light::in_sunlight` | 1 | 0 | 0 |
 | `ports.rs` | `RealityBubble::clear_path` | 2 | 0 | 0 |
 | `ports.rs` | `RealityBubble::moving_vehicle_aim` | 1 | 0 | 0 |
 | `ports.rs` | `RealityBubble::sound_at` | 8 | 0 | 0 |
@@ -439,7 +438,7 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 | `spawning.rs` | `upgraded_group` | 5 | 0 | 2 |
 | `spawning.rs` | `upgraded_type` | 1 | 0 | 0 |
 
-<details><summary>706 surviving or timed-out mutants</summary>
+<details><summary>701 surviving or timed-out mutants</summary>
 
 - `crates/monsters/src/acting.rs:410:17: delete field z from struct Tile expression in by_ramp`
 - `crates/monsters/src/acting.rs:410:32: replace + with - in by_ramp`
@@ -591,9 +590,9 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 - `crates/monsters/src/effects.rs:389:43: replace - with / in regenerate`
 - `crates/monsters/src/effects.rs:389:43: replace - with + in regenerate`
 - `crates/monsters/src/effects.rs:435:45: replace > with >= in set_duration`
-- `crates/monsters/src/escaping.rs:24:31: delete -`
-- `crates/monsters/src/escaping.rs:106:13: replace && with || in held_fast`
-- `crates/monsters/src/escaping.rs:105:32: replace >= with < in held_fast`
+- `crates/monsters/src/escaping.rs:25:31: delete -`
+- `crates/monsters/src/escaping.rs:108:13: replace && with || in held_fast`
+- `crates/monsters/src/escaping.rs:107:32: replace >= with < in held_fast`
 - `crates/monsters/src/faction.rs:174:30: replace || with && in MonsterFactions::attitude`
 - `crates/monsters/src/faction.rs:103:9: replace MonsterFactions::find_root -> Option<FactionId> with Some(Default::default())`
 - `crates/monsters/src/faction.rs:63:5: replace player_faction -> FactionId with Default::default()`
@@ -663,11 +662,11 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 - `crates/monsters/src/horde_rules.rs:464:61: replace - with + in overmaps_near`
 - `crates/monsters/src/horde_rules.rs:464:81: replace - with + in overmaps_near`
 - `crates/monsters/src/horde_rules.rs:387:9: delete match arm HordeAttraction::Always in will_join_horde`
-- `crates/monsters/src/leap.rs:94:21: replace - with / in leap_candidates`
-- `crates/monsters/src/leap.rs:94:39: replace + with * in leap_candidates`
-- `crates/monsters/src/leap.rs:95:25: replace - with / in leap_candidates`
-- `crates/monsters/src/leap.rs:97:32: replace || with && in leap_candidates`
-- `crates/monsters/src/leap.rs:95:43: replace + with * in leap_candidates`
+- `crates/monsters/src/leap.rs:90:21: replace - with / in leap_candidates`
+- `crates/monsters/src/leap.rs:90:39: replace + with * in leap_candidates`
+- `crates/monsters/src/leap.rs:91:25: replace - with / in leap_candidates`
+- `crates/monsters/src/leap.rs:93:32: replace || with && in leap_candidates`
+- `crates/monsters/src/leap.rs:91:43: replace + with * in leap_candidates`
 - `crates/monsters/src/line.rs:90:50: replace - with + in line_to`
 - `crates/monsters/src/line.rs:90:50: replace - with / in line_to`
 - `crates/monsters/src/line.rs:105:29: replace > with == in line_to`
@@ -844,50 +843,46 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 - `crates/monsters/src/monster_group.rs:71:36: replace > with >= in scaled_turns`
 - `crates/monsters/src/monster_type.rs:41:28: delete -`
 - `crates/monsters/src/monster_type.rs:49:9: replace <impl std::fmt::Display for LoadError>::fmt -> std::fmt::Result with Ok(Default::default())`
-- `crates/monsters/src/monster_type.rs:798:37: replace == with != in Catalogue<'json>::apply_dying`
-- `crates/monsters/src/monster_type.rs:865:55: replace || with && in Catalogue<'json>::apply_dying`
-- `crates/monsters/src/monster_type.rs:879:60: replace != with == in Catalogue<'json>::apply_dying`
-- `crates/monsters/src/monster_type.rs:881:46: replace && with || in Catalogue<'json>::apply_dying`
-- `crates/monsters/src/monster_type.rs:881:49: delete ! in Catalogue<'json>::apply_dying`
-- `crates/monsters/src/monster_type.rs:1026:38: replace > with >= in Catalogue<'json>::finish`
-- `crates/monsters/src/monster_type.rs:242:9: replace MonsterType::has_placate_trigger -> bool with false`
-- `crates/monsters/src/monster_type.rs:198:9: replace Size::power_rating -> f32 with 0.0`
-- `crates/monsters/src/monster_type.rs:198:9: replace Size::power_rating -> f32 with 1.0`
-- `crates/monsters/src/monster_type.rs:198:9: replace Size::power_rating -> f32 with -1.0`
-- `crates/monsters/src/monster_type.rs:199:27: delete - in Size::power_rating`
-- `crates/monsters/src/monster_type.rs:1081:9: replace Upgrade::never_timed -> Self with Default::default()`
-- `crates/monsters/src/monster_type.rs:1256:26: replace * with + in bash_skill_of`
-- `crates/monsters/src/monster_type.rs:1256:26: replace * with / in bash_skill_of`
-- `crates/monsters/src/monster_type.rs:1258:26: replace * with + in bash_skill_of`
-- `crates/monsters/src/monster_type.rs:1258:26: replace * with / in bash_skill_of`
+- `crates/monsters/src/monster_type.rs:805:37: replace == with != in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:872:55: replace || with && in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:886:60: replace != with == in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:888:46: replace && with || in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:888:49: delete ! in Catalogue<'json>::apply_dying`
+- `crates/monsters/src/monster_type.rs:1034:38: replace > with >= in Catalogue<'json>::finish`
+- `crates/monsters/src/monster_type.rs:243:9: replace MonsterType::has_placate_trigger -> bool with false`
+- `crates/monsters/src/monster_type.rs:199:9: replace Size::power_rating -> f32 with 0.0`
+- `crates/monsters/src/monster_type.rs:199:9: replace Size::power_rating -> f32 with 1.0`
+- `crates/monsters/src/monster_type.rs:199:9: replace Size::power_rating -> f32 with -1.0`
+- `crates/monsters/src/monster_type.rs:200:27: delete - in Size::power_rating`
+- `crates/monsters/src/monster_type.rs:1089:9: replace Upgrade::never_timed -> Self with Default::default()`
+- `crates/monsters/src/monster_type.rs:1264:26: replace * with + in bash_skill_of`
+- `crates/monsters/src/monster_type.rs:1266:26: replace * with + in bash_skill_of`
+- `crates/monsters/src/monster_type.rs:1264:26: replace * with / in bash_skill_of`
+- `crates/monsters/src/monster_type.rs:1266:26: replace * with / in bash_skill_of`
 - `crates/monsters/src/movement.rs:107:9: delete field z from struct Tile expression in above`
 - `crates/monsters/src/movement.rs:107:19: replace + with - in above`
 - `crates/monsters/src/movement.rs:107:19: replace + with * in above`
 - `crates/monsters/src/movement.rs:219:45: delete ! in avoids_danger_on`
-- `crates/monsters/src/movement.rs:93:5: replace can_drown -> bool with false`
-- `crates/monsters/src/movement.rs:93:5: delete ! in can_drown`
-- `crates/monsters/src/movement.rs:94:12: delete ! in can_drown`
-- `crates/monsters/src/movement.rs:96:12: delete ! in can_drown`
 - `crates/monsters/src/movement.rs:121:5: replace can_reach -> bool with true`
 - `crates/monsters/src/movement.rs:126:13: replace > with == in can_reach`
 - `crates/monsters/src/movement.rs:126:13: replace > with < in can_reach`
 - `crates/monsters/src/movement.rs:126:13: replace > with >= in can_reach`
 - `crates/monsters/src/movement.rs:127:28: delete field z from struct Tile expression in can_reach`
-- `crates/monsters/src/movement.rs:127:36: replace - with + in can_reach`
 - `crates/monsters/src/movement.rs:127:36: replace - with / in can_reach`
-- `crates/monsters/src/movement.rs:130:13: replace || with && in can_reach`
+- `crates/monsters/src/movement.rs:127:36: replace - with + in can_reach`
 - `crates/monsters/src/movement.rs:129:13: replace || with && in can_reach`
+- `crates/monsters/src/movement.rs:130:13: replace || with && in can_reach`
 - `crates/monsters/src/movement.rs:130:23: replace && with || in can_reach`
 - `crates/monsters/src/movement.rs:134:13: replace || with && in can_reach`
-- `crates/monsters/src/movement.rs:133:13: replace || with && in can_reach`
 - `crates/monsters/src/movement.rs:134:23: replace && with || in can_reach`
+- `crates/monsters/src/movement.rs:133:13: replace || with && in can_reach`
 - `crates/monsters/src/movement.rs:177:16: delete ! in can_stand_on`
 - `crates/monsters/src/movement.rs:187:34: delete ! in can_stand_on`
 - `crates/monsters/src/movement.rs:192:12: delete ! in can_stand_on`
 - `crates/monsters/src/movement.rs:193:12: delete ! in can_stand_on`
 - `crates/monsters/src/movement.rs:88:5: replace can_submerge -> bool with true`
-- `crates/monsters/src/movement.rs:89:9: replace && with || in can_submerge`
 - `crates/monsters/src/movement.rs:88:53: replace || with && in can_submerge`
+- `crates/monsters/src/movement.rs:89:9: replace && with || in can_submerge`
 - `crates/monsters/src/movement.rs:320:5: replace climb_cost -> i32 with 0`
 - `crates/monsters/src/movement.rs:320:5: replace climb_cost -> i32 with 1`
 - `crates/monsters/src/movement.rs:320:5: replace climb_cost -> i32 with -1`
@@ -910,8 +905,8 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 - `crates/monsters/src/movement.rs:257:36: delete ! in is_immune_to`
 - `crates/monsters/src/movement.rs:257:56: delete ! in is_immune_to`
 - `crates/monsters/src/movement.rs:299:29: replace && with || in move_cost`
-- `crates/monsters/src/movement.rs:396:18: replace -= with /= in move_to`
 - `crates/monsters/src/movement.rs:396:18: replace -= with += in move_to`
+- `crates/monsters/src/movement.rs:396:18: replace -= with /= in move_to`
 - `crates/monsters/src/movement.rs:368:11: replace > with >= in step_cost`
 - `crates/monsters/src/movement.rs:487:62: replace && with || in stumble`
 - `crates/monsters/src/movement.rs:487:48: replace && with || in stumble`
@@ -1062,20 +1057,19 @@ Mutants: 2972 tested: 2170 caught, 696 survived, 10 timed out, 96 unviable.
 - `crates/monsters/src/planning.rs:536:5: replace whole_rating -> i32 with 0`
 - `crates/monsters/src/planning.rs:536:5: replace whole_rating -> i32 with 1`
 - `crates/monsters/src/planning.rs:536:5: replace whole_rating -> i32 with -1`
-- `crates/monsters/src/ports.rs:277:9: replace Characters::has_effect -> bool with true`
-- `crates/monsters/src/ports.rs:609:9: replace Combat::special_harm -> HarmOutcome with Default::default()`
-- `crates/monsters/src/ports.rs:395:9: replace Light::in_sunlight -> bool with true`
-- `crates/monsters/src/ports.rs:247:9: replace RealityBubble::clear_path -> Vec<Tile> with vec![]`
-- `crates/monsters/src/ports.rs:247:9: replace RealityBubble::clear_path -> Vec<Tile> with vec![Default::default()]`
-- `crates/monsters/src/ports.rs:254:9: replace RealityBubble::moving_vehicle_aim -> Option<Tile> with Some(Default::default())`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (0, 1)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (0, -1)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (1, 0)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (1, 1)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (1, -1)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (-1, 0)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (-1, 1)`
-- `crates/monsters/src/ports.rs:230:9: replace RealityBubble::sound_at -> (i32, i32) with (-1, -1)`
+- `crates/monsters/src/ports.rs:275:9: replace Characters::has_effect -> bool with true`
+- `crates/monsters/src/ports.rs:604:9: replace Combat::special_harm -> HarmOutcome with Default::default()`
+- `crates/monsters/src/ports.rs:245:9: replace RealityBubble::clear_path -> Vec<Tile> with vec![]`
+- `crates/monsters/src/ports.rs:245:9: replace RealityBubble::clear_path -> Vec<Tile> with vec![Default::default()]`
+- `crates/monsters/src/ports.rs:252:9: replace RealityBubble::moving_vehicle_aim -> Option<Tile> with Some(Default::default())`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (0, 1)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (0, -1)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (1, 0)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (1, 1)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (1, -1)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (-1, 0)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (-1, 1)`
+- `crates/monsters/src/ports.rs:228:9: replace RealityBubble::sound_at -> (i32, i32) with (-1, -1)`
 - `crates/monsters/src/pushing.rs:31:29: delete -`
 - `crates/monsters/src/pushing.rs:66:43: replace + with - in push_to`
 - `crates/monsters/src/pushing.rs:108:31: replace + with * in push_to`
