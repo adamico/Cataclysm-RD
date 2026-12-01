@@ -115,13 +115,13 @@ pub struct TrapOutcome {
 /// A way a field harms what stands in it, which some monsters are immune to.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum FieldDanger {
-    /// A fume, harmless to what does not breathe.
+    /// Gives off fumes.
     Fume,
-    /// Acid, harmless to an acid-proof monster and to one that flies.
+    /// Burns with acid.
     Acid,
-    /// Fire, harmless to a fire-proof monster.
+    /// Burns with fire.
     Fire,
-    /// Electricity, harmless to an electric monster.
+    /// Shocks with electricity.
     Electricity,
 }
 
@@ -442,8 +442,7 @@ pub struct MonsterHarmOutcome {
 pub struct AttackFacts {
     /// The monster that fires, by its identity.
     pub attacker: Tile,
-    /// The tile it shoots at: its target creature's, or a moving vehicle's
-    /// within the gun's range.
+    /// The tile it shoots at.
     pub aim: Tile,
     /// The gun it fires, by its item type.
     pub gun: ItemTypeId,

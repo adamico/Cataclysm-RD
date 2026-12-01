@@ -18,81 +18,30 @@ const PET: &str = "pet";
 /// Which way a monster faces: tiles draw it flipped when it faces left.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Facing {
-    /// Facing left: the last of its steps that went east or west went west.
-    /// Tiles draw it flipped.
+    /// Faces left.
     Left,
-    /// Facing right: the way every monster starts, and after a step east.
+    /// Faces right.
     #[default]
     Right,
 }
 
 /// What a monster means to do about a creature, as its description shows it
-/// to the player ("Hostile!", "Tracking.", ...). It is never stored: Monsters
-/// works it out each time it is asked, from the monster's friendliness, anger,
-/// morale, hit points and effects, and its faction's attitude to the
-/// creature's. A monster asked for its own mood faces no creature.
-///
-/// The first of these steps that applies decides:
-/// 1. A tamed monster made docile is `Passive`. A tamed monster facing the
-///    player, or facing an NPC when it isn't a zombie, is `Friendly`.
-/// 2. A monster afraid this turn is `Fleeing`.
-/// 3. A pacified monster is a `ZombieSlave`.
-/// 4. Facing a creature, its faction's attitude to the creature's: hate makes
-///    it `Hostile`; while its anger is below attacking, friendly makes it
-///    `Friendly` and neutral makes it `Ignoring`.
-/// 5. Its mood. With its morale lost, it is `Tracking` when morale plus anger
-///    is above zero and it has more than a third of its most hit points, and
-///    `Fleeing` otherwise. Not angry at all, it is `Fleeing` at 60% of its most
-///    hit points or fewer, and `Ignoring` otherwise. Angry but below
-///    attacking, it is `Tracking`. Angry enough but facing a creature while it
-///    doesn't attack characters, it is `Ignoring`. Keeping its distance and
-///    closer to its goal than its tracking distance, it is `Fleeing`. Else it
-///    is `Hostile`.
+/// to the player. It is worked out each time it is asked, never stored.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Attitude {
-    /// On the creature's side. A tamed monster that isn't docile is Friendly
-    /// toward the player, and toward an NPC unless it is a zombie. Past steps
-    /// 1 to 3 (not afraid this turn, not pacified), a monster is Friendly
-    /// toward a creature whose faction its faction is friendly to, while its
-    /// anger is below attacking.
+    /// On the creature's side.
     Friendly,
-    /// A tamed monster made docile, whatever the creature and whatever else
-    /// holds: it counts as on the creature's side.
+    /// On the creature's side, but keeps to itself.
     Passive,
-    /// Runs from the creature. A monster that isn't tamed and docile, and
-    /// isn't tamed facing the player or a non-zombie NPC, flees when it is
-    /// afraid this turn. If it is also not pacified and its faction's attitude
-    /// didn't decide (step 4), it flees when its morale is lost and either
-    /// morale plus anger is zero or below or it has a third of its most hit
-    /// points or fewer; when its morale holds, it is not angry at all and it
-    /// has 60% of its most hit points or fewer; or when its morale holds, it
-    /// is angry enough to attack, it attacks characters or faces no creature,
-    /// and it keeps its distance and is closer to its goal than its tracking
-    /// distance.
+    /// Runs from the creature.
     Fleeing,
-    /// Follows the creature but doesn't attack it. Past steps 1 to 4, a
-    /// monster tracks when its morale is lost but morale plus anger is above
-    /// zero and it has more than a third of its most hit points, or when its
-    /// morale holds and it is angry but below attacking.
+    /// Follows the creature without attacking it.
     Tracking,
-    /// Leaves the creature alone. Past steps 1 to 3, a monster ignores a
-    /// creature whose faction its faction is neutral to, while its anger is
-    /// below attacking. Past step 4, it ignores when its morale holds and
-    /// either it is not angry at all and has more than 60% of its most hit
-    /// points, or it is angry enough to attack but faces a creature and
-    /// doesn't attack characters.
+    /// Leaves the creature alone.
     Ignoring,
-    /// A pacified monster, not afraid this turn, that isn't already Passive or
-    /// Friendly from being tamed (step 1): it counts as on the creature's
-    /// side, like a tamed one.
+    /// On the creature's side, as its slave.
     ZombieSlave,
-    /// Attacks the creature. Past steps 1 to 3 (so wild, or tamed but not
-    /// docile and either a zombie facing an NPC or facing no creature; not
-    /// afraid this turn; not pacified), a monster is Hostile when its faction
-    /// hates the creature's, whatever its anger; or, its faction's attitude
-    /// not deciding, when its morale holds, its anger is at attacking or
-    /// above, it attacks characters or faces no creature, and it isn't keeping
-    /// its distance closer to its goal than its tracking distance.
+    /// Attacks the creature.
     Hostile,
 }
 

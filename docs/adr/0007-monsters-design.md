@@ -31,7 +31,7 @@ Monsters' **Observables** are the kinds of monster state that a player can see, 
 - position, facing and monster type (so upgrades show)
 - hit points, exactly: the health bar and its bands reveal them closely, and the exact value makes the oracle stronger
 - effects shown in the monster's description, with their intensity
-- attitude to the player (friendly, passive, fleeing, tracking, ignoring, zombie slave, hostile), worked out as it is read, from the monster's friendliness, anger, morale and effects and from the player, as the Baseline's `monster::attitude` does. A stored attitude would go stale when an input changes outside the turn.
+- attitude to the player (friendly, passive, fleeing, tracking, ignoring, zombie slave, hostile), worked out as it is read, from the monster's friendliness, anger, morale, hit points and effects and its faction's attitude to the player's, as the Baseline's `monster::attitude` does. A stored attitude would go stale when an input changes outside the turn. A monster asked for its own mood, with no creature named (`monster::attitude(nullptr)`), skips the faction's attitude and the check on attacking characters.
 - death, its corpse and its drops
 - messages and sounds the monster causes, by kind and source; for a death message, its category and its text
 - **Harm** dealt and effects applied to other creatures, recorded as foreign calls on Monsters' Ports
