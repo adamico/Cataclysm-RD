@@ -71,7 +71,7 @@ pub(crate) struct Fight<'scene, 'turn> {
 
 pub(crate) fn creature_of(scene: &Scene<'_>, occupant: Occupant) -> Option<Creature> {
     match occupant {
-        Occupant::Monster(index) => Some(Creature::Monster(scene.identity(index))),
+        Occupant::Monster(index) => scene.identity(index).map(Creature::Monster),
         Occupant::Player | Occupant::Npc(_) => scene
             .character(occupant)
             .map(|character| Creature::Character(character.id)),
@@ -213,7 +213,9 @@ impl Fight<'_, '_> {
         if let Some(me) = monsters.get_mut(index) {
             me.moves -= melee.move_cost;
         }
-        let identity = self.scene.identity(index);
+        let Some(identity) = self.scene.identity(index) else {
+            return false;
+        };
         let hit_roll = dice.dice(accuracy, ACCURACY_DICE_SIDES);
         let hit_spread = neighbours
             .combat
@@ -307,10 +309,11 @@ impl Fight<'_, '_> {
         neighbours: &mut Neighbours<'_>,
         dice: &mut dyn Dice,
     ) {
-        let identity = self.scene.identity(attacker);
         match target {
             Occupant::Player | Occupant::Npc(_) => {
-                if let Some(Creature::Character(character)) = creature_of(self.scene, target) {
+                if let Some(identity) = self.scene.identity(attacker)
+                    && let Some(Creature::Character(character)) = creature_of(self.scene, target)
+                {
                     neighbours.combat.hit_landed(identity, character, dice);
                 }
             }
@@ -342,11 +345,10 @@ impl Fight<'_, '_> {
         if dice.rng(0, DEFENCE_ROLL_MOST) <= chance
             && let Assailant::Monster(attacker) = assailant
             && let Some((defence, _)) = defence
+            && let Some(defender) = self.scene.identity(victim)
         {
-            let by = Some(Creature::Monster(self.scene.identity(attacker)));
-            neighbours
-                .specials
-                .defence(&defence, self.scene.identity(victim), by, dice);
+            let by = self.scene.identity(attacker).map(Creature::Monster);
+            neighbours.specials.defence(&defence, defender, by, dice);
         }
         let Some(hit) = monsters.get(victim) else {
             return;
@@ -420,10 +422,10 @@ impl Fight<'_, '_> {
                 false
             }
             Some(Occupant::Npc(npc)) if me.facts.melee.dice > 0 => {
-                if let Some(npc) = self.scene.npcs.get(npc) {
-                    neighbours
-                        .npc_society
-                        .attacked_by_monster(npc.id, self.scene.identity(index));
+                if let Some(npc) = self.scene.npcs.get(npc)
+                    && let Some(identity) = self.scene.identity(index)
+                {
+                    neighbours.npc_society.attacked_by_monster(npc.id, identity);
                 }
                 self.melee_attack(
                     monsters,
@@ -458,7 +460,9 @@ impl Fight<'_, '_> {
         let Some(creature) = creature_of(self.scene, target) else {
             return;
         };
-        let identity = self.scene.identity(index);
+        let Some(identity) = self.scene.identity(index) else {
+            return;
+        };
         #[expect(
             clippy::cast_precision_loss,
             reason = "BN's accuracy is the float of the melee skill"

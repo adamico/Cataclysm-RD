@@ -25,8 +25,8 @@ pub(crate) enum Occupant {
 }
 
 impl Scene<'_> {
-    pub(crate) fn identity(&self, index: usize) -> Tile {
-        self.identities.get(index).copied().unwrap_or_default()
+    pub(crate) fn identity(&self, index: usize) -> Option<Tile> {
+        self.identities.get(index).copied()
     }
 
     pub(crate) fn character(&self, occupant: Occupant) -> Option<&CharacterFacts> {

@@ -44,7 +44,9 @@ impl Fight<'_, '_> {
             return false;
         }
         if me.friendly != 0 {
-            let identity = self.scene.identity(index);
+            let Some(identity) = self.scene.identity(index) else {
+                return false;
+            };
             let aimed =
                 neighbours
                     .combat
@@ -251,7 +253,9 @@ fn shoot(
     (sounds, deaths): (&mut Vec<Sound>, &mut Vec<Death>),
     dice: &mut dyn Dice,
 ) {
-    let identity = fight.scene.identity(index);
+    let Some(identity) = fight.scene.identity(index) else {
+        return;
+    };
     let Some(me) = monsters.get_mut(index) else {
         return;
     };

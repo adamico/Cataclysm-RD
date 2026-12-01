@@ -80,7 +80,9 @@ impl Fight<'_, '_> {
         if attack.written_in_content {
             return false;
         }
-        let identity = self.scene.identity(index);
+        let Some(identity) = self.scene.identity(index) else {
+            return false;
+        };
         let Some(me) = monsters.get_mut(index) else {
             return false;
         };

@@ -66,7 +66,9 @@ pub(crate) fn creature_on_trap(
         return;
     }
     let outcome = neighbours.reality_bubble.spring_trap(tile, &me.kind, dice);
-    let victim = scene.identity(index);
+    let Some(victim) = scene.identity(index) else {
+        return;
+    };
     suffer(monsters, index, victim, &outcome, neighbours, dice);
     check_dead_state(monsters, index, neighbours, deaths, dice);
 }

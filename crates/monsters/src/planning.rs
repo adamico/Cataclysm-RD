@@ -208,7 +208,7 @@ impl Planning<'_> {
             .collect();
         let texts: Vec<String> = own
             .iter()
-            .map(|&index| tile_text(self.scene.identity(index)))
+            .filter_map(|&index| self.scene.identity(index).map(tile_text))
             .collect();
         let what = self.order_name();
         let order = served_order(dice, what, &format!("members {}", faction.0), texts);
@@ -217,7 +217,7 @@ impl Planning<'_> {
             .filter_map(|text| {
                 own.iter()
                     .copied()
-                    .find(|&index| tile_text(self.scene.identity(index)) == *text)
+                    .find(|&index| self.scene.identity(index).map(tile_text).as_ref() == Some(text))
             })
             .collect()
     }
