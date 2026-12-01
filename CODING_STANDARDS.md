@@ -15,7 +15,7 @@ Don't restate these. Follow the source.
 
 - Don't explain code with comments. If a passage needs one, refactor it until it doesn't: extract and name a function, a type or a constant.
 - Put rustdoc only on a context's public interface: its **Ports** and public types. Describe the contract in the language of the glossaries.
-- A doc that only restates the item's name says nothing: say what the item means or guarantees, in glossary terms.
+- Rustdoc says what the item means to its caller, not how the code decides it: the code says that. Rationale that isn't about the item goes in an ADR.
 - Record decisions in an ADR under `docs/adr/`: a divergence from BN, a kept **Quirk**, a design choice.
 
 ## Names
