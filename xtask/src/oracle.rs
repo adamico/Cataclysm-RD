@@ -20,7 +20,7 @@ const APPROXIMATION: &str = "approximation";
 struct Exclusion {
     rule: String,
     reason: String,
-    mutants: Vec<String>,
+    mutants: Option<Vec<String>>,
 }
 
 fn exclusions(package: &Package, list: &str) -> Vec<Exclusion> {
@@ -45,11 +45,13 @@ fn exclusions(package: &Package, list: &str) -> Vec<Exclusion> {
             mutants: entry
                 .get("mutants")
                 .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect(),
+                .map(|patterns| {
+                    patterns
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                }),
         })
         .collect()
 }
@@ -63,17 +65,19 @@ fn contexts(metadata: &Metadata) -> Vec<&Package> {
 
 fn gate_exclusions(workspace_root: &Path) -> Result<Vec<String>, String> {
     let path = workspace_root.join(MUTANTS_CONFIG);
-    let Ok(text) = fs::read_to_string(&path) else {
-        return Ok(Vec::new());
-    };
+    let text = fs::read_to_string(&path)
+        .map_err(|error| format!("could not read {}: {error}", path.display()))?;
     let config: toml::Table = text
         .parse()
         .map_err(|error| format!("could not parse {}: {error}", path.display()))?;
-    Ok(config
-        .get("exclude_re")
-        .and_then(toml::Value::as_array)
-        .into_iter()
-        .flatten()
+    let Some(patterns) = config.get("exclude_re") else {
+        return Ok(Vec::new());
+    };
+    let patterns = patterns
+        .as_array()
+        .ok_or_else(|| format!("`exclude_re` is not a list in {}", path.display()))?;
+    Ok(patterns
+        .iter()
         .filter_map(toml::Value::as_str)
         .map(str::to_owned)
         .collect())
@@ -94,7 +98,14 @@ pub(crate) fn check_oracle(metadata: &Metadata) -> Result<(), String> {
                         package.name
                     ));
                 }
-                for pattern in entry.mutants {
+                let Some(patterns) = entry.mutants else {
+                    problems.push(format!(
+                        "{}: {list} rule `{}` needs a `mutants` list",
+                        package.name, entry.rule
+                    ));
+                    continue;
+                };
+                for pattern in patterns {
                     if !excluded.contains(&pattern) {
                         problems.push(format!(
                             "{}: {list} rule `{}` lists `{pattern}`, but {MUTANTS_CONFIG} doesn't exclude it",
@@ -456,7 +467,12 @@ fn render_exclusions(page: &mut String, heading: &str, entries: &[Exclusion]) {
         page.push_str("None.\n");
     }
     for entry in entries {
-        let patterns: Vec<String> = entry.mutants.iter().map(|pattern| code(pattern)).collect();
+        let patterns: Vec<String> = entry
+            .mutants
+            .iter()
+            .flatten()
+            .map(|pattern| code(pattern))
+            .collect();
         let _ = writeln!(
             page,
             "- **{}**: {} Excluded from the gate: {}",

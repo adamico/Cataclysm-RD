@@ -68,6 +68,55 @@ mod reports {
     }
 
     #[test]
+    fn a_missing_gate_config_fails() {
+        let dir = copy_of("oracle", "a_missing_gate_config_fails");
+        fs::remove_file(dir.join(".cargo/mutants.toml")).expect("remove mutants.toml");
+        let output = xtask(&["check-oracle"], &dir);
+        assert!(!output.status.success());
+        assert!(
+            stderr(&output).contains("could not read") && stderr(&output).contains("mutants.toml"),
+            "{}",
+            stderr(&output)
+        );
+    }
+
+    #[test]
+    fn exclusions_that_are_not_a_list_fail() {
+        let dir = copy_of("oracle", "exclusions_that_are_not_a_list_fail");
+        fs::write(
+            dir.join(".cargo/mutants.toml"),
+            "exclude_re = 'crates/fields/src/batch\\.rs:'\n",
+        )
+        .expect("write mutants.toml");
+        let output = xtask(&["check-oracle"], &dir);
+        assert!(!output.status.success());
+        assert!(
+            stderr(&output).contains("`exclude_re` is not a list"),
+            "{}",
+            stderr(&output)
+        );
+    }
+
+    #[test]
+    fn a_listed_rule_whose_mutants_are_not_a_list_fails() {
+        let dir = copy_of("oracle", "a_listed_rule_whose_mutants_are_not_a_list_fails");
+        let manifest = dir.join("crates/fields/Cargo.toml");
+        let text = fs::read_to_string(&manifest).expect("read Cargo.toml");
+        let text = text.replace(
+            "mutants = ['crates/fields/src/spread\\.rs:9:']",
+            "mutants = 'crates/fields/src/spread\\.rs:9:'",
+        );
+        fs::write(&manifest, text).expect("write Cargo.toml");
+        let output = xtask(&["check-oracle"], &dir);
+        assert!(!output.status.success());
+        assert!(
+            stderr(&output).contains("rule `Spread ties` needs a `mutants` list"),
+            "{}",
+            stderr(&output)
+        );
+    }
+
+    #[test]
     fn a_rule_whose_mutants_all_fail_a_replay_test_is_replayed() {
         let page = coverage_page("a_rule_whose_mutants_all_fail_a_replay_test_is_replayed");
         let replayed = section(&page, "## Replayed");
