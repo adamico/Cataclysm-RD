@@ -8,7 +8,7 @@ failed a replay test, and **not replayed** when one survived or timed out.
 lists in this crate's `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the
 crates named implement them.
 
-Mutants: 2973 tested: 2175 caught, 688 survived, 10 timed out, 100 unviable.
+Mutants: 2977 tested: 2176 caught, 691 survived, 10 timed out, 100 unviable.
 
 ## Replayed
 
@@ -68,7 +68,7 @@ Mutants: 2973 tested: 2175 caught, 688 survived, 10 timed out, 100 unviable.
 | `escaping.rs` | `struggles_with_bonds` | 10 |
 | `faction.rs` | `FactionAttitude::is_hostile` | 2 |
 | `faction.rs` | `MonsterFactions::base_of` | 1 |
-| `faction.rs` | `MonsterFactions::inherit_from_bases` | 5 |
+| `faction.rs` | `MonsterFactions::inherit_from_bases` | 6 |
 | `faction.rs` | `MonsterFactions::of_json` | 1 |
 | `faction.rs` | `MonsterFactions::own_attitudes` | 1 |
 | `faction.rs` | `MonsterFactions::type_name` | 2 |
@@ -317,7 +317,8 @@ Mutants: 2973 tested: 2175 caught, 688 survived, 10 timed out, 100 unviable.
 | `escaping.rs` | `(outside any function)` | 1 | 0 | 0 |
 | `escaping.rs` | `held_fast` | 2 | 0 | 9 |
 | `faction.rs` | `MonsterFactions::attitude` | 1 | 0 | 3 |
-| `faction.rs` | `MonsterFactions::find_root` | 1 | 0 | 2 |
+| `faction.rs` | `MonsterFactions::find_root` | 2 | 0 | 1 |
+| `faction.rs` | `MonsterFactions::looping_factions_fallback` | 2 | 0 | 1 |
 | `faction.rs` | `player_faction` | 1 | 0 | 0 |
 | `gun.rs` | `Fight<'_, '_>::target_has_effect` | 2 | 0 | 0 |
 | `gun.rs` | `Fight<'_, '_>::try_target` | 3 | 0 | 14 |
@@ -437,7 +438,7 @@ Mutants: 2973 tested: 2175 caught, 688 survived, 10 timed out, 100 unviable.
 | `spawning.rs` | `upgraded_group` | 5 | 0 | 2 |
 | `spawning.rs` | `upgraded_type` | 1 | 0 | 0 |
 
-<details><summary>698 surviving or timed-out mutants</summary>
+<details><summary>701 surviving or timed-out mutants</summary>
 
 - `crates/monsters/src/acting.rs:410:17: delete field z from struct Tile expression in by_ramp`
 - `crates/monsters/src/acting.rs:410:32: replace + with - in by_ramp`
@@ -592,8 +593,11 @@ Mutants: 2973 tested: 2175 caught, 688 survived, 10 timed out, 100 unviable.
 - `crates/monsters/src/escaping.rs:25:31: delete -`
 - `crates/monsters/src/escaping.rs:107:32: replace >= with < in held_fast`
 - `crates/monsters/src/escaping.rs:108:13: replace && with || in held_fast`
-- `crates/monsters/src/faction.rs:174:30: replace || with && in MonsterFactions::attitude`
+- `crates/monsters/src/faction.rs:196:30: replace || with && in MonsterFactions::attitude`
 - `crates/monsters/src/faction.rs:103:9: replace MonsterFactions::find_root -> Option<FactionId> with Some(Default::default())`
+- `crates/monsters/src/faction.rs:105:57: replace == with != in MonsterFactions::find_root`
+- `crates/monsters/src/faction.rs:158:9: replace MonsterFactions::looping_factions_fallback with ()`
+- `crates/monsters/src/faction.rs:166:12: delete ! in MonsterFactions::looping_factions_fallback`
 - `crates/monsters/src/faction.rs:63:5: replace player_faction -> FactionId with Default::default()`
 - `crates/monsters/src/gun.rs:180:9: replace Fight<'_, '_>::target_has_effect -> bool with true`
 - `crates/monsters/src/gun.rs:180:9: replace Fight<'_, '_>::target_has_effect -> bool with false`
