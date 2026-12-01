@@ -8,7 +8,7 @@ failed a replay test, and **not replayed** when one survived or timed out.
 lists in this crate's `Cargo.toml`. **Stubbed** rules belong to neighbours behind the context's Ports; the
 crates named implement them.
 
-Mutants: 2977 tested: 2176 caught, 691 survived, 10 timed out, 100 unviable.
+Mutants: 2986 tested: 2177 caught, 691 survived, 10 timed out, 108 unviable.
 
 ## Replayed
 
@@ -25,6 +25,9 @@ Mutants: 2977 tested: 2176 caught, 691 survived, 10 timed out, 100 unviable.
 | `actors.rs` | `VolumeJson::decibels` | 3 |
 | `actors.rs` | `add_damage` | 4 |
 | `actors.rs` | `default_melee_damage` | 1 |
+| `attitude.rs` | `as_afraid` | 1 |
+| `attitude.rs` | `by_mood` | 7 |
+| `attitude.rs` | `without_anger` | 3 |
 | `bashing.rs` | `group_bash_skill` | 8 |
 | `bashing.rs` | `group_basher_at` | 5 |
 | `bashing.rs` | `halved_in_deep_water` | 5 |
@@ -297,8 +300,12 @@ Mutants: 2977 tested: 2176 caught, 691 survived, 10 timed out, 100 unviable.
 | `actors.rs` | `GunAttack::most_range` | 3 | 0 | 0 |
 | `actors.rs` | `add_or_replace_body_part` | 2 | 0 | 3 |
 | `actors.rs` | `fresh_melee` | 1 | 0 | 0 |
-| `attitude.rs` | `attitude` | 20 | 0 | 22 |
+| `attitude.rs` | `angry_enough_to_attack` | 4 | 0 | 3 |
+| `attitude.rs` | `as_pacified` | 1 | 0 | 0 |
+| `attitude.rs` | `as_tamed` | 4 | 0 | 1 |
+| `attitude.rs` | `by_faction` | 8 | 0 | 0 |
 | `attitude.rs` | `disposition_to_monster` | 9 | 0 | 14 |
+| `attitude.rs` | `with_morale_lost` | 3 | 0 | 8 |
 | `bashing.rs` | `bash_at` | 1 | 0 | 17 |
 | `bashing.rs` | `bashing_zone` | 1 | 0 | 2 |
 | `death.rs` | `MoodChange::of_a_friend_dying` | 3 | 0 | 4 |
@@ -514,35 +521,35 @@ Mutants: 2977 tested: 2176 caught, 691 survived, 10 timed out, 100 unviable.
 - `crates/monsters/src/actors.rs:338:15: replace < with == in add_or_replace_body_part`
 - `crates/monsters/src/actors.rs:338:15: replace < with <= in add_or_replace_body_part`
 - `crates/monsters/src/actors.rs:333:43: replace == with != in fresh_melee`
-- `crates/monsters/src/attitude.rs:44:31: replace match guard !monster.facts.in_species(ZOMBIE) with true in attitude`
-- `crates/monsters/src/attitude.rs:44:31: replace match guard !monster.facts.in_species(ZOMBIE) with false in attitude`
-- `crates/monsters/src/attitude.rs:44:31: delete ! in attitude`
-- `crates/monsters/src/attitude.rs:64:42: replace match guard anger < ATTACKING_ANGER with true in attitude`
-- `crates/monsters/src/attitude.rs:64:42: replace match guard anger < ATTACKING_ANGER with false in attitude`
-- `crates/monsters/src/attitude.rs:65:41: replace match guard anger < ATTACKING_ANGER with true in attitude`
-- `crates/monsters/src/attitude.rs:65:41: replace match guard anger < ATTACKING_ANGER with false in attitude`
-- `crates/monsters/src/attitude.rs:64:48: replace < with == in attitude`
-- `crates/monsters/src/attitude.rs:64:48: replace < with > in attitude`
-- `crates/monsters/src/attitude.rs:64:48: replace < with <= in attitude`
-- `crates/monsters/src/attitude.rs:65:47: replace < with == in attitude`
-- `crates/monsters/src/attitude.rs:65:47: replace < with > in attitude`
-- `crates/monsters/src/attitude.rs:65:47: replace < with <= in attitude`
-- `crates/monsters/src/attitude.rs:70:27: replace > with >= in attitude`
-- `crates/monsters/src/attitude.rs:71:35: replace > with >= in attitude`
-- `crates/monsters/src/attitude.rs:71:63: replace / with % in attitude`
-- `crates/monsters/src/attitude.rs:90:9: replace && with || in attitude`
-- `crates/monsters/src/attitude.rs:90:49: replace < with == in attitude`
-- `crates/monsters/src/attitude.rs:90:49: replace < with > in attitude`
-- `crates/monsters/src/attitude.rs:90:49: replace < with <= in attitude`
-- `crates/monsters/src/attitude.rs:106:41: delete ! in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:110:43: replace && with || in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:111:31: replace && with || in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:111:26: replace != with == in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:111:49: replace != with == in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:120:9: replace || with && in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:120:27: replace < with == in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:120:27: replace < with <= in disposition_to_monster`
-- `crates/monsters/src/attitude.rs:121:26: replace < with <= in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:121:9: replace && with || in angry_enough_to_attack`
+- `crates/monsters/src/attitude.rs:121:49: replace < with == in angry_enough_to_attack`
+- `crates/monsters/src/attitude.rs:121:49: replace < with > in angry_enough_to_attack`
+- `crates/monsters/src/attitude.rs:121:49: replace < with <= in angry_enough_to_attack`
+- `crates/monsters/src/attitude.rs:67:5: replace as_pacified -> Option<Attitude> with None`
+- `crates/monsters/src/attitude.rs:46:5: replace as_tamed -> Option<Attitude> with None`
+- `crates/monsters/src/attitude.rs:54:27: replace match guard !monster.facts.in_species(ZOMBIE) with true in as_tamed`
+- `crates/monsters/src/attitude.rs:54:27: replace match guard !monster.facts.in_species(ZOMBIE) with false in as_tamed`
+- `crates/monsters/src/attitude.rs:54:27: delete ! in as_tamed`
+- `crates/monsters/src/attitude.rs:73:5: replace by_faction -> Option<Attitude> with None`
+- `crates/monsters/src/attitude.rs:78:41: replace < with == in by_faction`
+- `crates/monsters/src/attitude.rs:78:41: replace < with > in by_faction`
+- `crates/monsters/src/attitude.rs:78:41: replace < with <= in by_faction`
+- `crates/monsters/src/attitude.rs:81:38: replace match guard below_attacking with true in by_faction`
+- `crates/monsters/src/attitude.rs:81:38: replace match guard below_attacking with false in by_faction`
+- `crates/monsters/src/attitude.rs:82:37: replace match guard below_attacking with true in by_faction`
+- `crates/monsters/src/attitude.rs:82:37: replace match guard below_attacking with false in by_faction`
+- `crates/monsters/src/attitude.rs:137:41: delete ! in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:141:43: replace && with || in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:142:31: replace && with || in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:142:26: replace != with == in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:142:49: replace != with == in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:151:9: replace || with && in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:151:27: replace < with == in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:151:27: replace < with <= in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:152:26: replace < with <= in disposition_to_monster`
+- `crates/monsters/src/attitude.rs:101:39: replace > with >= in with_morale_lost`
+- `crates/monsters/src/attitude.rs:102:31: replace > with >= in with_morale_lost`
+- `crates/monsters/src/attitude.rs:102:59: replace / with % in with_morale_lost`
 - `crates/monsters/src/bashing.rs:104:40: replace || with && in bash_at`
 - `crates/monsters/src/bashing.rs:31:21: delete field z from struct Tile expression in bashing_zone`
 - `crates/monsters/src/death.rs:37:27: replace -= with += in MoodChange::of_a_friend_dying`
