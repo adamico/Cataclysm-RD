@@ -34,6 +34,8 @@ fn characters_of(neighbours: &Neighbours<'_>) -> (Option<CharacterFacts>, Vec<Ch
                 tile,
                 faction: player_faction(),
                 power,
+                guaranteed_hostile: false,
+                hallucination: false,
             });
         } else {
             npcs.push(CharacterFacts {
@@ -41,6 +43,8 @@ fn characters_of(neighbours: &Neighbours<'_>) -> (Option<CharacterFacts>, Vec<Ch
                 tile,
                 faction: neighbours.npc_society.faction_of(character),
                 power,
+                guaranteed_hostile: neighbours.npc_society.guaranteed_hostile(character),
+                hallucination: neighbours.characters.is_hallucination(character),
             });
         }
     }

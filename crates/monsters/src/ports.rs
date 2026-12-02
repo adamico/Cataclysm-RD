@@ -280,6 +280,13 @@ pub trait Characters {
     fn has_trait(&self, _character: CharacterId, _trait_name: &str) -> bool {
         false
     }
+    /// Whether `character` is a hallucination, as BN's
+    /// `Creature::is_hallucination`: a monster friendly to the player ignores
+    /// a hallucinated NPC it would not be friendly to. Unless an Adapter says
+    /// otherwise, no character is one: `false`.
+    fn is_hallucination(&self, _character: CharacterId) -> bool {
+        false
+    }
 }
 
 /// A dead monster's corpse, as Monsters decides it: Items makes the item.
@@ -648,6 +655,10 @@ pub trait Combat {
 pub trait NpcSociety {
     /// The monster faction a character counts as.
     fn faction_of(&self, character: CharacterId) -> FactionId;
+    /// Whether the NPC `character` is surely hostile to the player, as BN's
+    /// `npc::guaranteed_hostile`: a monster friendly to the player is then
+    /// not friendly to it.
+    fn guaranteed_hostile(&self, character: CharacterId) -> bool;
     /// The monster on `attacker` attacked `character`, who may turn on it.
     fn attacked_by_monster(&mut self, character: CharacterId, attacker: Tile);
     /// The monster on `monster` becomes `owner`'s pet.

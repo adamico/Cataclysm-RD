@@ -41,6 +41,7 @@ crate monsters
       fn new
       fn of_type
       fn of_type_with
+      fn with_friendliness
   mod monster_group (private)
     struct MonsterGroup
     struct MonsterGroups
@@ -172,6 +173,7 @@ pub trait Characters {
     fn player_sees_for_spawning(&self, tile: Tile) -> bool;
     fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool;
     fn has_trait(&self, _character: CharacterId, _trait_name: &str) -> bool;
+    fn is_hallucination(&self, _character: CharacterId) -> bool;
 }
 
 pub trait Items {
@@ -274,6 +276,7 @@ pub trait Combat {
 
 pub trait NpcSociety {
     fn faction_of(&self, character: CharacterId) -> FactionId;
+    fn guaranteed_hostile(&self, character: CharacterId) -> bool;
     fn attacked_by_monster(&mut self, character: CharacterId, attacker: Tile);
     fn make_pet(&mut self, monster: Tile, owner: CharacterId);
     fn bonded_character(&self, monster: Tile) -> Option<CharacterId>;

@@ -623,7 +623,7 @@ fn sense_npcs(
         }
         let target = Target::Npc(index);
         let rating = planning.rate_target(me, target, choice.best, smart, Some(tiles));
-        let toward = Toward::Npc(&npc.faction);
+        let toward = Toward::Npc(npc);
         let fleeing_from = is_fleeing_from(me, toward, npc.tile);
         let attacks = attitude(me, toward) == Attitude::Hostile;
         if rating == choice.best && (choice.fleeing || attacks) {
@@ -656,7 +656,7 @@ fn disposition_to(planning: &Planning<'_>, me: &Monster, target: Target) -> Disp
             .npcs
             .get(index)
             .map_or(Disposition::Neutral, |npc| {
-                disposition_to_character(me, Toward::Npc(&npc.faction))
+                disposition_to_character(me, Toward::Npc(npc))
             }),
         Target::Monster(index) => planning
             .monster(index)
