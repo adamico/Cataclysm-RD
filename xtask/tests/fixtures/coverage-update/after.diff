@@ -1,0 +1,26 @@
+--- a/crates/fields/src/spread.rs
++++ b/crates/fields/src/spread.rs
+@@ -0,0 +1,4 @@
++pub fn ignite(heat: i32) -> bool {
++    heat > 9
++}
++
+@@ -2 +6 @@ pub fn spread_fire(intensity: i32) -> bool {
+-    intensity > 1
++    intensity > 2
+@@ -7,5 +11 @@ pub fn decay(intensity: i32) -> i32 {
+-    less - 1
+-}
+-
+-pub fn cool(intensity: i32) {
+-    let _ = intensity;
++    (less) - 2
+@@ -15 +15,2 @@ pub fn smother(heat: i32) -> i32 {
+-    let a = heat * 2;
++    let _ = heat;
++    let a = heat * 4;
+@@ -17 +18 @@ pub fn smother(heat: i32) -> i32 {
+-    a * b
++    a
+@@ -21 +21,0 @@ pub fn quench(heat: i32) -> i32 {
+-    let _ = heat * 2;

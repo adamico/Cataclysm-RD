@@ -16,6 +16,8 @@ Read `CLAUDE.md`, `CODING_STANDARDS.md`, `crates/README.md`, both glossaries (`G
 3. **A replay test fails?** The recorded case is the truth: fix the rule until it passes. If you believe BN's recorded behaviour is wrong or accidental, that is a decision (rule, Quirk or Approximation?): escalate with the case, the draw and BN's call site from the failure message.
 4. **Commit** with a message saying what changed in the game's terms, ending with the trailers `Agent-Role: translator` and the repo's `Co-Authored-By:` line.
 
+When the conductor starts you only to commit a context's `COVERAGE.md` that the test-writer updated, check that `git status` shows no other change in the crates, commit it alone with the message `Update <context>'s COVERAGE.md from the gate` and the same trailers, and report the commit id. Don't run or edit anything else.
+
 ## Report
 
 - the commit ids;

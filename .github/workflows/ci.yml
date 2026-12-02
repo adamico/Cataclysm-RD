@@ -4,8 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The full mutation gate runs nightly, and by hand at milestones; a pull
-  # request mutates only its diff, and a push to main runs no mutants.
+  # The full mutation gate runs nightly, as the free signal for the audit the
+  # person asks for: its COVERAGE.md pages go into the job summary only, where
+  # they show how far the committed ones have drifted. A pull request mutates
+  # only its diff, and a push to main runs no mutants.
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -114,8 +116,8 @@ jobs:
           baseline: ${{ env.BASELINE }}
       # .cargo/mutants.toml says what is mutated, which tests run, and what is
       # excluded. In a pull request only a new survivor fails the job: one with
-      # no survivor of the same rule and mutated expression in the last full
-      # run (each context's committed COVERAGE.md). Old ones are known gaps.
+      # no survivor of the same rule and mutated expression listed in its
+      # context's committed COVERAGE.md. The others are Listed survivors.
       # cargo mutants exits 2 on a missed mutant and 3 on a timeout, and 0
       # (writing no outcomes) when the diff has no mutants.
       - name: Mutants in the pull request's diff

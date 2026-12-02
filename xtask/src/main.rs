@@ -25,12 +25,17 @@
 //!   statistical-only rules and Approximations come from the context's
 //!   `Cargo.toml`, and stubbed
 //!   rules from the traits in its `ports` module and the crates that
-//!   implement them.
-//! - `new-survivors` matches an in-diff run's survivors to the last full run
-//!   by file and mutant description (rule and mutated expression), not by
-//!   line, because a change that touches a line brings its old survivors into
-//!   the diff. The last full run is the survivor list in each context's
-//!   committed `COVERAGE.md`; each listed survivor answers for one in the diff.
+//!   implement them. `COVERAGE.md` names every mutant that wasn't caught, so
+//!   `coverage --update` rebuilds every count from those names, an in-diff
+//!   run's outcomes and `cargo mutants --list`. A mutant the run didn't test
+//!   sits on a line the diff left alone, so the diff since the page was
+//!   written moves its listed name exactly; matching by rule and mutated
+//!   expression can't, since a rule often makes the same mutation twice.
+//! - `new-survivors` matches an in-diff run's survivors to the survivors listed
+//!   in each context's committed `COVERAGE.md` by file and mutant description
+//!   (rule and mutated expression), not by line, because a change that
+//!   touches a line brings its old survivors into the diff. Each listed
+//!   survivor answers for one in the diff.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write as _;
@@ -45,6 +50,7 @@ use syn::visit::{self, Visit};
 
 use workspace::{crate_dir, layer_name, members, parse, read, rust_files};
 
+mod moves;
 mod oracle;
 mod ports;
 mod workspace;
@@ -76,8 +82,13 @@ usage: cargo xtask <task>
   check-oracle         mutation gate exclusions are each on a context's statistical-only or approximation list
   clippy-config        rewrite each crate's generated clippy.toml
   interface            rewrite each library's INTERFACE.md
-  coverage <dir>       write each context's COVERAGE.md from a `cargo mutants` output dir
-  new-survivors <dir>  fail on survivors of an in-diff `cargo mutants` run that the last full run (COVERAGE.md) lacks
+  coverage <dir>       write each context's COVERAGE.md from a full `cargo mutants` run's output dir
+  coverage --update <dir> [--list <file>] [--diff <file>]
+                       update each COVERAGE.md from an in-diff run's output dir (which may hold no
+                       outcomes), against `cargo mutants --list --json` (or that list saved in a file),
+                       moving listed names by the diff since COVERAGE.md was last committed (or a
+                       unified diff saved in a file)
+  new-survivors <dir>  fail on survivors of an in-diff `cargo mutants` run that COVERAGE.md doesn't list
 ";
 
 type Outcome = Result<(), String>;
@@ -96,12 +107,7 @@ fn main() -> ExitCode {
         "check-modules" => with_metadata(check_modules),
         "check-interface" => with_metadata(|metadata| interface(metadata, Mode::Check)),
         "check-oracle" => with_metadata(oracle::check_oracle),
-        "coverage" => match env::args().nth(2) {
-            Some(dir) => with_metadata(|metadata| oracle::coverage(metadata, Path::new(&dir))),
-            None => Err(format!(
-                "coverage needs a `cargo mutants` output dir\n\n{HELP}"
-            )),
-        },
+        "coverage" => coverage(&env::args().skip(2).collect::<Vec<_>>()),
         "new-survivors" => match env::args().nth(2) {
             Some(dir) => with_metadata(|metadata| oracle::new_survivors(metadata, Path::new(&dir))),
             None => Err(format!(
@@ -122,6 +128,27 @@ fn main() -> ExitCode {
             eprintln!("{message}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn coverage(args: &[String]) -> Outcome {
+    match args {
+        [dir] => with_metadata(|metadata| oracle::coverage(metadata, Path::new(dir))),
+        [update, dir, options @ ..] if update == "--update" => {
+            let mut list = None;
+            let mut diff = None;
+            for option in options.chunks(2) {
+                match option {
+                    [flag, file] if flag == "--list" => list = Some(Path::new(file)),
+                    [flag, file] if flag == "--diff" => diff = Some(Path::new(file)),
+                    _ => return Err(format!("coverage --update: unknown option\n\n{HELP}")),
+                }
+            }
+            with_metadata(|metadata| oracle::update_coverage(metadata, Path::new(dir), list, diff))
+        }
+        _ => Err(format!(
+            "coverage needs a full run's `cargo mutants` output dir, or `--update` and an in-diff one\n\n{HELP}"
+        )),
     }
 }
 
