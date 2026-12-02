@@ -2018,8 +2018,6 @@ impl WorldGeneration for CaseWorldGeneration {
 /// what the player sees for spawning, and which effects a character has.
 #[derive(Debug, Default)]
 pub struct CaseCharacters {
-    /// The player's character.
-    pub player: CharacterId,
     /// Where the player stands.
     pub at: Tile,
     /// The layout's NPCs.
@@ -2053,11 +2051,11 @@ impl CaseCharacters {
 
 impl Characters for CaseCharacters {
     fn player(&self) -> CharacterId {
-        self.player
+        PLAYER
     }
 
     fn characters(&self) -> Vec<(CharacterId, Tile)> {
-        std::iter::once((self.player, self.at))
+        std::iter::once((PLAYER, self.at))
             .chain(self.npcs.iter().map(|npc| (npc.character, npc.tile)))
             .collect()
     }
@@ -2309,7 +2307,7 @@ impl CaseNeighbours {
     /// # Panics
     ///
     /// When the case answers whether the player has an effect both ways
-    /// in one turn.
+    /// in one turn, or records an `npc::on_attacked` call it can't read.
     pub fn of(case: &Case) -> Self {
         let first = case
             .recorded_turns
@@ -2318,7 +2316,6 @@ impl CaseNeighbours {
         Self {
             reality_bubble: CaseRealityBubble::of(case),
             characters: CaseCharacters {
-                player: PLAYER,
                 at: first,
                 npcs: case.npcs.clone(),
                 ..CaseCharacters::default()
@@ -2342,7 +2339,12 @@ impl CaseNeighbours {
             npcs_attacked: case
                 .recorded_turns
                 .iter()
-                .map(|recorded| (recorded.turn, case.npcs_attacked_in_turn(recorded.turn)))
+                .map(|recorded| {
+                    let attacked = case
+                        .npcs_attacked_in_turn(recorded.turn)
+                        .unwrap_or_else(|error| panic!("{error}"));
+                    (recorded.turn, attacked)
+                })
                 .collect(),
             scripting: CaseScripting::of(case),
             sights: {
@@ -2484,7 +2486,7 @@ impl CaseNeighbours {
                 NpcSocietyCall::AttackedByMonster {
                     character,
                     attacker,
-                } if character != self.characters.player => Some(NpcAttacked {
+                } if character != PLAYER => Some(NpcAttacked {
                     turn,
                     character,
                     attacker,

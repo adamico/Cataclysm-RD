@@ -555,6 +555,13 @@ fn character_id(value: &Value) -> Option<CharacterId> {
         .map(CharacterId)
 }
 
+fn recorded_character(creature: &Value) -> Option<CharacterId> {
+    if creature.get("player").and_then(Value::as_bool) == Some(true) {
+        return Some(PLAYER);
+    }
+    creature.get("npc").and_then(character_id)
+}
+
 fn tile_text(tile: Tile) -> String {
     format!("({},{},{})", tile.x, tile.y, tile.z)
 }
@@ -1401,23 +1408,11 @@ impl Reader {
     }
 
     fn read_has_effect(&mut self, line: &Value) -> Result<(), CaseError> {
-        let asked = line.get("character");
-        let player = asked
-            .and_then(|character| character.get("player"))
-            .and_then(Value::as_bool)
-            == Some(true);
-        let npc = asked
-            .and_then(|character| character.get("npc"))
-            .and_then(character_id);
-        let character = match (player, npc) {
-            (true, _) => PLAYER,
-            (false, Some(npc)) => npc,
-            (false, None) => {
-                return Err(CaseError(format!(
-                    "a has_effect mark asks about a character who is neither the player nor a \
-                     placed NPC: {line}"
-                )));
-            }
+        let Some(character) = line.get("character").and_then(recorded_character) else {
+            return Err(CaseError(format!(
+                "a has_effect mark asks about a character who is neither the player nor a \
+                 placed NPC: {line}"
+            )));
         };
         if let (Some(turn), Some(effect), Some(has)) = (
             self.turn(),
@@ -1526,15 +1521,29 @@ impl Case {
 
     /// The NPCs BN's monsters attacked in `turn` (BN's `npc::on_attacked`
     /// calls, those made inside other calls too), in BN's order.
-    pub fn npcs_attacked_in_turn(&self, turn: Turns) -> Vec<NpcAttacked> {
+    ///
+    /// # Errors
+    ///
+    /// When a call doesn't name the NPC or the attacker's tile.
+    pub fn npcs_attacked_in_turn(&self, turn: Turns) -> Result<Vec<NpcAttacked>, CaseError> {
         self.calls_in_turn(turn)
             .into_iter()
             .filter(|call| call.function == "npc::on_attacked")
-            .filter_map(|call| {
-                Some(NpcAttacked {
+            .map(|call| {
+                let (Some(character), Some(attacker)) = (
+                    call.inputs.get("npc").and_then(recorded_character),
+                    call.input_tile("attacker"),
+                ) else {
+                    return Err(CaseError(format!(
+                        "an npc::on_attacked call in turn {turn} lacks its NPC or its attacker: \
+                         {:?}",
+                        call.inputs
+                    )));
+                };
+                Ok(NpcAttacked {
                     turn,
-                    character: call.inputs.get("npc")?.get("npc").and_then(character_id)?,
-                    attacker: call.input_tile("attacker")?,
+                    character,
+                    attacker,
                 })
             })
             .collect()
