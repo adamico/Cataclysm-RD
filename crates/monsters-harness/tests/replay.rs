@@ -396,7 +396,6 @@ mod replay {
     /// The same hurt tamed dog two tiles from a hallucinated NPC surely
     /// hostile to the player: it ignores the hallucination rather than flee.
     #[test]
-    #[ignore = "#56 translator round: every seed, turn 43200: Rust reads the light on the hallucinated NPC's tile where BN reads nothing; BN's monster never sees a hallucination (Creature::sees, creature.cpp:377-382), so it rates it unseen"]
     fn tamed_dog_and_hallucinated_npc() {
         replay_layout("tamed_dog_and_hallucinated_npc", Arrival::Recorded);
     }
@@ -412,7 +411,6 @@ mod replay {
     /// A zombie friendly to the player four tiles from a hallucinated NPC:
     /// it ignores the hallucination.
     #[test]
-    #[ignore = "#56 translator round: every seed, turn 43200: Rust reads the light on the hallucinated NPC's tile where BN reads nothing; BN's monster never sees a hallucination (Creature::sees, creature.cpp:377-382), so it rates it unseen"]
     fn tamed_zombie_and_hallucinated_npc() {
         replay_layout("tamed_zombie_and_hallucinated_npc", Arrival::Recorded);
     }

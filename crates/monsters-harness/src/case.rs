@@ -12,6 +12,7 @@ use serde_json::{Map, Value};
 
 pub(crate) const OVERMAP_SUBMAPS: i32 = 360;
 pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
+pub(crate) const PLAYER: CharacterId = CharacterId(0);
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
@@ -545,6 +546,13 @@ fn tile_of(value: &Value) -> Option<Tile> {
         y: coordinate(1)?,
         z: coordinate(2)?,
     })
+}
+
+fn character_id(value: &Value) -> Option<CharacterId> {
+    value
+        .as_u64()
+        .and_then(|number| u32::try_from(number).ok())
+        .map(CharacterId)
 }
 
 fn tile_text(tile: Tile) -> String {
@@ -1366,9 +1374,7 @@ impl Reader {
             Some(hallucination),
             Some(power),
         ) = (
-            line.get("id")
-                .and_then(Value::as_u64)
-                .and_then(|id| u32::try_from(id).ok()),
+            line.get("id").and_then(character_id),
             line.get("at").and_then(tile_of),
             text(line, "faction"),
             flag("guaranteed_hostile"),
@@ -1384,7 +1390,7 @@ impl Reader {
         )]
         let power = power as f32;
         self.case.npcs.push(PlacedNpc {
-            character: CharacterId(id),
+            character: id,
             tile,
             faction: FactionId(faction),
             guaranteed_hostile,
@@ -1402,11 +1408,10 @@ impl Reader {
             == Some(true);
         let npc = asked
             .and_then(|character| character.get("npc"))
-            .and_then(Value::as_u64)
-            .and_then(|number| u32::try_from(number).ok());
+            .and_then(character_id);
         let character = match (player, npc) {
-            (true, _) => CharacterId::default(),
-            (false, Some(number)) => CharacterId(number),
+            (true, _) => PLAYER,
+            (false, Some(npc)) => npc,
             (false, None) => {
                 return Err(CaseError(format!(
                     "a has_effect mark asks about a character who is neither the player nor a \
@@ -1526,10 +1531,9 @@ impl Case {
             .into_iter()
             .filter(|call| call.function == "npc::on_attacked")
             .filter_map(|call| {
-                let number = call.inputs.get("npc")?.get("npc")?.as_u64()?;
                 Some(NpcAttacked {
                     turn,
-                    character: CharacterId(u32::try_from(number).ok()?),
+                    character: call.inputs.get("npc")?.get("npc").and_then(character_id)?,
                     attacker: call.input_tile("attacker")?,
                 })
             })

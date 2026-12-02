@@ -22,7 +22,7 @@ use monsters_world_generation_stub::StubWorldGeneration;
 use serde_json::{Map, Value, json};
 
 use crate::case::{
-    Case, Definition, Event, NpcAttacked, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, PlacedNpc,
+    Case, Definition, Event, NpcAttacked, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, PLAYER, PlacedNpc,
     RecordedCall, RecordedField,
 };
 
@@ -878,8 +878,7 @@ impl TurnReads {
 #[derive(Debug, Default)]
 pub struct CasePerception {
     turn: Turns,
-    player: Tile,
-    npcs: HashMap<CharacterId, Tile>,
+    characters: HashMap<CharacterId, Tile>,
     reads: TurnReads,
     asked: Mutex<BTreeSet<String>>,
 }
@@ -918,7 +917,13 @@ impl Perception for CasePerception {
         let target_tile = match target {
             Creature::Monster(tile) => tile,
             Creature::Character(character) => {
-                self.npcs.get(&character).copied().unwrap_or(self.player)
+                self.characters.get(&character).copied().unwrap_or_else(|| {
+                    panic!(
+                        "replay mismatch in turn {}: Rust asked whether {viewer:?} sees \
+                         {character:?}, a character the case never placed",
+                        self.turn
+                    )
+                })
             }
         };
         let mut key = (viewer, target_tile, range);
@@ -1345,9 +1350,7 @@ fn creature_text(call: &ForeignCall, name: &str) -> String {
 
 fn check_creature(call: &ForeignCall, name: &str, rust: Creature) {
     let matches = match rust {
-        Creature::Character(CharacterId(0)) => {
-            named_number(call, &format!("{name}.player")) == Some(1.0)
-        }
+        Creature::Character(PLAYER) => named_number(call, &format!("{name}.player")) == Some(1.0),
         Creature::Character(CharacterId(number)) => {
             named_number(call, &format!("{name}.npc")) == Some(f64::from(number))
         }
@@ -2011,12 +2014,8 @@ impl WorldGeneration for CaseWorldGeneration {
     }
 }
 
-/// Characters as the case records them: the player, where the turn's
-/// `character` mark puts it, and the layout's NPCs, where they were placed
-/// (they never move), each with its power rating and whether it is a
-/// hallucination; what the player sees for spawning, from the turn's
-/// `spawn_sight` marks, and whether the player has an effect a monster asks
-/// about, from the turn's `has_effect` marks.
+/// Characters as the case records them: the player and the layout's NPCs,
+/// what the player sees for spawning, and which effects a character has.
 #[derive(Debug, Default)]
 pub struct CaseCharacters {
     /// The player's character.
@@ -2312,7 +2311,6 @@ impl CaseNeighbours {
     /// When the case answers whether the player has an effect both ways
     /// in one turn.
     pub fn of(case: &Case) -> Self {
-        let player = CharacterId::default();
         let first = case
             .recorded_turns
             .first()
@@ -2320,7 +2318,7 @@ impl CaseNeighbours {
         Self {
             reality_bubble: CaseRealityBubble::of(case),
             characters: CaseCharacters {
-                player,
+                player: PLAYER,
                 at: first,
                 npcs: case.npcs.clone(),
                 ..CaseCharacters::default()
@@ -2430,13 +2428,7 @@ impl CaseNeighbours {
         };
         self.perception = CasePerception {
             turn,
-            player,
-            npcs: self
-                .characters
-                .npcs
-                .iter()
-                .map(|npc| (npc.character, npc.tile))
-                .collect(),
+            characters: self.characters.characters().into_iter().collect(),
             reads,
             asked: Mutex::new(BTreeSet::new()),
         };
