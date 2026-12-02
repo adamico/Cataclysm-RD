@@ -173,7 +173,7 @@ pub trait Characters {
     fn player_sees_for_spawning(&self, tile: Tile) -> bool;
     fn has_effect(&self, _character: CharacterId, _effect: &EffectId) -> bool;
     fn has_trait(&self, _character: CharacterId, _trait_name: &str) -> bool;
-    fn is_hallucination(&self, _character: CharacterId) -> bool;
+    fn is_hallucination(&self, character: CharacterId) -> bool;
 }
 
 pub trait Items {

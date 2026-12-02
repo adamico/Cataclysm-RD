@@ -139,9 +139,7 @@ impl Fight<'_, '_> {
                 None => return false,
             },
             Occupant::Player | Occupant::Npc(_) => match self.scene.character(occupant) {
-                Some(character) => {
-                    Seen::character(Creature::Character(character.id), character.tile)
-                }
+                Some(character) => Seen::character(character),
                 None => return false,
             },
         };

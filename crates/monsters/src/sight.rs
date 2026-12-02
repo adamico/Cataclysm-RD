@@ -4,6 +4,7 @@ use crate::flags::DIGS;
 use crate::monster::Monster;
 use crate::ports::{Light, Perception};
 use crate::position::Tile;
+use crate::scene::CharacterFacts;
 
 const SEES: &str = "SEES";
 const DAYLIGHT: i32 = 100;
@@ -43,6 +44,7 @@ pub(crate) struct Seen {
     pub(crate) creature: Creature,
     pub(crate) tile: Tile,
     pub(crate) digging: bool,
+    pub(crate) hallucination: bool,
 }
 
 impl Seen {
@@ -51,14 +53,16 @@ impl Seen {
             creature: Creature::Monster(monster.tile),
             tile: monster.tile,
             digging: monster.has_flag(DIGS),
+            hallucination: false,
         }
     }
 
-    pub(crate) fn character(creature: Creature, tile: Tile) -> Self {
+    pub(crate) fn character(character: &CharacterFacts) -> Self {
         Self {
-            creature,
-            tile,
+            creature: Creature::Character(character.id),
+            tile: character.tile,
             digging: false,
+            hallucination: character.hallucination,
         }
     }
 }
@@ -73,6 +77,9 @@ impl Senses<'_> {
         reason = "BN passes the float light level to an int parameter"
     )]
     pub(crate) fn sees(&self, viewer: &Monster, target: &Seen) -> bool {
+        if target.hallucination {
+            return false;
+        }
         let wanted = distance(viewer.tile, target.tile);
         if wanted <= ALWAYS_SEEN_WITHIN && viewer.tile.z == target.tile.z {
             return true;

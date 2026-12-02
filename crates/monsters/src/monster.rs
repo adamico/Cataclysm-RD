@@ -224,9 +224,9 @@ impl Monster {
         }
     }
 
-    /// The monster with its friendliness to the player set, as a recorded
-    /// layout sets BN's `friendly` directly: friendly for good at -1, for
-    /// that many more turns when positive, wild at 0. It draws nothing.
+    /// The monster with its friendliness to the player set, as BN's
+    /// `friendly`: friendly for good at -1, for that many more turns when
+    /// positive, wild at 0. It draws nothing.
     #[must_use]
     pub fn with_friendliness(mut self, friendly: i32) -> Self {
         self.friendly = friendly;
