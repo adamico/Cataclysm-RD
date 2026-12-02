@@ -7,14 +7,13 @@ use crate::attitude::{
     faction_attitude,
 };
 use crate::content::FactionId;
-use crate::creature::Creature;
 use crate::distance::{distance, quick_distance};
 use crate::faction::{FactionAttitude, player_faction};
 use crate::flags::FLIES;
 use crate::monster::{Attitude, Monster};
 use crate::position::Tile;
 use crate::quirks::{DeadListedUntilCleanup, DoubledCubThreat, PetsRegroupedOnReplan};
-use crate::scene::{CharacterFacts, Scene};
+use crate::scene::Scene;
 use crate::sight::{Seen, Senses};
 
 const PRIORITIZE_TARGETS: &str = "PRIORITIZE_TARGETS";
@@ -129,10 +128,6 @@ impl Planning<'_> {
         self.monsters.get(index)
     }
 
-    fn seen_character(character: &CharacterFacts) -> Seen {
-        Seen::character(Creature::Character(character.id), character.tile)
-    }
-
     fn rate_target(
         &self,
         viewer: &Monster,
@@ -171,12 +166,12 @@ impl Planning<'_> {
             Target::Player => self
                 .scene
                 .player
-                .map(|player| (Self::seen_character(player), player.power)),
+                .map(|player| (Seen::character(player), player.power)),
             Target::Npc(index) => self
                 .scene
                 .npcs
                 .get(index)
-                .map(|npc| (Self::seen_character(npc), npc.power)),
+                .map(|npc| (Seen::character(npc), npc.power)),
             Target::Monster(index) => self.monster(index).map(|monster| {
                 let mut power = monster.facts.size.power_rating();
                 if monster.has_flag(ELECTRONIC) {
@@ -623,7 +618,7 @@ fn sense_npcs(
         }
         let target = Target::Npc(index);
         let rating = planning.rate_target(me, target, choice.best, smart, Some(tiles));
-        let toward = Toward::Npc(&npc.faction);
+        let toward = Toward::Npc(npc);
         let fleeing_from = is_fleeing_from(me, toward, npc.tile);
         let attacks = attitude(me, toward) == Attitude::Hostile;
         if rating == choice.best && (choice.fleeing || attacks) {
@@ -656,7 +651,7 @@ fn disposition_to(planning: &Planning<'_>, me: &Monster, target: Target) -> Disp
             .npcs
             .get(index)
             .map_or(Disposition::Neutral, |npc| {
-                disposition_to_character(me, Toward::Npc(&npc.faction))
+                disposition_to_character(me, Toward::Npc(npc))
             }),
         Target::Monster(index) => planning
             .monster(index)
@@ -742,7 +737,7 @@ fn follow_the_player(
     let Some(player) = planning.scene.player else {
         return;
     };
-    let seen = Planning::seen_character(player);
+    let seen = Seen::character(player);
     if planning.senses.terrain_blocks_sight(me.tile, &seen) || !planning.senses.sees(me, &seen) {
         return;
     }

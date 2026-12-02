@@ -7,5 +7,6 @@ Lists every `pub` item at the module where it is defined. Modules marked
 ```text
 crate monsters_npc_society_stub
   enum NpcSocietyCall
+  struct StubNpc
   struct StubNpcSociety
 ```

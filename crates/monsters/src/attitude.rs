@@ -2,6 +2,7 @@ use crate::content::FactionId;
 use crate::distance::distance;
 use crate::faction::{FactionAttitude, player_faction};
 use crate::monster::{Attitude, Monster};
+use crate::scene::CharacterFacts;
 
 const DOCILE: &str = "docile";
 const PACIFIED: &str = "pacified";
@@ -14,10 +15,10 @@ const FLEEING_HEALTH: f64 = 0.6;
 const FOLLOWING_HEALTH_DIVISOR: i32 = 3;
 
 #[derive(Copy, Clone, Debug)]
-pub(crate) enum Toward<'faction> {
+pub(crate) enum Toward<'npc> {
     Nobody,
     Player,
-    Npc(&'faction FactionId),
+    Npc(&'npc CharacterFacts),
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -51,7 +52,10 @@ fn as_tamed(monster: &Monster, toward: Toward<'_>) -> Option<Attitude> {
     }
     match toward {
         Toward::Player => Some(Attitude::Friendly),
-        Toward::Npc(_) if !monster.facts.in_species(ZOMBIE) => Some(Attitude::Friendly),
+        Toward::Npc(npc) if !npc.guaranteed_hostile && !monster.facts.in_species(ZOMBIE) => {
+            Some(Attitude::Friendly)
+        }
+        Toward::Npc(npc) if npc.hallucination => Some(Attitude::Ignoring),
         Toward::Npc(_) | Toward::Nobody => None,
     }
 }
@@ -73,7 +77,7 @@ fn by_faction(monster: &Monster, toward: Toward<'_>) -> Option<Attitude> {
     let faction = match toward {
         Toward::Nobody => return None,
         Toward::Player => player_faction(),
-        Toward::Npc(faction) => faction.clone(),
+        Toward::Npc(npc) => npc.faction.clone(),
     };
     let below_attacking = monster.anger < ATTACKING_ANGER;
     match faction_attitude(monster, &faction) {

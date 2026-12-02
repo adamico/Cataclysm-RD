@@ -1,0 +1,9 @@
+# By day a hurt dog friendly to the player, two tiles from a hallucinated
+# NPC who is surely hostile to the player (#56): the tamed dog ignores the
+# hallucination rather than flee from it. (A peaceful hallucination would
+# get the dog's friendship first.)
+clock 43200
+ter all t_dirt
+npc 50 2 hostile hallucination
+monster 52 0 mon_dog friendly=-1 hp=5
+turns 8

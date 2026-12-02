@@ -317,6 +317,112 @@ mod replay {
         replay_layout("zombies_at_dawn", Arrival::Recorded);
     }
 
+    /// By day a zombie six tiles from an NPC surely hostile to the player,
+    /// the player beyond its sight: its faction is hostile to the NPC's by
+    /// mood, so its plan rates the NPC as a target and it walks toward it.
+    #[test]
+    fn zombie_targets_hostile_npc() {
+        replay_layout("zombie_targets_hostile_npc", Arrival::Recorded);
+    }
+
+    /// A zombie halfway between two NPCs alike: both rate the same, so its
+    /// plan draws which of the two it targets (`one_in` the targets tied).
+    #[test]
+    fn zombie_between_two_npcs() {
+        replay_layout("zombie_between_two_npcs", Arrival::Recorded);
+    }
+
+    /// A zombie master running away (the `run` effect) halfway between two
+    /// NPCs alike: both rate the same, so its plan draws which of the two it
+    /// flees from (`one_in` the targets tied), turn after turn, and an NPC
+    /// only as near as the one it flees doesn't take its place unless the
+    /// draw says so.
+    #[test]
+    fn running_master_between_two_npcs() {
+        replay_layout("running_master_between_two_npcs", Arrival::Recorded);
+    }
+
+    /// A zombie master as near to each of three NPCs alike: all three rate
+    /// the same, so its plan draws for the second and the third (`one_in`
+    /// the targets tied so far), and an NPC only as near as the one it
+    /// targets doesn't take its place unless the draw says so.
+    #[test]
+    fn zombie_master_among_three_npcs() {
+        replay_layout("zombie_master_among_three_npcs", Arrival::Recorded);
+    }
+
+    /// A wild dog not angry enough to attack, tracking the player three
+    /// tiles away, an NPC beyond it: it keeps away from the player, and an
+    /// NPC it doesn't keep away from doesn't stop it fleeing.
+    #[test]
+    fn dog_tracks_player_past_npc() {
+        replay_layout("dog_tracks_player_past_npc", Arrival::Recorded);
+    }
+
+    /// A zombie master exactly as far from an NPC as it can see by day (50
+    /// tiles): an NPC at the edge of its sight is still weighed as a target
+    /// (its line of sight, the light, `map::sees`), one beyond it isn't.
+    #[test]
+    fn zombie_master_sees_npc_at_its_sight_edge() {
+        replay_layout(
+            "zombie_master_sees_npc_at_its_sight_edge",
+            Arrival::Recorded,
+        );
+    }
+
+    /// A hurt wild dog ten tiles from the player and three from an NPC
+    /// beyond it: hurt and without anger it flees the player, and the NPC,
+    /// nearer than the player, becomes what it flees from.
+    #[test]
+    fn hurt_dog_flees_player_and_npc() {
+        replay_layout("hurt_dog_flees_player_and_npc", Arrival::Recorded);
+    }
+
+    /// A hurt dog friendly to the player, two tiles from a peaceful NPC: a
+    /// tamed monster that isn't a zombie is friendly to an NPC who isn't
+    /// surely hostile.
+    #[test]
+    fn tamed_dog_and_peaceful_npc() {
+        replay_layout("tamed_dog_and_peaceful_npc", Arrival::Recorded);
+    }
+
+    /// The same hurt tamed dog two tiles from an NPC surely hostile to the
+    /// player: not friendly to it, hurt and without anger, it flees from it.
+    #[test]
+    fn tamed_dog_and_hostile_npc() {
+        replay_layout("tamed_dog_and_hostile_npc", Arrival::Recorded);
+    }
+
+    /// The same hurt tamed dog two tiles from a hallucinated NPC surely
+    /// hostile to the player: it ignores the hallucination rather than flee.
+    #[test]
+    fn tamed_dog_and_hallucinated_npc() {
+        replay_layout("tamed_dog_and_hallucinated_npc", Arrival::Recorded);
+    }
+
+    /// A zombie friendly to the player four tiles from a peaceful NPC:
+    /// zombies don't understand not attacking NPCs, so it rates the NPC by
+    /// faction and mood as a wild zombie would.
+    #[test]
+    fn tamed_zombie_and_npc() {
+        replay_layout("tamed_zombie_and_npc", Arrival::Recorded);
+    }
+
+    /// A zombie friendly to the player four tiles from a hallucinated NPC:
+    /// it ignores the hallucination.
+    #[test]
+    fn tamed_zombie_and_hallucinated_npc() {
+        replay_layout("tamed_zombie_and_hallucinated_npc", Arrival::Recorded);
+    }
+
+    /// A zombie next to an NPC surely hostile to the player attacks it, and
+    /// NPC society hears of each attack (`attacked_by_monster`, BN's
+    /// `npc::on_attacked`), checked turn by turn against BN's.
+    #[test]
+    fn zombie_bites_npc() {
+        replay_layout("zombie_bites_npc", Arrival::Recorded);
+    }
+
     /// A thorny zombie next to the player: each hit that deals damage
     /// gives the player its attack effect (paralyzepoison), a hit dealing
     /// more than 6 with some cut makes the part hit bleed, and its grab

@@ -9,6 +9,8 @@ pub(crate) struct CharacterFacts {
     pub(crate) tile: Tile,
     pub(crate) faction: FactionId,
     pub(crate) power: f32,
+    pub(crate) guaranteed_hostile: bool,
+    pub(crate) hallucination: bool,
 }
 
 pub(crate) struct Scene<'turn> {

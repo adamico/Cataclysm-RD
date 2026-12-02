@@ -36,6 +36,7 @@ crate monsters_harness
     struct Case
       fn calls_in_turn
       fn load
+      fn npcs_attacked_in_turn
       fn own_calls_in_turn
       fn parse
       fn player_at
@@ -48,8 +49,10 @@ crate monsters_harness
     enum HordePass
       fn turn
     struct LayoutSettings
+    struct NpcAttacked
     struct Placed
       fn monster
+    struct PlacedNpc
     struct RecordedCall
       fn draws_inside
       fn input_tile

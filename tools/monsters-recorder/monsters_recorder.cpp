@@ -160,6 +160,13 @@ struct bubble_submaps_tag {
     friend type get( bubble_submaps_tag );
 };
 template struct robber<bubble_submaps_tag, &map::bubble_submaps>;
+// npc::attitude, set directly on a placed NPC (#56): set_attitude would
+// write messages.
+struct npc_attitude_tag {
+    using type = npc_attitude npc::*;
+    friend type get( npc_attitude_tag );
+};
+template struct robber<npc_attitude_tag, &npc::attitude>;
 
 std::multimap<tripoint_om_sm, mongroup> &groups_of( overmap &om )
 {
@@ -345,6 +352,16 @@ tripoint_bub_ms BUB0{ 66, 66, 0 };
 // The bubble's north-west submap; a layout's `origin` moves it.
 point_abs_sm BUBBLE_ORIGIN{ 175, 175 };
 
+// A placed NPC's hit points on every body part, unless the layout says
+// otherwise: enough that none dies while a case records (#56).
+constexpr int NPC_HP = 10000;
+// The layout's NPCs as placed this seed, numbered from 1 in the layout's
+// order: a creature in a call names a placed NPC by that number (`npc`).
+std::map<const npc *, int> npc_numbers;
+std::vector<shared_ptr_fast<npc>> placed_npcs;
+// True while the layout's NPCs are placed: placing one must draw nothing.
+bool placing_npcs = false;
+
 struct layout {
     int clock = 3600;
     int turns = 10; // the default --turns
@@ -378,6 +395,16 @@ struct layout {
         std::vector<eff> effects;
     };
     std::vector<mon> mons;
+    // `npc <x> <y> [faction=<id>] [hostile] [hallucination] [hp=<n>]` (#56):
+    // a bare NPC that never acts, its fields set directly.
+    struct npc_cell {
+        cell at;
+        std::string faction;
+        bool hostile = false;
+        bool hallucination = false;
+        int hp = NPC_HP;
+    };
+    std::vector<npc_cell> npcs;
     struct sound {
         int turn;
         int x;
@@ -515,6 +542,29 @@ layout read_layout( const std::string &path )
                 }
             }
             L.mons.push_back( m );
+        } else if( kw == "npc" ) {
+            layout::npc_cell n;
+            ss >> n.at.x >> n.at.y;
+            std::string token;
+            while( ss >> token ) {
+                if( token == "hostile" ) {
+                    n.hostile = true;
+                    continue;
+                }
+                if( token == "hallucination" ) {
+                    n.hallucination = true;
+                    continue;
+                }
+                const auto [k, v] = key_value( token );
+                if( k == "faction" ) {
+                    n.faction = v;
+                } else if( k == "hp" ) {
+                    n.hp = std::stoi( v );
+                } else {
+                    throw std::runtime_error( "unknown npc option " + k );
+                }
+            }
+            L.npcs.push_back( n );
         } else if( kw == "sound" ) {
             layout::sound s;
             ss >> s.turn >> s.x >> s.y;
@@ -670,7 +720,14 @@ std::string creature_ref( const Creature *c )
     if( const monster *m = dynamic_cast<const monster *>( c ) ) {
         return identity_object( *m );
     }
-    return "{\"character\":" + quote( c->disp_name() ) + ",\"at\":" + xyz( c->abs_pos() ) + "}";
+    std::string number;
+    if( const npc *guy = dynamic_cast<const npc *>( c ) ) {
+        const auto found = npc_numbers.find( guy );
+        if( found != npc_numbers.end() ) {
+            number = ",\"npc\":" + std::to_string( found->second );
+        }
+    }
+    return "{\"character\":" + quote( c->disp_name() ) + number + ",\"at\":" + xyz( c->abs_pos() ) + "}";
 }
 
 void open_unit( const std::string &key )
@@ -819,6 +876,10 @@ void open_next_horde()
 
 void horde_draw_hook( uintptr_t pc, const char *fn )
 {
+    if( placing_npcs ) {
+        const frame f = where->site( pc );
+        fail( std::string( "placing an NPC drew " ) + fn + " at " + f.file + ":" + std::to_string( f.line ) );
+    }
     if( !H.active || H.joining ) {
         return;
     }
@@ -1350,7 +1411,10 @@ void place_monsters( const layout &L )
             z->set_hp( *mon.hp );
         }
         if( mon.friendly ) {
+            // As monster::make_pet does: a monster friendly to the player
+            // counts in the player's monster faction (#56).
             z->friendly = *mon.friendly;
+            z->get_mapbuffer().creature_tracker().update_faction( *z );
         }
         if( mon.moves ) {
             z->moves = *mon.moves;
@@ -1363,6 +1427,71 @@ void place_monsters( const layout &L )
         draw_recorder::leave_unit();
     }
     T.visits.clear();
+}
+
+// Places the layout's NPCs (#56), each in its own `placed_npc` unit keyed by
+// its tile, before the monsters: a bare NPC, no npc::randomize, its fields
+// set directly, so placing it draws nothing (the recorder fails if it
+// does). Its `npc` mark says what Monsters asks of it: its number, tile,
+// monster faction, whether it is surely hostile, whether it is a
+// hallucination, its power rating and its hit points. It never acts.
+void place_npcs( const layout &L )
+{
+    if( std::ranges::any_of( L.npcs, []( const layout::npc_cell & n ) {
+    return !n.faction.empty();
+    } ) ) {
+        g->faction_manager_ptr->create_if_needed();
+    }
+    int number = 0;
+    for( const auto &n : L.npcs ) {
+        ++number;
+        const tripoint_bub_ms at = BUB0 + point( n.at.x, n.at.y );
+        open_unit( "\"placed_npc\":" + xyz( at ) );
+        placing_npcs = true;
+        T.observing = true;
+        auto guy = make_shared_fast<npc>();
+        guy->name = "npc " + std::to_string( number );
+        guy->setID( g->assign_npc_id() );
+        guy->hallucination = n.hallucination;
+        if( !n.faction.empty() ) {
+            guy->set_fac( faction_id( n.faction ) );
+        }
+        if( n.hostile ) {
+            ( *guy ).*get( npc_attitude_tag() ) = NPCATT_KILL;
+        }
+        for( const bodypart_id &bp : guy->get_all_body_parts() ) {
+            guy->set_part_hp_max( bp, n.hp );
+            guy->set_part_hp_cur( bp, n.hp );
+        }
+        static_cast<Creature &>( *guy ).setpos( bub_to_abs( at ) );
+        get_overmapbuffer( get_avatar().get_dimension() ).insert_npc( guy );
+        g->load_npcs();
+        if( guy->abs_pos() != bub_to_abs( at ) || g->find_npc( guy->getID() ) != guy.get() ) {
+            fail( "npc " + std::to_string( number ) + " was placed at " + xyz( guy->abs_pos() ) +
+                  ", not its layout tile " + xyz( at ) );
+        }
+        npc_numbers[guy.get()] = number;
+        placed_npcs.push_back( guy );
+        T.observing = false;
+        placing_npcs = false;
+        draw_recorder::mark( "npc", "\"id\":" + std::to_string( number ) + ",\"at\":" + xyz( at ) +
+                             ",\"faction\":" + quote( guy->get_monster_faction().id().str() ) +
+                             ",\"guaranteed_hostile\":" + b( guy->guaranteed_hostile() ) +
+                             ",\"hallucination\":" + b( guy->is_hallucination() ) +
+                             ",\"power\":" + num( guy->power_rating() ) + ",\"hp\":" + std::to_string( n.hp ) );
+        draw_recorder::leave_unit();
+    }
+}
+
+// The layout's NPCs go at the end of a seed, as its monsters do.
+void remove_npcs()
+{
+    for( const auto &guy : placed_npcs ) {
+        g->erase_npc( guy->getID() );
+        get_overmapbuffer( get_avatar().get_dimension() ).remove_npc( guy->getID() );
+    }
+    placed_npcs.clear();
+    npc_numbers.clear();
 }
 
 // ADR 0007's assertion: no Horde is stranded on an overmap it isn't on.
@@ -1585,10 +1714,11 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
                                   ",\"turns\":" + std::to_string( turns ) + ",\"layout\":" +
                                   quote( layout_path.substr( layout_path.find_last_of( '/' ) + 1 ) ) +
                                   ",\"start_turn\":" + std::to_string( turn_now() ),
-                                  "bn-monsters/9" );
+                                  "bn-monsters/10" );
             write_context( L );
         }
         // After the header, so that the placing draws are in the case.
+        place_npcs( L );
         place_monsters( L );
         write_observables( 0 );
         rng_set_engine_seed( seed );
@@ -1619,6 +1749,7 @@ int run_case( const layout &L, const std::vector<unsigned> &seeds, int turns, co
         std::printf( "seed %u: %d turns -> %s.dump.jsonl%s\n", seed, turns, stem.c_str(),
                      record ? " (+ case)" : "" );
         g->clear_zombies();
+        remove_npcs();
     }
     return debug_has_error_been_observed() ? 2 : 0;
 }

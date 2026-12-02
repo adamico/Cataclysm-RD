@@ -4,7 +4,7 @@
 //!
 //! A replay test of a recorded case (`cases/recorded/<layout>/seed-<s>`):
 //!
-//! 1. [`Case::load`] the case (`bn-monsters/9` only) and
+//! 1. [`Case::load`] the case (`bn-monsters/10` only) and
 //!    [`Snapshot::load_all`] its dump; [`monster_types`] loads the types
 //!    from BN's Content.
 //! 2. A [`ReplayDice`] over the case is the dice for everything: it serves
@@ -13,10 +13,12 @@
 //! 3. Place the layout's monsters: for each of [`Case::placed`],
 //!    [`Placed::monster`] with the replay dice (the `placed` unit:
 //!    `Monster::of_type`, or `Monster::of_type_with` when the layout sets
-//!    its hit points or effects), then `Monsters::arrive` with
+//!    its hit points or effects, `with_friendliness` when it sets its
+//!    friendliness), then `Monsters::arrive` with
 //!    [`CaseNeighbours::scripting`]; [`ReplayDice::end_placing`] and
 //!    [`CaseNeighbours::end_placing`].
-//! 4. A [`CaseNeighbours`] answers every Port from the case. Per recorded
+//! 4. A [`CaseNeighbours`] answers every Port from the case, the layout's
+//!    NPCs ([`Case::npcs`]) standing where they were placed. Per recorded
 //!    turn: [`CaseNeighbours::begin_turn`], `Monsters::take_turn` with
 //!    [`CaseNeighbours::neighbours`], [`ReplayDice::end_turn`] and
 //!    [`CaseNeighbours::end_turn`], then compare [`Snapshot::of`] the
@@ -89,9 +91,9 @@ pub use answers::{
 };
 pub use case::{
     Area, CASE_FORMAT, Case, CaseError, CharacterEffect, Definition, Draw, Event, HordePass,
-    LayoutSettings, Placed, RecordedCall, RecordedField, RecordedHearing, RecordedHeeding,
-    RecordedHook, RecordedOrder, RecordedSignal, RecordedSound, RecordedTile, RecordedTrap,
-    RecordedTurn, RecordedUnit, SpawnSight, TurnStep,
+    LayoutSettings, NpcAttacked, Placed, PlacedNpc, RecordedCall, RecordedField, RecordedHearing,
+    RecordedHeeding, RecordedHook, RecordedOrder, RecordedSignal, RecordedSound, RecordedTile,
+    RecordedTrap, RecordedTurn, RecordedUnit, SpawnSight, TurnStep,
 };
 pub use content::{
     RECORDED_HORDE_CONTENT, RECORDED_MONSTER_CONTENT, RECORDED_SPAWN_CONTENT, content_dir,
