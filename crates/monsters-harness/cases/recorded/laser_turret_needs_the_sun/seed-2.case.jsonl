@@ -1,4 +1,4 @@
-{"k":"header","format":"bn-monsters/9","baseline":"e7b4976","case":"laser_turret_needs_the_sun","seed":2,"turns":6,"layout":"laser_turret_needs_the_sun.layout","start_turn":3600}
+{"k":"header","format":"bn-monsters/10","baseline":"e7b4976","case":"laser_turret_needs_the_sun","seed":2,"turns":6,"layout":"laser_turret_needs_the_sun.layout","start_turn":3600}
 {"k":"mark","before":0,"label":"ter_def","id":"t_dirt","movecost":2,"flags":["FLAT","PLOWABLE","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"],"lava":false,"open_pit":false}
 {"k":"mark","before":0,"label":"ter_def","id":"t_pit","movecost":10,"flags":["PIT_DEEP","TRANSPARENT"],"trap":"tr_pit","benign":false,"avoidance":8,"lava":false,"open_pit":true}
 {"k":"mark","before":0,"label":"ter_def","id":"t_pit_shallow","movecost":8,"flags":["PIT_SHALLOW","TRANSPARENT","VEH_TREAT_AS_BASH_BELOW"],"lava":false,"open_pit":false}
@@ -15,10 +15,10 @@
 {"k":"mark","before":0,"label":"city","overmap":[0,0],"omt":[9,167],"size":1}
 {"k":"mark","before":0,"label":"order","what":"species","type":"mon_laserturret","species":["ROBOT"]}
 {"k":"unit","before":0,"u":0,"placed":[2167,2166,0],"visit":0}
-{"k":"draw","i":0,"d":0,"fn":"rng","args":[0,3],"r":0,"pc":"0x4210a2d","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
-{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_spawn","pc":"0x39ff3ee","u":0,"src":"src/game.cpp:7418 (game::place_critter_around)"}
+{"k":"draw","i":0,"d":0,"fn":"rng","args":[0,3],"r":0,"pc":"0x4210a8d","u":0,"src":"src/monster.cpp:387 (monster::monster)"}
+{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_creature_spawn","pc":"0x39ff44e","u":0,"src":"src/game.cpp:7418 (game::place_critter_around)"}
 {"k":"mark","before":1,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":0}
-{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_spawn","pc":"0x39ff475","u":0,"src":"src/game.cpp:7421 (game::place_critter_around)"}
+{"k":"mark","before":1,"label":"call","port":"Scripting","fn":"cata::run_hooks","hook":"on_monster_spawn","pc":"0x39ff4d5","u":0,"src":"src/game.cpp:7421 (game::place_critter_around)"}
 {"k":"mark","before":1,"label":"ret","port":"Scripting","fn":"cata::run_hooks","u":0}
 {"k":"mark","before":1,"label":"spawned","at":[2167,2166,0],"type":"mon_laserturret","u":0}
 {"k":"seed","before":1,"seed":2}
@@ -29,20 +29,20 @@
 {"k":"unit","before":1,"u":1,"turn":3600,"outside":"player_hears","visit":0}
 {"k":"mark","before":1,"label":"monmove","turn":3600}
 {"k":"unit","before":1,"u":2,"turn":3600,"monster":[2167,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":1,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d244","u":2,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":1,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d2a4","u":2,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":1,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":2}
 {"k":"unit","before":1,"u":3,"turn":3600,"monster":[2167,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":1,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2167,2166,0]}]]],"u":3}
-{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":3,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":3,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":1,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b82","u":3,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":3,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":1,"u":4,"turn":3600,"monster":[2167,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":1,"label":"call","port":"Light","fn":"game::is_in_sunlight","at":[2167,2166,0],"r":false,"pc":"0x412b311","u":4,"src":"src/mattack_actors.cpp:727 (gun_actor::try_target)"}
+{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":1,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":4,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":1,"label":"call","port":"Light","fn":"game::is_in_sunlight","at":[2167,2166,0],"r":false,"pc":"0x412b371","u":4,"src":"src/mattack_actors.cpp:727 (gun_actor::try_target)"}
 {"k":"draw","i":2,"d":1,"fn":"rng","args":[0,2],"r":0,"u":4}
-{"k":"draw","i":1,"d":0,"fn":"one_in","args":[3],"r":true,"pc":"0x412b3f3","u":4,"src":"src/mattack_actors.cpp:728 (gun_actor::try_target)"}
-{"k":"mark","before":3,"label":"message","text":"","pc":"0x412b665","u":4,"src":"src/messages.h:43 (gun_actor::try_target)"}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f20c","u":4,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"draw","i":1,"d":0,"fn":"one_in","args":[3],"r":true,"pc":"0x412b453","u":4,"src":"src/mattack_actors.cpp:728 (gun_actor::try_target)"}
+{"k":"mark","before":3,"label":"message","text":"","pc":"0x412b6c5","u":4,"src":"src/messages.h:43 (gun_actor::try_target)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f26c","u":4,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":4}
 {"k":"mark","before":3,"label":"end_turn","n":1}
 {"k":"mark","before":3,"label":"turn","turn":3601,"n":2}
@@ -50,14 +50,14 @@
 {"k":"unit","before":3,"u":5,"turn":3601,"outside":"player_hears","visit":0}
 {"k":"mark","before":3,"label":"monmove","turn":3601}
 {"k":"unit","before":3,"u":6,"turn":3601,"monster":[2167,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d244","u":6,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d2a4","u":6,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":6}
 {"k":"unit","before":3,"u":7,"turn":3601,"monster":[2167,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":3,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2167,2166,0]}]]],"u":7}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":7,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":7,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b82","u":7,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":7,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":3,"u":8,"turn":3601,"monster":[2167,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f20c","u":8,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f26c","u":8,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":8}
 {"k":"mark","before":3,"label":"end_turn","n":2}
 {"k":"mark","before":3,"label":"turn","turn":3602,"n":3}
@@ -65,14 +65,14 @@
 {"k":"unit","before":3,"u":9,"turn":3602,"outside":"player_hears","visit":0}
 {"k":"mark","before":3,"label":"monmove","turn":3602}
 {"k":"unit","before":3,"u":10,"turn":3602,"monster":[2167,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d244","u":10,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d2a4","u":10,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":10}
 {"k":"unit","before":3,"u":11,"turn":3602,"monster":[2167,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":3,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2167,2166,0]}]]],"u":11}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":11,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":11,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b82","u":11,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":11,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":3,"u":12,"turn":3602,"monster":[2167,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f20c","u":12,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f26c","u":12,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":12}
 {"k":"mark","before":3,"label":"end_turn","n":3}
 {"k":"mark","before":3,"label":"turn","turn":3603,"n":4}
@@ -80,20 +80,20 @@
 {"k":"unit","before":3,"u":13,"turn":3603,"outside":"player_hears","visit":0}
 {"k":"mark","before":3,"label":"monmove","turn":3603}
 {"k":"unit","before":3,"u":14,"turn":3603,"monster":[2167,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d244","u":14,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":3,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d2a4","u":14,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":3,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":14}
 {"k":"unit","before":3,"u":15,"turn":3603,"monster":[2167,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":3,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2167,2166,0]}]]],"u":15}
-{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":15,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":15,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b82","u":15,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":15,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":3,"u":16,"turn":3603,"monster":[2167,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
-{"k":"mark","before":3,"label":"call","port":"Light","fn":"game::is_in_sunlight","at":[2167,2166,0],"r":false,"pc":"0x412b311","u":16,"src":"src/mattack_actors.cpp:727 (gun_actor::try_target)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":16,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":3,"label":"call","port":"Light","fn":"game::is_in_sunlight","at":[2167,2166,0],"r":false,"pc":"0x412b371","u":16,"src":"src/mattack_actors.cpp:727 (gun_actor::try_target)"}
 {"k":"draw","i":4,"d":1,"fn":"rng","args":[0,2],"r":0,"u":16}
-{"k":"draw","i":3,"d":0,"fn":"one_in","args":[3],"r":true,"pc":"0x412b3f3","u":16,"src":"src/mattack_actors.cpp:728 (gun_actor::try_target)"}
-{"k":"mark","before":5,"label":"message","text":"","pc":"0x412b665","u":16,"src":"src/messages.h:43 (gun_actor::try_target)"}
-{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f20c","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"draw","i":3,"d":0,"fn":"one_in","args":[3],"r":true,"pc":"0x412b453","u":16,"src":"src/mattack_actors.cpp:728 (gun_actor::try_target)"}
+{"k":"mark","before":5,"label":"message","text":"","pc":"0x412b6c5","u":16,"src":"src/messages.h:43 (gun_actor::try_target)"}
+{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f26c","u":16,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":5,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":16}
 {"k":"mark","before":5,"label":"end_turn","n":4}
 {"k":"mark","before":5,"label":"turn","turn":3604,"n":5}
@@ -101,14 +101,14 @@
 {"k":"unit","before":5,"u":17,"turn":3604,"outside":"player_hears","visit":0}
 {"k":"mark","before":5,"label":"monmove","turn":3604}
 {"k":"unit","before":5,"u":18,"turn":3604,"monster":[2167,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d244","u":18,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d2a4","u":18,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":5,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":18}
 {"k":"unit","before":5,"u":19,"turn":3604,"monster":[2167,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":5,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2167,2166,0]}]]],"u":19}
-{"k":"mark","before":5,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":19,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":5,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":19,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":5,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b82","u":19,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":5,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":19,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":5,"u":20,"turn":3604,"monster":[2167,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f20c","u":20,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f26c","u":20,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":5,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":20}
 {"k":"mark","before":5,"label":"end_turn","n":5}
 {"k":"mark","before":5,"label":"turn","turn":3605,"n":6}
@@ -116,14 +116,14 @@
 {"k":"unit","before":5,"u":21,"turn":3605,"outside":"player_hears","visit":0}
 {"k":"mark","before":5,"label":"monmove","turn":3605}
 {"k":"unit","before":5,"u":22,"turn":3605,"monster":[2167,2166,0],"phase":"lifecycle","visit":0}
-{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d244","u":22,"src":"src/game.cpp:6312 (game::monmove)"}
+{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0d2a4","u":22,"src":"src/game.cpp:6312 (game::monmove)"}
 {"k":"mark","before":5,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":22}
 {"k":"unit","before":5,"u":23,"turn":3605,"monster":[2167,2166,0],"phase":"plan","visit":0}
 {"k":"mark","before":5,"label":"order","what":"plan_factions","hostile":[],"members":[["military",[{"monster":[2167,2166,0]}]]],"u":23}
-{"k":"mark","before":5,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b22","u":23,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
-{"k":"mark","before":5,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x4216140","u":23,"src":"src/monster.cpp:? (monster::attitude)"}
+{"k":"mark","before":5,"label":"call","port":"Perception","fn":"map::sees","from":[2167,2166,0],"to":[2166,2166,0],"range":-1,"r":true,"pc":"0x3a29b82","u":23,"src":"src/game.cpp:6034 (game::terrain_los_blocks_sight_between)"}
+{"k":"mark","before":5,"label":"call","port":"NpcSociety","fn":"monfaction::attitude","faction":"military","other":"player","r":0,"pc":"0x42161a0","u":23,"src":"src/monster.cpp:? (monster::attitude)"}
 {"k":"unit","before":5,"u":24,"turn":3605,"monster":[2167,2166,0],"phase":"act","iteration":0,"how":"apply_plan","visit":0}
-{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f20c","u":24,"src":"src/game.cpp:6668 (game::monmove)"}
+{"k":"mark","before":5,"label":"call","port":"Fields","fn":"map::creature_in_field","creature":{"monster":[2167,2166,0]},"hp":30,"pc":"0x3a0f26c","u":24,"src":"src/game.cpp:6668 (game::monmove)"}
 {"k":"mark","before":5,"label":"ret","port":"Fields","fn":"map::creature_in_field","at":[2167,2166,0],"hp":30,"dead":false,"u":24}
 {"k":"mark","before":5,"label":"end_turn","n":6}
 {"k":"footer","draws":5,"top":3,"bypass_steps":0,"unrecorded":0}

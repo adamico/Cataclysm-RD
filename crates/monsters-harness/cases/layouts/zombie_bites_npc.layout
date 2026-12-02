@@ -1,0 +1,8 @@
+# By day a zombie child next to an NPC who is surely hostile to the player (#56):
+# it scratches the NPC, and NPC society hears that a monster attacked the NPC
+# (npc::on_attacked). The NPC has hit points enough not to die.
+clock 43200
+ter all t_dirt
+npc 50 0 hostile
+monster 51 0 mon_zombie_child
+turns 8

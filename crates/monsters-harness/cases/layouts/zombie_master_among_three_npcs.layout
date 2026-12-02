@@ -1,0 +1,13 @@
+# By day a zombie master three tiles from each of three NPCs alike (#56): it
+# weighs its targets and all three rate the same, so its plan draws for the
+# second (`one_in(2)`) and the third (`one_in(3)`); an NPC only as near as
+# the one it targets doesn't take its place unless the draw says so.
+clock 43200
+ter all t_dirt
+npc 47 0
+npc 53 0
+npc 50 3
+monster 50 0 mon_zombie_master
+turns 1
+# One turn: from the second its own command buff (a hand-written special)
+# raises its accuracy, which Monsters does not see.

@@ -1,0 +1,12 @@
+# By day a zombie master halfway between two NPCs alike, three tiles from
+# each (#56): it weighs its targets (PRIORITIZE_TARGETS), both rate the same,
+# so its plan draws which of the two it targets. (A monster that does not
+# weigh its targets never rates a second target as near as the first.)
+clock 43200
+ter all t_dirt
+npc 47 0
+npc 53 0
+monster 50 0 mon_zombie_master
+turns 1
+# One turn: from the second its own command buff (a hand-written special)
+# raises its accuracy, which Monsters does not see.

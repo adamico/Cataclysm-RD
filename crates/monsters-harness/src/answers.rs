@@ -16,13 +16,14 @@ use monsters::{
 };
 use monsters_characters_stub::StubCharacters;
 use monsters_items_stub::StubItems;
-use monsters_npc_society_stub::StubNpcSociety;
+use monsters_npc_society_stub::{NpcSocietyCall, StubNpc, StubNpcSociety};
 use monsters_scripting_stub::{ScriptingCall, StubScripting};
 use monsters_world_generation_stub::StubWorldGeneration;
 use serde_json::{Map, Value, json};
 
 use crate::case::{
-    Case, Definition, Event, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, RecordedCall, RecordedField,
+    Case, Definition, Event, NpcAttacked, OVERMAP_SUBMAPS, OVERMAP_TILE_SUBMAPS, PlacedNpc,
+    RecordedCall, RecordedField,
 };
 
 const NO_FURNITURE: &str = "f_null";
@@ -878,6 +879,7 @@ impl TurnReads {
 pub struct CasePerception {
     turn: Turns,
     player: Tile,
+    npcs: HashMap<CharacterId, Tile>,
     reads: TurnReads,
     asked: Mutex<BTreeSet<String>>,
 }
@@ -915,7 +917,9 @@ impl Perception for CasePerception {
     fn sees(&self, viewer: Tile, range: i32, target: Creature) -> bool {
         let target_tile = match target {
             Creature::Monster(tile) => tile,
-            Creature::Character(_) => self.player,
+            Creature::Character(character) => {
+                self.npcs.get(&character).copied().unwrap_or(self.player)
+            }
         };
         let mut key = (viewer, target_tile, range);
         if range < 0 && !self.reads.sightings.contains_key(&key) {
@@ -1326,6 +1330,9 @@ fn creature_text(call: &ForeignCall, name: &str) -> String {
     if named_number(call, &format!("{name}.player")) == Some(1.0) {
         return "the player".to_owned();
     }
+    if let Some(number) = named_number(call, &format!("{name}.npc")) {
+        return format!("NPC {number}");
+    }
     if named_number(call, &format!("{name}.monster.0")).is_some() {
         return format!(
             "the monster on {:?}",
@@ -1338,7 +1345,12 @@ fn creature_text(call: &ForeignCall, name: &str) -> String {
 
 fn check_creature(call: &ForeignCall, name: &str, rust: Creature) {
     let matches = match rust {
-        Creature::Character(_) => named_number(call, &format!("{name}.player")) == Some(1.0),
+        Creature::Character(CharacterId(0)) => {
+            named_number(call, &format!("{name}.player")) == Some(1.0)
+        }
+        Creature::Character(CharacterId(number)) => {
+            named_number(call, &format!("{name}.npc")) == Some(f64::from(number))
+        }
         Creature::Monster(tile) => {
             named_number(call, &format!("{name}.monster.0")).is_some()
                 && tile_argument(call, &format!("{name}.monster")) == tile
@@ -1999,23 +2011,31 @@ impl WorldGeneration for CaseWorldGeneration {
     }
 }
 
-/// Characters as the case records them: the player alone, where the
-/// turn's `character` mark puts it, what the player sees for spawning,
-/// from the turn's `spawn_sight` marks, and whether the player has an
-/// effect a monster asks about, from the turn's `has_effect` marks.
+/// Characters as the case records them: the player, where the turn's
+/// `character` mark puts it, and the layout's NPCs, where they were placed
+/// (they never move), each with its power rating and whether it is a
+/// hallucination; what the player sees for spawning, from the turn's
+/// `spawn_sight` marks, and whether the player has an effect a monster asks
+/// about, from the turn's `has_effect` marks.
 #[derive(Debug, Default)]
 pub struct CaseCharacters {
     /// The player's character.
     pub player: CharacterId,
     /// Where the player stands.
     pub at: Tile,
+    /// The layout's NPCs.
+    pub npcs: Vec<PlacedNpc>,
     turn: Turns,
     sights: HashMap<SubmapPosition, Vec<Tile>>,
-    effects: HashMap<String, bool>,
-    effects_asked: Mutex<BTreeSet<String>>,
+    effects: HashMap<(CharacterId, String), bool>,
+    effects_asked: Mutex<BTreeSet<(CharacterId, String)>>,
 }
 
 impl CaseCharacters {
+    fn npc(&self, character: CharacterId) -> Option<&PlacedNpc> {
+        self.npcs.iter().find(|npc| npc.character == character)
+    }
+
     fn effects_unasked(&self) -> Vec<String> {
         let asked = self
             .effects_asked
@@ -2024,8 +2044,8 @@ impl CaseCharacters {
         let mut unasked: Vec<String> = self
             .effects
             .keys()
-            .filter(|effect| !asked.contains(*effect))
-            .cloned()
+            .filter(|question| !asked.contains(*question))
+            .map(|(character, effect)| format!("{character:?} {effect}"))
             .collect();
         unasked.sort();
         unasked
@@ -2038,12 +2058,22 @@ impl Characters for CaseCharacters {
     }
 
     fn characters(&self) -> Vec<(CharacterId, Tile)> {
-        vec![(self.player, self.at)]
+        std::iter::once((self.player, self.at))
+            .chain(self.npcs.iter().map(|npc| (npc.character, npc.tile)))
+            .collect()
     }
 
-    /// As [`StubCharacters`]: the recorded player is unarmed.
+    /// An NPC's as the case records it; the player's as [`StubCharacters`]
+    /// says: the recorded player is unarmed.
     fn power_rating(&self, character: CharacterId) -> f32 {
-        StubCharacters::default().power_rating(character)
+        self.npc(character).map_or_else(
+            || StubCharacters::default().power_rating(character),
+            |npc| npc.power,
+        )
+    }
+
+    fn is_hallucination(&self, character: CharacterId) -> bool {
+        self.npc(character).is_some_and(|npc| npc.hallucination)
     }
 
     /// # Panics
@@ -2065,24 +2095,19 @@ impl Characters for CaseCharacters {
 
     /// # Panics
     ///
-    /// When Rust asks about a character who isn't the player, or about an
-    /// effect no monster of BN's asked the player about this turn.
+    /// When Rust asks whether a character has an effect no monster of
+    /// BN's asked that character about this turn.
     fn has_effect(&self, character: CharacterId, effect: &EffectId) -> bool {
-        assert_eq!(
-            character, self.player,
-            "replay mismatch in turn {}: Rust asked whether {character:?} has `{}`, but the case \
-             has only the player",
-            self.turn, effect.0
-        );
-        let has = self.effects.get(&effect.0).copied().unwrap_or_else(|| {
+        let question = (character, effect.0.clone());
+        let has = self.effects.get(&question).copied().unwrap_or_else(|| {
             panic!(
-                "replay mismatch in turn {}: Rust asked whether the player has `{}`, which no \
+                "replay mismatch in turn {}: Rust asked whether {character:?} has `{}`, which no \
                  monster of BN's asked this turn",
                 self.turn, effect.0
             )
         });
         if let Ok(mut asked) = self.effects_asked.lock() {
-            asked.insert(effect.0.clone());
+            asked.insert(question);
         }
         has
     }
@@ -2235,8 +2260,12 @@ impl Scripting for CaseScripting {
 ///   Monsters' `monster_does_turn` and `monster_died`, which BN doesn't
 ///   record as Monsters', are accepted;
 /// - the pathfinder: [`CasePathfinding`], from the case's routes;
-/// - NPC society and World generation: the plain stubs, until a ticket
-///   ports a rule that calls them.
+/// - NPC society: the stub, each of the layout's NPCs answered from its
+///   `npc` mark (its monster faction, whether it is surely hostile), and
+///   the NPCs Rust's monsters attacked checked turn by turn against BN's
+///   `npc::on_attacked` calls;
+/// - World generation: the plain stub, until a ticket ports a rule that
+///   calls it.
 ///
 /// Call [`CaseNeighbours::end_placing`] once the layout's monsters are
 /// placed, [`CaseNeighbours::begin_turn`] before each turn and
@@ -2269,8 +2298,9 @@ pub struct CaseNeighbours {
     pub world_generation: StubWorldGeneration,
     reads: HashMap<Turns, TurnReads>,
     players: HashMap<Turns, Tile>,
+    npcs_attacked: HashMap<Turns, Vec<NpcAttacked>>,
     sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>>,
-    effects: HashMap<Turns, HashMap<String, bool>>,
+    effects: HashMap<Turns, HashMap<(CharacterId, String), bool>>,
     items_left: HashMap<Turns, Vec<(Tile, String)>>,
 }
 
@@ -2292,8 +2322,30 @@ impl CaseNeighbours {
             characters: CaseCharacters {
                 player,
                 at: first,
+                npcs: case.npcs.clone(),
                 ..CaseCharacters::default()
             },
+            npc_society: StubNpcSociety {
+                npcs: case
+                    .npcs
+                    .iter()
+                    .map(|npc| {
+                        (
+                            npc.character,
+                            StubNpc {
+                                faction: npc.faction.clone(),
+                                guaranteed_hostile: npc.guaranteed_hostile,
+                            },
+                        )
+                    })
+                    .collect(),
+                ..StubNpcSociety::default()
+            },
+            npcs_attacked: case
+                .recorded_turns
+                .iter()
+                .map(|recorded| (recorded.turn, case.npcs_attacked_in_turn(recorded.turn)))
+                .collect(),
             scripting: CaseScripting::of(case),
             sights: {
                 let mut sights: HashMap<Turns, HashMap<SubmapPosition, Vec<Tile>>> = HashMap::new();
@@ -2306,17 +2358,18 @@ impl CaseNeighbours {
                 sights
             },
             effects: {
-                let mut effects: HashMap<Turns, HashMap<String, bool>> = HashMap::new();
+                let mut effects: HashMap<Turns, HashMap<(CharacterId, String), bool>> =
+                    HashMap::new();
                 for asked in &case.character_effects {
                     let answer = effects
                         .entry(asked.turn)
                         .or_default()
-                        .entry(asked.effect.clone())
+                        .entry((asked.character, asked.effect.clone()))
                         .or_insert(asked.has);
                     assert_eq!(
                         *answer, asked.has,
-                        "the case answers whether the player has `{}` both ways in turn {}",
-                        asked.effect, asked.turn
+                        "the case answers whether {:?} has `{}` both ways in turn {}",
+                        asked.character, asked.effect, asked.turn
                     );
                 }
                 effects
@@ -2378,6 +2431,12 @@ impl CaseNeighbours {
         self.perception = CasePerception {
             turn,
             player,
+            npcs: self
+                .characters
+                .npcs
+                .iter()
+                .map(|npc| (npc.character, npc.tile))
+                .collect(),
             reads,
             asked: Mutex::new(BTreeSet::new()),
         };
@@ -2386,14 +2445,17 @@ impl CaseNeighbours {
     /// The turn is over: Rust asked Perception every read BN made in it,
     /// read of the map what BN's monsters read and opened their doors
     /// ([`CaseRealityBubble::end_turn`]), and left the items they left
-    /// ([`CaseItems::end_turn`]). BN's reads of the light are not checked:
-    /// the case records the player's too.
+    /// ([`CaseItems::end_turn`]), and told NPC society of the NPCs its
+    /// monsters attacked as BN's did (`npc::on_attacked`): the same NPCs,
+    /// by the same monsters, in the same order. BN's reads of the light are
+    /// not checked: the case records the player's too.
     ///
     /// # Panics
     ///
-    /// When BN made a read Rust didn't, naming it.
+    /// When BN made a read Rust didn't, naming it, or attacked other NPCs.
     pub fn end_turn(&mut self) {
         self.scripting.check(Some(self.perception.turn));
+        self.check_npcs_attacked();
         self.reality_bubble.end_turn();
         self.items.end_turn();
         let unasked = self.perception.unasked();
@@ -2417,6 +2479,32 @@ impl CaseNeighbours {
              Rust's never did",
             self.perception.turn,
             unasked.join(", ")
+        );
+    }
+
+    fn check_npcs_attacked(&mut self) {
+        let turn = self.perception.turn;
+        let rust: Vec<NpcAttacked> = self
+            .npc_society
+            .calls
+            .drain(..)
+            .filter_map(|call| match call {
+                NpcSocietyCall::AttackedByMonster {
+                    character,
+                    attacker,
+                } if character != self.characters.player => Some(NpcAttacked {
+                    turn,
+                    character,
+                    attacker,
+                }),
+                NpcSocietyCall::AttackedByMonster { .. } | NpcSocietyCall::MakePet { .. } => None,
+            })
+            .collect();
+        let bn = self.npcs_attacked.get(&turn).cloned().unwrap_or_default();
+        assert_eq!(
+            rust, bn,
+            "replay mismatch in turn {turn}: the NPCs Rust's monsters attacked (left) aren't \
+             BN's (right)"
         );
     }
 

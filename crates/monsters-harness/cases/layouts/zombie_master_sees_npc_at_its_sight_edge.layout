@@ -1,0 +1,9 @@
+# By day a zombie master exactly as far from an NPC as it can see (50 tiles,
+# its day vision), the player farther (#56): an NPC at the edge of its sight
+# is still weighed as a target. One turn: from the second its own command
+# buff (a hand-written special) raises its accuracy.
+clock 43200
+ter all t_dirt
+npc 5 -55
+monster 55 -55 mon_zombie_master
+turns 1

@@ -1,5 +1,5 @@
-//! The Monsters recorder's cases (`bn-monsters/9`, issues #36, #38, #39,
-//! #41, #43, #44 and #45): every draw is filed under ADR 0007's key (a
+//! The Monsters recorder's cases (`bn-monsters/10`, issues #36, #38, #39,
+//! #41, #43, #44, #45 and #56): every draw is filed under ADR 0007's key (a
 //! layout's placing under `placed`, with the layout's own settings), Hordes
 //! under the Horde key, each monster type's species order is recorded, so
 //! are the orders a lifecycle walks over a monster's effects and its type's
@@ -77,7 +77,7 @@ mod recorded_cases {
     fn every_case_has_the_monsters_format_version() {
         for (path, lines) in every_case() {
             assert_eq!(kind(&lines[0]), "header", "{}", path.display());
-            assert_eq!(lines[0]["format"], "bn-monsters/9", "{}", path.display());
+            assert_eq!(lines[0]["format"], "bn-monsters/10", "{}", path.display());
             assert_eq!(lines[0]["baseline"], "e7b4976", "{}", path.display());
         }
     }
@@ -163,7 +163,10 @@ mod recorded_cases {
     fn every_layout_monster_has_a_placed_unit_and_only_placing_draws_there() {
         for (path, lines) in every_case() {
             let before_play = &lines[..first_turn(&lines)];
-            let placed = units(before_play);
+            let placed: Vec<&Value> = units(before_play)
+                .into_iter()
+                .filter(|unit| unit.get("placed_npc").is_none())
+                .collect();
             for unit in &placed {
                 assert!(unit.get("placed").is_some(), "{}: {unit}", path.display());
             }
@@ -187,6 +190,74 @@ mod recorded_cases {
                 assert!(unit.get("placed").is_none(), "{}: {unit}", path.display());
             }
         }
+    }
+
+    /// #56: a layout's NPC is placed bare, before the monsters, in its own
+    /// `placed_npc` unit holding its `npc` mark and no draw.
+    #[test]
+    fn a_layouts_npc_is_placed_before_its_monsters_drawing_nothing() {
+        let mut seen = 0;
+        for (path, lines) in every_case() {
+            let before_play = &lines[..first_turn(&lines)];
+            let npc_units: Vec<&Value> = units(before_play)
+                .into_iter()
+                .filter(|unit| unit.get("placed_npc").is_some())
+                .collect();
+            let first_monster = before_play
+                .iter()
+                .position(|line| kind(line) == "unit" && line.get("placed").is_some());
+            for (number, unit) in npc_units.iter().enumerate() {
+                seen += 1;
+                assert!(
+                    draws_in(&lines, unit).is_empty(),
+                    "{}: {unit}",
+                    path.display()
+                );
+                let mark = before_play
+                    .iter()
+                    .find(|line| line["u"] == unit["u"] && label(line) == "npc")
+                    .unwrap_or_else(|| panic!("{}: no npc mark in {unit}", path.display()));
+                assert_eq!(mark["id"], number + 1, "{}: {mark}", path.display());
+                assert_eq!(mark["at"], unit["placed_npc"], "{}: {mark}", path.display());
+                let at = before_play.iter().position(|line| line == *unit).unwrap();
+                assert!(
+                    first_monster.is_none_or(|monster| at < monster),
+                    "{}: an NPC placed after a monster",
+                    path.display()
+                );
+            }
+            for unit in units(&lines[first_turn(&lines)..]) {
+                assert!(
+                    unit.get("placed_npc").is_none(),
+                    "{}: {unit}",
+                    path.display()
+                );
+            }
+        }
+        assert!(seen > 0, "some layout places an NPC");
+    }
+
+    /// #56: what a monster asks of a placed NPC is recorded as BN set it:
+    /// a surely hostile NPC (attitude kill) and a hallucination.
+    #[test]
+    fn a_placed_npcs_hostility_and_hallucination_are_recorded() {
+        let mark = |layout: &str| {
+            case(layout)
+                .into_iter()
+                .find(|line| label(line) == "npc")
+                .unwrap()
+        };
+        let peaceful = mark("tamed_dog_and_peaceful_npc");
+        assert_eq!(peaceful["guaranteed_hostile"], false);
+        assert_eq!(peaceful["hallucination"], false);
+        assert_eq!(peaceful["faction"], "human");
+        assert_eq!(peaceful["power"], 2);
+        let hostile = mark("tamed_dog_and_hostile_npc");
+        assert_eq!(hostile["guaranteed_hostile"], true);
+        assert_eq!(hostile["hallucination"], false);
+        let hallucinated = mark("tamed_dog_and_hallucinated_npc");
+        assert_eq!(hallucinated["guaranteed_hostile"], true);
+        assert_eq!(hallucinated["hallucination"], true);
     }
 
     #[test]

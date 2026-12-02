@@ -1,0 +1,8 @@
+# By day a zombie friendly to the player, four tiles from a peaceful NPC
+# (#56): zombies don't understand not attacking NPCs, so the tamed zombie
+# rates the NPC by its faction and mood, as a wild one would.
+clock 43200
+ter all t_dirt
+npc 50 0
+monster 54 0 mon_zombie friendly=-1
+turns 4

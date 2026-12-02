@@ -5,7 +5,8 @@ use std::path::Path;
 use dice::Dice;
 use monsters::ports::City;
 use monsters::{
-    Effect, EffectId, Monster, MonsterType, MonsterTypeId, SubmapPosition, Tile, Turns,
+    CharacterId, Effect, EffectId, FactionId, Monster, MonsterType, MonsterTypeId, SubmapPosition,
+    Tile, Turns,
 };
 use serde_json::{Map, Value};
 
@@ -14,7 +15,7 @@ pub(crate) const OVERMAP_TILE_SUBMAPS: i32 = 2;
 const SUBMAP_TILES: i32 = 12;
 
 /// The only case format this harness reads.
-pub const CASE_FORMAT: &str = "bn-monsters/9";
+pub const CASE_FORMAT: &str = "bn-monsters/10";
 
 /// A case that can't be read: the file, or what in it is wrong.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,27 +118,68 @@ impl Placed {
     /// `Monster::of_type`, or `Monster::of_type_with` and the layout's hit
     /// points and effects when it sets any.
     ///
+    /// The layout's friendliness, when it sets one, is set on the monster
+    /// as BN's `friendly` field is: `Monster::with_friendliness`.
+    ///
     /// # Panics
     ///
-    /// When the layout sets its friendliness or moves, which Monsters can't
-    /// place a monster with yet.
+    /// When the layout sets its moves, which Monsters can't place a monster
+    /// with yet.
     pub fn monster(&self, monster_type: &MonsterType, dice: &mut dyn Dice) -> Monster {
         let Some(settings) = &self.settings else {
             return Monster::of_type(monster_type, self.tile, dice);
         };
         assert!(
-            settings.friendly.is_none() && settings.moves.is_none(),
-            "the layout sets a monster's friendliness or moves, which Monsters can't place \
-             with yet: {settings:?}"
+            settings.moves.is_none(),
+            "the layout sets a monster's moves, which Monsters can't place with yet: \
+             {settings:?}"
         );
-        Monster::of_type_with(
+        let monster = Monster::of_type_with(
             monster_type,
             self.tile,
             settings.hit_points,
             &settings.effects,
             dice,
-        )
+        );
+        match settings.friendly {
+            Some(friendly) => monster.with_friendliness(friendly),
+            None => monster,
+        }
     }
+}
+
+/// A layout NPC placed before the monsters (`npc` mark, in its
+/// `placed_npc` unit): a bare NPC that never acts, as Monsters asks about
+/// it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlacedNpc {
+    /// The character it is: the case's number for it (`id`, from 1; the
+    /// player is `CharacterId(0)`).
+    pub character: CharacterId,
+    /// Where it stands.
+    pub tile: Tile,
+    /// The monster faction it counts as.
+    pub faction: FactionId,
+    /// Whether it is surely hostile to the player (BN's
+    /// `npc::guaranteed_hostile`).
+    pub guaranteed_hostile: bool,
+    /// Whether it is a hallucination.
+    pub hallucination: bool,
+    /// How dangerous it looks to a monster that weighs its targets (BN's
+    /// `Character::power_rating`).
+    pub power: f32,
+}
+
+/// A monster attacking a placed NPC (BN's `npc::on_attacked`, NPC
+/// society's `attacked_by_monster`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct NpcAttacked {
+    /// The turn.
+    pub turn: Turns,
+    /// The NPC attacked.
+    pub character: CharacterId,
+    /// The attacking monster's tile.
+    pub attacker: Tile,
 }
 
 /// A layout's own settings for one of its monsters (`layout` mark), set
@@ -391,14 +433,16 @@ pub struct SpawnSight {
 
 /// A monster's question of whether a character next to it has an effect,
 /// and BN's answer (`has_effect` mark): a grabbing monster's lifecycle
-/// asking whether the player is grabbed.
+/// asking whether the player, or a placed NPC, is grabbed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CharacterEffect {
     /// The turn.
     pub turn: Turns,
+    /// The character asked about: the player, or a placed NPC by its number.
+    pub character: CharacterId,
     /// The effect asked about (`grabbed`).
     pub effect: String,
-    /// Whether the player had it.
+    /// Whether the character had it.
     pub has: bool,
 }
 
@@ -426,7 +470,7 @@ pub enum TurnStep {
     MonsterTurn(Turns),
 }
 
-/// A recorded Monsters case, `bn-monsters/9`.
+/// A recorded Monsters case, `bn-monsters/10`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Case {
     /// The layout's name.
@@ -449,6 +493,8 @@ pub struct Case {
     pub tiles: Vec<RecordedTile>,
     /// The layout's monsters, in the order BN placed them.
     pub placed: Vec<Placed>,
+    /// The layout's NPCs, in the order BN placed them.
+    pub npcs: Vec<PlacedNpc>,
     /// Every recorded turn, in order.
     pub recorded_turns: Vec<RecordedTurn>,
     /// Each monster type's species, in BN's order (`order` marks, `species`).
@@ -1086,6 +1132,7 @@ impl Reader {
                 }
             }
             "layout" => self.read_layout(line)?,
+            "npc" => self.read_npc(line)?,
             "turn" => {
                 if let Some(turn) = integer(line, "turn") {
                     self.case.recorded_turns.push(RecordedTurn {
@@ -1309,26 +1356,75 @@ impl Reader {
         }
     }
 
+    fn read_npc(&mut self, line: &Value) -> Result<(), CaseError> {
+        let flag = |name: &str| line.get(name).and_then(Value::as_bool);
+        let (
+            Some(id),
+            Some(tile),
+            Some(faction),
+            Some(guaranteed_hostile),
+            Some(hallucination),
+            Some(power),
+        ) = (
+            line.get("id")
+                .and_then(Value::as_u64)
+                .and_then(|id| u32::try_from(id).ok()),
+            line.get("at").and_then(tile_of),
+            text(line, "faction"),
+            flag("guaranteed_hostile"),
+            flag("hallucination"),
+            line.get("power").and_then(Value::as_f64),
+        )
+        else {
+            return Err(CaseError(format!("an npc mark lacks a field: {line}")));
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "BN's power rating is a float"
+        )]
+        let power = power as f32;
+        self.case.npcs.push(PlacedNpc {
+            character: CharacterId(id),
+            tile,
+            faction: FactionId(faction),
+            guaranteed_hostile,
+            hallucination,
+            power,
+        });
+        Ok(())
+    }
+
     fn read_has_effect(&mut self, line: &Value) -> Result<(), CaseError> {
-        let player = line
-            .get("character")
+        let asked = line.get("character");
+        let player = asked
             .and_then(|character| character.get("player"))
             .and_then(Value::as_bool)
             == Some(true);
-        if !player {
-            return Err(CaseError(format!(
-                "a has_effect mark asks about a character who isn't the player, and the harness \
-                 places no NPC: {line}"
-            )));
-        }
+        let npc = asked
+            .and_then(|character| character.get("npc"))
+            .and_then(Value::as_u64)
+            .and_then(|number| u32::try_from(number).ok());
+        let character = match (player, npc) {
+            (true, _) => CharacterId::default(),
+            (false, Some(number)) => CharacterId(number),
+            (false, None) => {
+                return Err(CaseError(format!(
+                    "a has_effect mark asks about a character who is neither the player nor a \
+                     placed NPC: {line}"
+                )));
+            }
+        };
         if let (Some(turn), Some(effect), Some(has)) = (
             self.turn(),
             text(line, "effect"),
             line.get("has").and_then(Value::as_bool),
         ) {
-            self.case
-                .character_effects
-                .push(CharacterEffect { turn, effect, has });
+            self.case.character_effects.push(CharacterEffect {
+                turn,
+                character,
+                effect,
+                has,
+            });
         }
         Ok(())
     }
@@ -1420,6 +1516,23 @@ impl Case {
         self.sounds
             .iter()
             .filter(|sound| sound.turn == turn)
+            .collect()
+    }
+
+    /// The NPCs BN's monsters attacked in `turn` (BN's `npc::on_attacked`
+    /// calls, those made inside other calls too), in BN's order.
+    pub fn npcs_attacked_in_turn(&self, turn: Turns) -> Vec<NpcAttacked> {
+        self.calls_in_turn(turn)
+            .into_iter()
+            .filter(|call| call.function == "npc::on_attacked")
+            .filter_map(|call| {
+                let number = call.inputs.get("npc")?.get("npc")?.as_u64()?;
+                Some(NpcAttacked {
+                    turn,
+                    character: CharacterId(u32::try_from(number).ok()?),
+                    attacker: call.input_tile("attacker")?,
+                })
+            })
             .collect()
     }
 

@@ -1,0 +1,13 @@
+# By day a zombie master running away (hit-and-run's `run` effect) halfway
+# between two NPCs alike, three tiles from each (#56): it weighs its targets
+# and both rate the same, so its plan draws which of the two it flees from
+# (`one_in` the targets tied), turn after turn while it stays between them;
+# an NPC only as near as the one it flees doesn't take its place unless the
+# draw says so. Running, it never attacks, so its own command buff (a
+# hand-written special Monsters does not see) changes nothing.
+clock 43200
+ter all t_dirt
+npc 47 0
+npc 53 0
+monster 50 0 mon_zombie_master effect=run:10
+turns 3
