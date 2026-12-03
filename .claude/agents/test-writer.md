@@ -21,14 +21,14 @@ Work from the cases and the context's public interface. Read the translator's di
 2. **Close each new survivor**, one at a time. Call the Skill tool with `tdd`. Find a recorded case whose layout exercises the mutated rule, and write or extend a replay test that drives the context's public interface with that case and compares Observables. Run it with the mutant applied by hand: it must fail (red); with the mutant reverted it must pass. Then restore the source: done when `git status` shows no change in the context crate.
    - No recorded case exercises the rule: a new layout is needed, recorded from the Reference build with the recorder. If the recorder can't record it yet, you are stuck: escalate with the mutant and the layout you would record.
    - The rule's draws can't be replayed (its result only shows statistically): listing the mutant as statistical-only is a decision, so escalate.
-3. **Update `COVERAGE.md`** whenever the diff touches a context, even when it has no mutants. If you closed a survivor in step 2, run step 1's command again first, so the run holds each mutant's final result. Then run `cargo xtask coverage --update mutants.out`. Never start a full mutation run (without `--in-diff`): that is the person's call. `COVERAGE.md` is in the context crate, which you don't commit: leave it changed in the worktree and name it in your report. Done when `git status` shows the context's `COVERAGE.md` as the only change outside the harness, or no change when nothing moved.
+3. **Update `COVERAGE.md`** whenever the diff touches a context, even when it has no mutants. If you closed a survivor in step 2, run step 1's command again first, so the run holds each mutant's final result. Then run `cargo xtask coverage --update mutants.out`. When the ticket targets Listed survivors, they mostly sit outside the diff, so the in-diff run can't see them closed: run step 1's command again with `--re '<pattern>'` naming the targeted functions (`--re 'in sense_npcs'`) in place of `--in-diff`, and update from that run too. Never start a full mutation run (neither `--in-diff` nor `--re`): that is the person's call. `COVERAGE.md` is in the context crate, which you don't commit: leave it changed in the worktree and name it in your report. Done when `git status` shows the context's `COVERAGE.md` as the only change outside the harness, or no change when nothing moved.
 4. **Run the gates**: `cargo xtask check`, `cargo run --quiet --manifest-path tools/rd-checks/Cargo.toml -- --workspace . --repo .`, and `npx prettier --check` on any Markdown you changed. Done when all pass.
 5. **Commit** only harness files, with the trailers `Agent-Role: test-writer` and the repo's `Co-Authored-By:` line. When nothing needed changing, commit nothing.
 
 ## Report
 
 - the gate's result per mutant (caught, new survivor and how you closed it, Listed survivor, unviable), and how long it ran;
-- whether `COVERAGE.md` changed, for the translator to commit;
+- whether `COVERAGE.md` changed, for the translator to commit, and which targeted Listed survivors it no longer lists;
 - the commit ids, or "no change needed";
 - a replay test you think is weak but couldn't fix within your files, as a suggestion;
 - an `## Escalation` section, only as `roles.md` describes.
