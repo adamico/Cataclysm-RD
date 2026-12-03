@@ -1,0 +1,112 @@
+{
+  "outcomes": [
+    {
+      "scenario": "Baseline",
+      "summary": "Success"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:5: replace ignite -> bool with true",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "ignite"
+          }
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:5: replace ignite -> bool with false",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "ignite"
+          }
+        }
+      },
+      "summary": "Unviable"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:2:10: replace > with >= in ignite",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "ignite"
+          }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:6:5: replace spread_fire -> bool with true",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "spread_fire"
+          }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:6:5: replace spread_fire -> bool with false",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "spread_fire"
+          }
+        }
+      },
+      "summary": "Unviable"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:6:15: replace > with >= in spread_fire",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "spread_fire"
+          }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:11:13: replace - with + in decay",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "decay"
+          }
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/fields/src/spread.rs:16:18: replace * with + in smother",
+          "package": "fields",
+          "file": "crates/fields/src/spread.rs",
+          "function": {
+            "function_name": "smother"
+          }
+        }
+      },
+      "summary": "CaughtMutant"
+    }
+  ]
+}

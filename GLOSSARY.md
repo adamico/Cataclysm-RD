@@ -113,3 +113,7 @@ _Avoid_: Deviation, bug fix, known difference
 **Known gap**:
 A **Baseline** rule that no recorded case can check yet, because the **Reference build**'s harness cannot set up the situation it needs, such as a creature on another level. It is recorded with what would close it. The rule may be ported meanwhile, but its **Gameplay equivalence** is unproven.
 _Avoid_: TODO, missing feature, untested
+
+**Listed survivor**:
+A surviving mutant already named in a context's coverage report. The mutation gate reports it but does not block on it; only a survivor that is not listed blocks. Unlike a **Known gap**, the recorded cases could check its rule: a replay test is missing, not a harness capability.
+_Avoid_: Known gap, old survivor, accepted survivor

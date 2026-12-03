@@ -2,8 +2,9 @@
 //! the fixture workspaces under `tests/fixtures/`. The mutation gate's
 //! exclusions must be a context's statistical-only rules or Approximations
 //! (ADR 0004), the coverage report sorts a context's rules into replayed, not
-//! replayed, statistical-only, Approximations and stubbed, and the interface
-//! page shows a context's Port traits (ADR 0006).
+//! replayed, statistical-only, Approximations and stubbed, an update from an
+//! in-diff run gives the page a full run would, and the interface page shows
+//! a context's Port traits (ADR 0006).
 
 mod support;
 
@@ -137,6 +138,261 @@ mod reports {
         );
         assert!(
             gaps.contains("`crates/fields/src/spread.rs:6:15: replace - with + in decay`"),
+            "{page}"
+        );
+    }
+
+    /// The names in the `<details>` list whose summary ends in `kind`.
+    fn listed<'page>(page: &'page str, kind: &str) -> &'page str {
+        let summary = format!(" {kind}</summary>");
+        let start = page.find(&summary).expect(kind);
+        let rest = &page[start..];
+        &rest[..rest.find("</details>").expect("</details>")]
+    }
+
+    /// `COVERAGE.md` of the `coverage-update` fixture after each xtask run in `runs`.
+    fn page_after(test: &str, runs: &[&[&str]]) -> String {
+        let dir = copy_of("coverage-update", test);
+        for args in runs {
+            let output = xtask(args, &dir);
+            assert!(output.status.success(), "{}", stderr(&output));
+        }
+        fs::read_to_string(dir.join("crates/fields/COVERAGE.md")).expect("COVERAGE.md")
+    }
+
+    #[test]
+    fn an_update_with_no_mutants_moves_listed_names_to_their_new_lines() {
+        let updated = page_after(
+            "an_update_with_no_mutants_moves_listed_names_to_their_new_lines",
+            &[
+                &["coverage", "before-full.out"],
+                &[
+                    "coverage",
+                    "--update",
+                    "none.out",
+                    "--list",
+                    "shifted.list.json",
+                    "--diff",
+                    "shifted.diff",
+                ],
+            ],
+        );
+        let full = page_after(
+            "an_update_with_no_mutants_moves_listed_names_to_their_new_lines-full",
+            &[&["coverage", "shifted-full.out"]],
+        );
+        assert_eq!(updated, full);
+    }
+
+    #[test]
+    fn an_update_gives_the_page_a_full_run_would() {
+        let updated = page_after(
+            "an_update_gives_the_page_a_full_run_would",
+            &[
+                &["coverage", "before-full.out"],
+                &[
+                    "coverage",
+                    "--update",
+                    "in-diff.out",
+                    "--list",
+                    "after.list.json",
+                    "--diff",
+                    "after.diff",
+                ],
+            ],
+        );
+        let full = page_after(
+            "an_update_gives_the_page_a_full_run_would-full",
+            &[&["coverage", "after-full.out"]],
+        );
+        assert_eq!(updated, full);
+    }
+
+    #[test]
+    fn an_update_reads_the_older_page_whose_survivors_and_timeouts_share_one_list() {
+        let dir = copy_of(
+            "coverage-update",
+            "an_update_reads_the_older_page_whose_survivors_and_timeouts_share_one_list",
+        );
+        let page = dir.join("crates/fields/COVERAGE.md");
+        let output = xtask(&["coverage", "before-full.out"], &dir);
+        assert!(output.status.success(), "{}", stderr(&output));
+        let text = fs::read_to_string(&page).expect("COVERAGE.md");
+        let older = text
+            .replace(
+                "<details><summary>6 surviving mutants</summary>",
+                "<details><summary>7 surviving or timed-out mutants</summary>",
+            )
+            .replace(
+                "\n</details>\n\n<details><summary>1 timed-out mutants</summary>\n\n",
+                "",
+            );
+        assert_ne!(older, text, "the fixture's page changed shape:\n{text}");
+        fs::write(&page, older).expect("write");
+        let output = xtask(
+            &[
+                "coverage",
+                "--update",
+                "none.out",
+                "--list",
+                "before.list.json",
+                "--diff",
+                "none.diff",
+            ],
+            &dir,
+        );
+        assert!(output.status.success(), "{}", stderr(&output));
+        let updated = fs::read_to_string(&page).expect("COVERAGE.md");
+        assert!(
+            section(&updated, "## Not replayed").contains("| `spread.rs` | `decay` | 2 | 0 | 2 |"),
+            "{updated}"
+        );
+    }
+
+    fn git(args: &[&str], dir: &Path) {
+        let output = std::process::Command::new("git")
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .expect("run git");
+        assert!(output.status.success(), "git {args:?}: {}", stderr(&output));
+    }
+
+    fn commit(dir: &Path, message: &str) {
+        git(&["add", "."], dir);
+        git(
+            &[
+                "-c",
+                "user.name=fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "--quiet",
+                "-m",
+                message,
+            ],
+            dir,
+        );
+    }
+
+    fn without_last_full_run(page: &str) -> String {
+        page.lines()
+            .filter(|line| !line.starts_with("Last full run: "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn an_update_moves_listed_names_by_the_diff_since_the_page_was_committed() {
+        let dir = copy_of(
+            "coverage-update",
+            "an_update_moves_listed_names_by_the_diff_since_the_page_was_committed",
+        );
+        let source = dir.join("crates/fields/src/spread.rs");
+        let after = fs::read_to_string(&source).expect("spread.rs");
+        fs::copy(dir.join("before-spread.rs"), &source).expect("before spread.rs");
+        git(&["init", "--quiet"], &dir);
+        commit(&dir, "the sources");
+        let output = xtask(&["coverage", "before-full.out"], &dir);
+        assert!(output.status.success(), "{}", stderr(&output));
+        commit(&dir, "the page");
+        fs::write(&source, after).expect("after spread.rs");
+        let output = xtask(
+            &[
+                "coverage",
+                "--update",
+                "in-diff.out",
+                "--list",
+                "after.list.json",
+            ],
+            &dir,
+        );
+        assert!(output.status.success(), "{}", stderr(&output));
+        let updated = fs::read_to_string(dir.join("crates/fields/COVERAGE.md")).expect("page");
+        let full = page_after(
+            "an_update_moves_listed_names_by_the_diff_since_the_page_was_committed-full",
+            &[&["coverage", "after-full.out"]],
+        );
+        assert_eq!(
+            without_last_full_run(&updated),
+            without_last_full_run(&full)
+        );
+    }
+
+    #[test]
+    fn an_update_keeps_the_last_full_runs_commit() {
+        let dir = copy_of(
+            "coverage-update",
+            "an_update_keeps_the_last_full_runs_commit",
+        );
+        let page = dir.join("crates/fields/COVERAGE.md");
+        let output = xtask(&["coverage", "before-full.out"], &dir);
+        assert!(output.status.success(), "{}", stderr(&output));
+        let text = fs::read_to_string(&page).expect("COVERAGE.md");
+        let line = text
+            .lines()
+            .find(|line| line.starts_with("Last full run: "))
+            .expect("Last full run line")
+            .to_owned();
+        fs::write(&page, text.replace(&line, "Last full run: `abc1234`.")).expect("write");
+        let output = xtask(
+            &[
+                "coverage",
+                "--update",
+                "in-diff.out",
+                "--list",
+                "after.list.json",
+                "--diff",
+                "after.diff",
+            ],
+            &dir,
+        );
+        assert!(output.status.success(), "{}", stderr(&output));
+        let updated = fs::read_to_string(&page).expect("COVERAGE.md");
+        assert!(
+            updated.contains("\nLast full run: `abc1234`.\n"),
+            "{updated}"
+        );
+    }
+
+    #[test]
+    fn a_full_run_names_the_commit_it_ran_on() {
+        let page = coverage_page("a_full_run_names_the_commit_it_ran_on");
+        let commit = page
+            .lines()
+            .find_map(|line| line.strip_prefix("Last full run: `"))
+            .and_then(|rest| rest.strip_suffix("`."))
+            .unwrap_or_else(|| panic!("no `Last full run` line:\n{page}"));
+        assert!(
+            commit.len() >= 7 && commit.chars().all(|digit| digit.is_ascii_hexdigit()),
+            "{page}"
+        );
+    }
+
+    #[test]
+    fn timed_out_mutants_are_listed_apart_from_survivors() {
+        let page = coverage_page("timed_out_mutants_are_listed_apart_from_survivors");
+        let survived = listed(&page, "surviving mutants");
+        let timed_out = listed(&page, "timed-out mutants");
+        assert!(
+            survived.contains("- `crates/fields/src/spread.rs:6:15: replace - with + in decay`")
+                && !survived.contains("replace - with / in decay"),
+            "{page}"
+        );
+        assert!(
+            timed_out.contains("- `crates/fields/src/spread.rs:6:15: replace - with / in decay`"),
+            "{page}"
+        );
+    }
+
+    #[test]
+    fn unviable_mutants_are_listed_by_name() {
+        let page = coverage_page("unviable_mutants_are_listed_by_name");
+        let unviable = section(&page, "## Unviable");
+        assert!(
+            unviable.contains(
+                "- `crates/fields/src/spread.rs:2:5: replace spread_fire -> bool with false`"
+            ),
             "{page}"
         );
     }
