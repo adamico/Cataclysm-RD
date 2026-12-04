@@ -327,6 +327,7 @@ pub(crate) fn update_coverage(
     }
     let given_moves = diff.map(|path| Moves::of_diff(&read(path)?)).transpose()?;
     let mut pages = Vec::new();
+    let mut stale = Vec::new();
     for package in contexts(metadata) {
         let path = crate_dir(package).join(COVERAGE_FILE);
         let page = read(&path)?;
@@ -350,7 +351,17 @@ pub(crate) fn update_coverage(
         let in_package = |mutant: &&Mutant| mutant.package == package.name.as_str();
         let tested: Vec<&Mutant> = tested.iter().filter(in_package).collect();
         let current: Vec<&Mutant> = current.iter().filter(in_package).collect();
-        pages.push((package, updated(&current, &tested, &listed), last_full_run));
+        match updated(&current, &tested, &listed) {
+            Ok(mutants) => pages.push((package, mutants, last_full_run)),
+            Err(unmatched) => stale.push(format!(
+                "{} no longer matches its source; rewrite it from a full run (`cargo xtask coverage mutants.out`). These listed mutants match no current mutant:\n  {}",
+                path.display(),
+                unmatched.join("\n  ")
+            )),
+        }
+    }
+    if !stale.is_empty() {
+        return Err(stale.join("\n"));
     }
     for (package, mutants, last_full_run) in pages {
         let mutants: Vec<&Mutant> = mutants.iter().collect();
@@ -369,12 +380,16 @@ fn last_full_run(page: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn updated(current: &[&Mutant], tested: &[&Mutant], listed: &[(String, Status)]) -> Vec<Mutant> {
+fn updated(
+    current: &[&Mutant],
+    tested: &[&Mutant],
+    listed: &[(String, Status)],
+) -> Result<Vec<Mutant>, Vec<String>> {
     let mut listed_by_name: BTreeMap<&str, Vec<Status>> = BTreeMap::new();
     for (name, status) in listed {
         listed_by_name.entry(name).or_default().push(*status);
     }
-    current
+    let mutants = current
         .iter()
         .map(|mutant| {
             let tested = tested
@@ -392,7 +407,16 @@ fn updated(current: &[&Mutant], tested: &[&Mutant], listed: &[(String, Status)])
                 status: tested.or(listed).unwrap_or(Status::Caught),
             }
         })
-        .collect()
+        .collect();
+    let unmatched: Vec<String> = listed_by_name
+        .into_iter()
+        .flat_map(|(name, statuses)| statuses.into_iter().map(move |_| name.to_owned()))
+        .collect();
+    if unmatched.is_empty() {
+        Ok(mutants)
+    } else {
+        Err(unmatched)
+    }
 }
 
 fn write_coverage(

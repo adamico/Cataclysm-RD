@@ -249,6 +249,47 @@ mod reports {
         );
     }
 
+    #[test]
+    fn an_update_whose_listed_name_matches_no_mutant_fails_and_leaves_the_page() {
+        let dir = copy_of(
+            "coverage-update",
+            "an_update_whose_listed_name_matches_no_mutant_fails_and_leaves_the_page",
+        );
+        let page = dir.join("crates/fields/COVERAGE.md");
+        let output = xtask(&["coverage", "before-full.out"], &dir);
+        assert!(output.status.success(), "{}", stderr(&output));
+        let text = fs::read_to_string(&page).expect("COVERAGE.md");
+        let name = listed(&text, "surviving mutants")
+            .lines()
+            .find_map(|line| line.strip_prefix("- `")?.strip_suffix('`'))
+            .expect("a listed survivor")
+            .to_owned();
+        let (file, rest) = name.split_once(':').expect("file:line:column");
+        let (_, rest) = rest.split_once(':').expect("line:column");
+        let stale = format!("{file}:99999:{rest}");
+        let stale_page = text.replace(&name, &stale);
+        fs::write(&page, &stale_page).expect("write");
+        let output = xtask(
+            &[
+                "coverage",
+                "--update",
+                "none.out",
+                "--list",
+                "before.list.json",
+                "--diff",
+                "none.diff",
+            ],
+            &dir,
+        );
+        assert!(!output.status.success(), "the update passed");
+        assert!(
+            stderr(&output).contains(&stale) && stderr(&output).contains("full run"),
+            "{}",
+            stderr(&output)
+        );
+        assert_eq!(fs::read_to_string(&page).expect("COVERAGE.md"), stale_page);
+    }
+
     fn git(args: &[&str], dir: &Path) {
         let output = std::process::Command::new("git")
             .args(args)
