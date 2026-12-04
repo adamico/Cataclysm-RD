@@ -16,6 +16,8 @@ No role or conductor starts a full mutation run (`cargo mutants` without `--in-d
 
 On **changes**, the conductor starts a fresh session of the named role with the reviewer's findings, then a fresh reviewer. Each role gets two rounds. A third round is an escalation.
 
+The reviewer runs `code-review` in every round, so its approving report is the ticket's code review. The session that started the relay reads that report and runs no other review of the same commits.
+
 ## What each role may change
 
 | Role        | May change                                               | Never changes                                       |
@@ -48,6 +50,15 @@ A ticket that runs the relay works on a **relay branch**: the last part of its n
 Each relay runs in its own git worktree with its own `target/`. Before the first build in a fresh worktree, the conductor runs `tools/seed-target.sh`: it copies the main checkout's `target/` and `tools/rd-checks/target/` as a reflink (about a second, no extra disk space on btrfs), then touches the tracked files so that cargo rebuilds the workspace's crates once and reuses every dependency. Don't point several worktrees at one `CARGO_TARGET_DIR`: cargo locks the build directory for a whole build, so concurrent relays would wait for each other, and a workspace crate has the same artifact name in every worktree, so each relay's build would overwrite the others'. The roles build in the conductor's worktree and need nothing more.
 
 The mutation gate keeps cargo-mutants' default of building in a copy of the tree with `--jobs 2`. `--in-place` can't run more than one job, and is slower on a relay-sized diff; `--copy-target` saves only the first of the copy's builds.
+
+## Shell in a relay
+
+A relay runs in a worktree-isolated subagent, which refuses any Bash call it can't prove stays inside the worktree. Each call runs from the worktree root, and its form passes the first time:
+
+- **Edit source with the Edit tool**, never with a script (`python3`, `sed -i`) that writes it.
+- **Git runs alone**: one `git` command per Bash call, with literal paths and no `cd` or shell variable in the call.
+- **Notes outside the repo** (`~/.cache/cataclysm-rd/`) grow by appending with `cat >> <file> <<'EOF'`. Write one with the Write tool only after reading it.
+- **A long run** (recording, the mutation gate, a full `cargo xtask check`) starts with `run_in_background`. The harness reports when it exits, and its exit code is the result: `record_cases.sh` exits non-zero when any layout fails, and the gate's codes are in the test-writer's step 1. Do the next independent step meanwhile, or end the turn and wait for that report.
 
 ## Escalating to the person
 

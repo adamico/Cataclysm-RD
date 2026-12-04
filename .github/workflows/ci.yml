@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # A Stage's integration branch takes local relay merges and direct
+    # pushes with no pull request, so its pushes are checked too.
+    branches: [main, "stage-*/**"]
   pull_request:
   # The full mutation gate runs nightly, as the free signal for the audit the
   # person asks for: its COVERAGE.md pages go into the job summary only, where
