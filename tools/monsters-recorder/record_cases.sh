@@ -18,6 +18,8 @@
 # every path string. $RAW=1 keeps the pcs unresolved (for repeat_check.sh).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
+# Lead a process group of its own, so stop.sh stops the whole recording.
+[[ $(ps -o pgid= -p $$ | tr -d ' ') == "$$" ]] || exec setsid --wait "$HERE/record_cases.sh" "$@"
 CASES=$(cd "$HERE/../../crates/monsters-harness/cases" && pwd)
 REC=$(realpath "$1"); BN=$(realpath "$2"); shift 2
 JOBS=${JOBS:-4}

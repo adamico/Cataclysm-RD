@@ -13,7 +13,7 @@ Work from the cases and the context's public interface. Read the translator's di
 
 ## Steps
 
-1. **Run the gate on the change.** Write the diff of the translator's commits for the context crate to a file in your scratchpad, then run, from the workspace root:
+1. **Run the gate on the change.** Write the diff of the translator's commits for the context crate to a file in your scratchpad with `git diff --src-prefix=a/ --dst-prefix=b/` (a mnemonic prefix defeats `--in-diff`), then run, from the workspace root:
    `nice -n 19 ionice -c3 env CARGO_BUILD_JOBS=6 cargo mutants --package <context> --test-package <context>-harness --in-diff <diff file> --jobs 2`.
    It exits 0 when nothing survived (or the diff has no mutants), 2 on a missed mutant and 3 on a timeout; on 2 or 3, run `cargo xtask new-survivors mutants.out`. Any other exit code is a broken run, not a result. Done when every mutant is listed as caught, missed, unviable or timed out, and each survivor as **new** or a **Listed survivor**.
    - A **Listed survivor** is a survivor the context's `COVERAGE.md` lists too, matched by rule and mutated expression, not line: the change only brought its line into the diff. List it in your report and move on; it is not yours to close and not a reason to escalate. `COVERAGE.md` keeps the backlog.

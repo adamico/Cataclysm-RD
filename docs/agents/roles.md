@@ -1,6 +1,6 @@
 # Agent roles
 
-Every change to a context's rules goes through three agent sessions, each started fresh with only its own role's instructions: the **translator**, the **test-writer** and the **reviewer**. Their definitions are in [`.claude/agents/`](../../.claude/agents/), so a conductor session (the one running a ticket) launches them as subagent types `translator`, `test-writer` and `reviewer`. Keeping the oracle out of the translator's reach is decided in [ADR 0004](../adr/0004-replay-recorded-draws.md).
+Every change to a context's rules goes through three agent sessions, each started fresh with only its own role's instructions: the **translator**, the **test-writer** and the **reviewer**. Their definitions are in [`.claude/agents/`](../../.claude/agents/), so a conductor (subagent type `conductor`, the session running a ticket) launches them as subagent types `translator`, `test-writer` and `reviewer`. Keeping the oracle out of the translator's reach is decided in [ADR 0004](../adr/0004-replay-recorded-draws.md).
 
 ## The relay
 
@@ -18,14 +18,16 @@ On **changes**, the conductor starts a fresh session of the named role with the 
 
 The reviewer runs `code-review` in every round, so its approving report is the ticket's code review. The session that started the relay reads that report and runs no other review of the same commits.
 
+To stop a relay, stop the conductor, then run `tools/monsters-recorder/stop.sh` in its worktree: it stops the recordings the roles started there.
+
 ## What each role may change
 
-| Role        | May change                                               | Never changes                                       |
-| ----------- | -------------------------------------------------------- | --------------------------------------------------- |
-| translator  | context and adapter crates (their `src/` and `tests/`)   | the oracle: a harness crate's `tests/` and `cases/` |
-| test-writer | harness crates (`*-harness`): replay tests, harness code | context and adapter crates                          |
-| reviewer    | nothing; it reports                                      | any file                                            |
-| conductor   | files outside the crates: the log, notes                 | any crate                                           |
+| Role        | May change                                                                                        | Never changes                                       |
+| ----------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| translator  | context and adapter crates (their `src/` and `tests/`)                                            | the oracle: a harness crate's `tests/` and `cases/` |
+| test-writer | harness crates (`*-harness`): replay tests, harness code; the recorders under `tools/*-recorder/` | context and adapter crates                          |
+| reviewer    | nothing; it reports                                                                               | any file                                            |
+| conductor   | files outside the crates: the log, notes                                                          | any crate                                           |
 
 When a translator changes a Port's signature, it may edit a harness crate's `src/` only as far as keeping it compiling, with no change to what the harness checks. Its commit message names that edit, and the next test-writer round takes it over.
 

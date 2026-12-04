@@ -10,6 +10,8 @@
 # record_cases.sh.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
+# Lead a process group of its own, so stop.sh stops the whole recording.
+[[ $(ps -o pgid= -p $$ | tr -d ' ') == "$$" ]] || exec setsid --wait "$HERE/repeat_check.sh" "$@"
 REC=$1; BN=$2; shift 2
 SCRATCH=$(mktemp -d)
 RAW=1 OUT_ROOT="$SCRATCH/first" "$HERE/record_cases.sh" "$REC" "$BN" "$@"

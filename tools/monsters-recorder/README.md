@@ -42,6 +42,14 @@ tools/monsters-recorder/repeat_check.sh "$OUT/monsters_recorder" "$BN" [layout .
 
 records the cases twice, two seconds apart and with different `$TMPDIR`s, and compares them byte for byte.
 
+### Stopping a recording
+
+```bash
+tools/monsters-recorder/stop.sh
+```
+
+stops every recording that this checkout's `record_cases.sh` or `repeat_check.sh` is running, with the recorder runs and the call-site annotation under it, since each script leads a process group of its own. Recordings started from another worktree go on. The cases a stopped recording was writing are incomplete: record them again.
+
 ## Layout file
 
 Tiles are relative to the player, who stands where the bubble is centred on them (layout tile `0 0`). Horde and overmap terrain positions are submaps relative to the player's submap. `#` starts a comment.
